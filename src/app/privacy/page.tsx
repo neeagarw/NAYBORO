@@ -24,7 +24,7 @@ const SECTIONS: LegalSection[] = [
     "Your exact location. “Find my city” uses your phone’s position once to find the nearest city, then forgets it. We store only the city.",
   ]},
   { title: "Who can see what", items: [
-    "Other members see your public profile: first name and last initial, photo, city, interests, intro, and your hometown only at the level you chose (city, state or country).",
+    "Other members see your public profile: first name and last initial, photo, city, interests, intro, and your hometown only at the level you chose (city, state, country, or not at all). Others see the area you live near, never your exact location or how far away you are.",
     "Chats open only after someone accepts a hello, and only the two of you can read them.",
     "If you ask a question anonymously, other members can't see who asked. We can, to keep the community safe. Answers always show the person's name.",
     "When you block someone, you disappear from each other everywhere on the app.",
@@ -50,8 +50,10 @@ const SECTIONS: LegalSection[] = [
     "Spam-prevention records and reports are kept only as long as they're needed for safety.",
   ]},
   { title: "Your choices and rights", items: [
-    "Edit your profile any time, including what level of hometown others see.",
-    "Delete your account in the app: open the You tab and choose Delete account.",
+    "Edit your profile any time (You › Edit), including what level of hometown others see, or hide your hometown completely.",
+    "Turn off “Show me on People” in You › Settings and privacy to leave the People list and suggestions. People you already chat with can still reach you.",
+    "Hide any question you don't want to see, and edit or delete your own questions, answers and messages from their ⋯ menu.",
+    "Delete your account in the app: open You › Settings and privacy and choose Delete account.",
     "Turn off email alerts, or leave the waitlist, from the link in any email.",
     `To get a copy of your data, correct it, or ask anything about it, email ${APP.contactEmail}. We'll respond within 45 days. If we can't help, you can ask us to reconsider, and you can also contact your state's attorney general.`,
   ]},

@@ -29,9 +29,13 @@ function newPhotoPath(userId: string) {
 const PART = [1, 1, 2, 3];
 const VISIBLE = UI.interestsVisible;
 
-export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = null, prefillFirst = "", prefillLast = "", groups, initial, minInterests: MIN_INTERESTS, maxHometowns }: { startStep?: number; userId: string; initialArea: Area | null; prefillRoot?: Place | null; prefillFirst?: string; prefillLast?: string; groups: InterestGroup[]; initial: Initial | null; minInterests: number; maxHometowns: number }) {
+export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userId, initialArea, prefillRoot = null, prefillFirst = "", prefillLast = "", groups, initial, minInterests: MIN_INTERESTS, maxHometowns }: { mode?: "flow" | "edit" | "area"; photoUrl?: string | null; startStep?: number; userId: string; initialArea: Area | null; prefillRoot?: Place | null; prefillFirst?: string; prefillLast?: string; groups: InterestGroup[]; initial: Initial | null; minInterests: number; maxHometowns: number }) {
   const router = useRouter();
   const editing = !!initial;
+  // flow = sign-up, one step at a time. edit = /you/edit, every part of the profile on one page.
+  // area = /you/area, only the "where do you live" part.
+  const flow = mode === "flow";
+  const show = (n: number) => (mode === "edit" ? n === 0 || n === 2 || n === 3 : mode === "area" ? n === 1 : step === n);
 
   const [step, setStep] = useState(startStep);
   // roots
@@ -155,6 +159,34 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
     if (error) { setError("Something went wrong saving your profile. Please try again."); return; }
     go(4);
   }
+  async function saveEdit() {
+    setSaving(true);
+    setError(null);
+    if (mode === "area") {
+      const { error } = await getClient().rpc("set_my_area", { p_area: now!.id });
+      setSaving(false);
+      if (error) { setError("Something went wrong. Please try again."); return; }
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load: the area shows on many screens
+      window.location.assign("/you/settings");
+      return;
+    }
+    let photoPath: string | null = null;
+    if (photo) {
+      photoPath = newPhotoPath(userId);
+      const up = await getClient().storage.from("avatars").upload(photoPath, photo.blob, { contentType: "image/jpeg", upsert: false });
+      if (up.error) { setSaving(false); setError("Your photo didn't upload. Try again, or remove it for now."); return; }
+    }
+    // A null photo keeps the current one (save_profile never clears it).
+    const { error } = await getClient().rpc("save_profile", {
+      p_first: first.trim(), p_last: last.trim(), p_intro: intro.trim(), p_photo: photoPath,
+      p_area: now!.id, p_level: level, p_roots: roots.map((r) => r.id), p_interests: picked, p_adult: true,
+    });
+    setSaving(false);
+    if (error) { setError("Something went wrong saving your profile. Please try again."); return; }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load: the profile shows on many screens
+    window.location.assign("/you");
+  }
+  const leave = () => (history.length > 1 ? router.back() : router.push(mode === "area" ? "/you/settings" : "/you"));
   // The location step opens on the city box when the phone can't share a position.
 
   // ───────── footer button ─────────
@@ -173,6 +205,9 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate fresh load
   else next = { label: editing ? "Back to Nayboro" : "Start exploring", disabled: false, onClick: () => window.location.assign("/explore") };
 
+  // Edit screens: why Save is greyed out, shown next to it.
+  const why = mode === "area" ? (!now ? "Pick your city first." : null)
+    : !first.trim() ? "Add your first name to save." : roots.length === 0 ? "Add a hometown to save." : picked.length < MIN_INTERESTS ? `Pick ${MIN_INTERESTS - picked.length} more interest${MIN_INTERESTS - picked.length === 1 ? "" : "s"} to save.` : null;
   const filteredCities = cityQuery.trim().length >= 2 ? cityResults ?? [] : [];
   const areaLabel = now ? `${now.metro_name}` : "your area";
   const levels: [Level, string, string][] = roots[0] ? [
@@ -182,7 +217,13 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
 
   return (
     <div className="app-frame">
-      {step < 4 && (
+      {!flow && (
+        <div className="flex items-center gap-3 border-b border-line-soft px-4 pb-3 pt-3.5">
+          <button aria-label="Back" onClick={leave} className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
+          <h1 className="m-0 font-display text-[22px] font-extrabold">{mode === "area" ? "My area" : "Edit profile"}</h1>
+        </div>
+      )}
+      {flow && step < 4 && (
         <div className="flex items-center gap-3.5 px-5 pb-1.5 pt-[18px]">
           {step > 0 && !(editing && step === startStep) ? (
             <button aria-label="Back" onClick={() => go(step - 1)} className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
@@ -197,15 +238,15 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
         </div>
       )}
 
-      <section ref={bodyRef} className={`flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 pt-[18px] ${step === 4 ? "items-center justify-center text-center" : ""}`}>
+      <section ref={bodyRef} className={`flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 pt-[18px] ${flow && step === 4 ? "items-center justify-center text-center" : ""}`}>
         {/* ───────── 1 of 3: YOU ───────── */}
-        {step === 0 && (
+        {show(0) && (
           <>
-            <Heading title={editing ? "Your profile" : "Let's set you up"} lead="This is what people see when you say hi." />
+            {flow ? <Heading title={editing ? "Your profile" : "Let's set you up"} lead="This is what people see when you say hi." /> : <h2 className="m-0 text-[15px] font-bold">Photo and name</h2>}
             <div className="flex items-center gap-4">
               <div className="flex h-[88px] w-[88px] flex-none items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-photo-dash bg-orange-tint text-orange-icon">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local preview of an unsaved photo */}
-                {photo ? <img src={photo.url} alt="Your photo" className="h-full w-full object-cover" /> : <PersonIcon />}
+                {photo || photoUrl ? <img src={photo?.url ?? photoUrl!} alt="Your photo" className="h-full w-full object-cover" /> : <PersonIcon />}
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="photoInput" className="inline-flex h-11 cursor-pointer items-center gap-1.5 self-start rounded-[14px] border-2 border-green bg-surface px-4 text-sm font-bold text-green">
@@ -235,16 +276,18 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
               </div>
             )}
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line-soft bg-surface px-4 py-3.5 text-[16px]">
-              <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="m-0 h-[22px] w-[22px] flex-none accent-green" />
-              <span>I&apos;m 18 or older</span>
-            </label>
-            {error && <p role="alert" className="text-[13px] font-semibold text-warn">{error}</p>}
+            {flow && (
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line-soft bg-surface px-4 py-3.5 text-[16px]">
+                <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="m-0 h-[22px] w-[22px] flex-none accent-green" />
+                <span>I&apos;m 18 or older</span>
+              </label>
+            )}
+            {flow && error && <p role="alert" className="text-[13px] font-semibold text-warn">{error}</p>}
           </>
         )}
 
         {/* ───────── 1 of 3: LOCATION (explained before the phone asks) ───────── */}
-        {step === 1 && (
+        {show(1) && (
           <>
             <div aria-hidden="true" className="relative mx-auto mt-2 flex h-36 w-36 items-center justify-center rounded-full bg-green-tint">
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-green/15 text-green"><PinIcon size={30} /></span>
@@ -252,7 +295,7 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
               <span className="absolute bottom-5 left-1 h-6 w-6 rounded-full bg-orange-tint" />
             </div>
             <div className="text-center">
-              <h1 className="m-0 font-display text-[26px] font-extrabold">See who&apos;s around you</h1>
+              <h2 className="m-0 font-display text-[26px] font-extrabold">{flow ? "See who's around you" : "Where do you live now?"}</h2>
               <p className="mt-1.5 text-[15px] leading-normal text-muted">Nayboro uses your location to show questions, events and people near you.</p>
             </div>
             <div className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4 text-[15px]">
@@ -291,9 +334,9 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
         )}
 
         {/* ───────── 2 of 3: HOMETOWN ───────── */}
-        {step === 2 && (
+        {show(2) && (
           <>
-            <Heading title="Where's home for you?" lead="We'll help you find people from there who live near you." />
+            {flow ? <Heading title="Where's home for you?" lead="We'll help you find people from there who live near you." /> : <h2 className="m-0 mt-2 border-t border-line-soft pt-5 text-[15px] font-bold">Hometowns</h2>}
 
             {roots.map((p) => (
               <div key={p.id} className="flex flex-col gap-1.5">
@@ -349,7 +392,7 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
                 </span>
                 <span className="mt-1 text-xs font-bold tracking-[1px] text-muted">HOW OTHERS SEE YOU</span>
                 <div className="flex items-center gap-3 rounded-[18px] border border-line-soft bg-surface p-3.5">
-                  <Avatar photo={photo?.url} first={first} />
+                  <Avatar photo={photo?.url ?? photoUrl ?? undefined} first={first} />
                   <span className="flex min-w-0 flex-col">
                     <span className="text-[16px]"><b>{displayName}</b><span className="text-[14px] text-muted"> · {shownRoot ? `From ${shownRoot} · ` : ""}Lives near {areaLabel}</span></span>
                     {firstThree && <span className="text-[13px] font-semibold text-green">{firstThree}</span>}
@@ -361,9 +404,9 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
         )}
 
         {/* ───────── 3 of 3: INTERESTS ───────── */}
-        {step === 3 && (
+        {show(3) && (
           <>
-            <Heading title="What are you into?" lead="Pick three or more. We use them to find people nearby you'd get along with." />
+            {flow ? <Heading title="What are you into?" lead="Pick three or more. We use them to find people nearby you'd get along with." /> : <h2 className="m-0 mt-2 border-t border-line-soft pt-5 text-[15px] font-bold">Interests <span className="font-medium text-muted">(pick {MIN_INTERESTS} or more)</span></h2>}
             <div className="flex flex-col gap-3.5">
               {groups.map((g) => {
                 const open = expanded[g.title];
@@ -393,12 +436,12 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
                 );
               })}
             </div>
-            {error && <p role="alert" className="text-[13px] font-semibold text-warn">{error}</p>}
+            {flow && error && <p role="alert" className="text-[13px] font-semibold text-warn">{error}</p>}
           </>
         )}
 
         {/* ───────── DONE ───────── */}
-        {step === 4 && (
+        {flow && step === 4 && (
           <>
             <LogoMark size={72} />
             <Heading title={editing ? "Profile saved" : `You're in, ${first.trim() || "friend"}!`} lead="Here's how your profile looks to others." />
@@ -415,6 +458,22 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
         )}
       </section>
 
+      {!flow && (
+          <div className="flex flex-col gap-2 border-t border-line-soft bg-ground px-5 pb-6 pt-3">
+            {error && <p role="alert" className="text-center text-[13px] font-semibold text-warn">{error}</p>}
+            {why && <span className="text-center text-[13px] font-semibold text-muted">{why}</span>}
+            {mode === "area" && (
+              <button onClick={() => { if (typing) { setTyping(false); setLocNote(null); findCity(); } else { setTyping(true); setTimeout(() => cityRef.current?.focus(), 30); } }} className="h-11 text-[15px] font-bold text-green">
+                {typing ? (locating ? "Finding your area..." : "Use my location instead") : "Enter my city instead"}
+              </button>
+            )}
+            <div className="flex gap-2.5">
+              <button onClick={leave} className="h-14 flex-1 rounded-[18px] border-2 border-line bg-surface text-[17px] font-bold">Cancel</button>
+              <button onClick={saveEdit} disabled={saving || !!why} className="h-14 flex-[2] rounded-[18px] bg-green text-[17px] font-bold text-white disabled:cursor-not-allowed disabled:bg-line disabled:text-muted">{saving ? "Saving..." : "Save"}</button>
+            </div>
+          </div>
+      )}
+      {flow && (
       <div className="flex flex-col gap-2 border-t border-line-soft bg-ground px-5 pb-6 pt-3">
         {step === 3 && (
           <div className="flex items-center gap-2.5">
@@ -436,6 +495,7 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
         )}
         {step === 2 && <span className="text-center text-[13px] text-muted">You can change this anytime in Settings.</span>}
       </div>
+      )}
     </div>
   );
 }

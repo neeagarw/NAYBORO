@@ -356,7 +356,7 @@ function HomeField({ home, onChange }: { home: Home; onChange: (h: Home) => void
     <div>
       <input id="home" className={INPUT} autoComplete="off" role="combobox" aria-expanded={open} aria-controls={`${id}-opts`} aria-autocomplete="list"
         aria-activedescendant={open && keys.active >= 0 ? `${id}-opt-${keys.active}` : undefined}
-        placeholder="City, area or PIN code you grew up in" value={text} onKeyDown={keys.onKeyDown} onBlur={() => setHits([])}
+        placeholder="Town, neighbourhood, PIN or ZIP" value={text} onKeyDown={keys.onKeyDown} onBlur={() => setHits([])}
         onChange={(e) => { onChange({ text: e.target.value, place: null }); if (e.target.value.trim().length < 2) setHits([]); }} />
       {open && (
         <div id={`${id}-opts`} role="listbox" aria-label="Places" className={OPTIONS}>

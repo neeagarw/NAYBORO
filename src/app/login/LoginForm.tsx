@@ -178,6 +178,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
               <button type="submit" disabled={busy || !email.trim() || (betaCode && !beta.trim())} className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">
                 {betaCode ? (busy ? "Signing in..." : "Sign in") : busy ? "Sending..." : "Send me a code"}
               </button>
+              {!busy && (!email.trim() || (betaCode && !beta.trim())) && <span className="text-center text-xs font-semibold text-muted">{!email.trim() ? "Enter your email to continue." : "Enter your beta code to continue."}</span>}
               <span className="text-center text-xs leading-[1.45] text-muted">By continuing you agree to our <Link href="/terms" className="font-semibold text-green underline">Terms</Link> and <Link href="/privacy" className="font-semibold text-green underline">Privacy policy</Link>.</span>
               {prelaunch ? (
                 <span className="text-center text-xs leading-[1.45] text-muted">Not a beta tester? <a href={joinUrl} className="font-bold text-green underline">Join the waitlist</a> and we&apos;ll email you when we open.</span>
@@ -219,6 +220,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
             <button type="button" disabled={busy || code.length < 6} onClick={() => verify(code)} className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">
               {busy ? "Checking..." : "Continue"}
             </button>
+            {!busy && code.length < 6 && <span className="text-center text-xs font-semibold text-muted">Enter the 6-digit code from the email.</span>}
           </div>
         )}
       </div>

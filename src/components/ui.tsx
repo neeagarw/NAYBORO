@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getClient } from "@/lib/supabase/client";
 import { UI } from "@/config/app";
 
@@ -55,22 +55,23 @@ export function Avatar({ id, name, url, size = 48, radius = 16, anon = false }: 
       </span>
     );
   }
-  // Initials are always underneath: they show while the photo loads and stay if it fails (never a blank box).
-  return (
-    <span style={style} className={`relative flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${toneFor(id)}`}>
-      {initials(name)}
-      {url && <AvatarPhoto key={url} url={url} />}
-    </span>
+  // Photo or initials, never both: initials show until the photo has loaded, and stay if it fails.
+  return url ? <AvatarWithPhoto key={url} url={url} style={style} name={name} tone={toneFor(id)} /> : (
+    <span style={style} className={`flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${toneFor(id)}`}>{initials(name)}</span>
   );
 }
 
-function AvatarPhoto({ url }: { url: string }) {
+function AvatarWithPhoto({ url, style, name, tone }: { url: string; style: React.CSSProperties; name: string; tone: string }) {
   const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
-  if (state === "failed") return null;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
-    <img src={url} alt="" onLoad={() => setState("ok")} onError={() => setState("failed")}
-      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${state === "ok" ? "opacity-100" : "opacity-0"}`} />
+    <span style={style} className={`relative flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${state === "ok" ? "" : tone}`}>
+      {state !== "ok" && initials(name)}
+      {state !== "failed" && (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
+        <img src={url} alt="" onLoad={() => setState("ok")} onError={() => setState("failed")}
+          className={`absolute inset-0 h-full w-full object-cover ${state === "ok" ? "opacity-100" : "opacity-0"}`} />
+      )}
+    </span>
   );
 }
 
@@ -163,10 +164,18 @@ export const BlockIcon = () => <svg {...svg} width="20" height="20" viewBox="0 0
  * round "more" button scrolls the row along. Both go away at the end. One pattern for every filter row.
  */
 export function ChipRow({ label, className = "", wrapClass = "", children }: { label?: string; className?: string; wrapClass?: string; children: React.ReactNode }) {
-  // Scrolls sideways; the last chip peeking at the edge shows there's more (no arrow button).
+  // Scrolls sideways; the right edge fades so the next chip peeks (no arrow button), and the selected chip is always
+  // scrolled into view (after a reset or when it was picked off-screen).
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = ref.current, on = row?.querySelector<HTMLElement>("[aria-pressed='true']");
+    if (!row || !on) return;
+    const r = row.getBoundingClientRect(), c = on.getBoundingClientRect();
+    if (c.left < r.left || c.right > r.right - 24) row.scrollBy({ left: c.left - r.left - (r.width - c.width) / 2, behavior: "smooth" });
+  });
   return (
     <div className={wrapClass}>
-      <div role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row flex gap-2 overflow-x-auto ${className}`}>{children}<span aria-hidden="true" className="w-3 flex-none" /></div>
+      <div ref={ref} role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row chip-fade flex gap-2 overflow-x-auto ${className}`}>{children}<span aria-hidden="true" className="w-6 flex-none" /></div>
     </div>
   );
 }

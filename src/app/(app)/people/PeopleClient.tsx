@@ -127,7 +127,13 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
   return (
     <>
       <ChipRow label="Filter people" wrapClass="-mt-1" className="px-5 pb-1">
-        {chips.map(([k, label]) => <Chip key={k} on={chip === k} onClick={() => pick(k)}>{label}</Chip>)}
+        {/* Two ways to look: For you / New change the order; the rest narrow the list. A divider keeps them apart. */}
+        {chips.map(([k, label], n) => (
+          <span key={k} className="contents">
+            {n > 0 && (chips[n - 1][0] === "foryou" || chips[n - 1][0] === "new") && k !== "new" && <span aria-hidden="true" className="my-auto h-6 w-px flex-none bg-line" />}
+            <Chip on={chip === k} onClick={() => pick(k)}>{label}</Chip>
+          </span>
+        ))}
       </ChipRow>
 
       <main className="flex flex-1 flex-col gap-3.5 px-5 pb-6 pt-1.5">
@@ -148,7 +154,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
                       <span className="flex flex-col">
                         <b className="text-[17px]">{p.display_name}</b>
                         {fromLine(p) && <span className="text-[14px] text-muted">{fromLine(p)}</span>}
-                        <span className="h-5 truncate text-[14px] font-semibold text-green">{shareLine(p, verbs)}</span>
+                        <span className="line-clamp-2 min-h-10 text-[14px] font-semibold leading-5 text-green">{shareLine(p, verbs)}</span>
                       </span>
                     </Link>
                     {isSent
@@ -187,7 +193,16 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
             ))}
           </div>
         )}
-        {loading && <p className="py-3 text-center text-sm text-muted" role="status">Loading…</p>}
+        {loading && (
+          <div role="status" aria-label="Loading people" className="overflow-hidden rounded-[20px] border border-line-soft bg-surface">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-3 border-t border-line-soft px-4 py-3 first:border-t-0">
+                <span className="h-11 w-11 flex-none animate-pulse rounded-full bg-line-soft motion-reduce:animate-none" />
+                <span className="flex flex-1 flex-col gap-1.5"><span className="h-3.5 w-28 animate-pulse rounded bg-line-soft motion-reduce:animate-none" /><span className="h-3 w-44 animate-pulse rounded bg-line-soft motion-reduce:animate-none" /></span>
+              </div>
+            ))}
+          </div>
+        )}
         {more && !loading && (
           <button onClick={() => load(chip, people.length)} className="h-12 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Show more people</button>
         )}
@@ -202,11 +217,9 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
                 <span className="text-[14px] leading-snug text-muted">Nayboro is new in {metro || "your area"}. Invite friends from home to grow the list.</span>
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={`grid gap-2 ${canShare ? "grid-cols-2" : "grid-cols-1"}`}>
               <button onClick={copyInvite} className="flex h-11 items-center justify-center rounded-[14px] border-2 border-line bg-surface text-[15px] font-bold">Copy link</button>
-              {canShare
-                ? <button onClick={shareInvite} className="flex h-11 items-center justify-center rounded-[14px] bg-green text-[15px] font-bold text-white">Share</button>
-                : <span className="flex h-11 items-center justify-center truncate rounded-[14px] bg-ground px-2 text-[13px] text-muted">{inviteUrl.replace(/^https?:\/\//, "")}</span>}
+              {canShare && <button onClick={shareInvite} className="flex h-11 items-center justify-center rounded-[14px] bg-green text-[15px] font-bold text-white">Share</button>}
             </div>
           </section>
         )}

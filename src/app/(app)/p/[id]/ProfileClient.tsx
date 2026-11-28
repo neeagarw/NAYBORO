@@ -121,8 +121,12 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
           <section className="rounded-3xl border border-line-soft bg-surface p-[18px]">
             <span className="text-xs font-bold tracking-[1px] text-muted">INTO</span>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {c.interests.map((i) => <span key={i} className={`rounded-full px-3.5 py-2 text-sm font-semibold ${c.shared_interests.includes(i) ? "bg-green-tint text-green" : "bg-ground"}`}>{i}</span>)}
+              {c.interests.map((i) => {
+                const both = c.shared_interests.includes(i);
+                return <span key={i} className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold ${both ? "bg-green-tint text-green" : "bg-ground"}`}>{both && <CheckMark />}{i}{both && <span className="sr-only"> (you both like this)</span>}</span>;
+              })}
             </div>
+            {c.shared_interests.length > 0 && <p className="m-0 mt-2.5 text-[13px] text-muted"><span className="font-semibold text-green">Teal with a tick</span> = you&apos;re into it too.</p>}
           </section>
         )}
         {c.languages.length > 0 && (
@@ -154,21 +158,21 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
 
       <Sheet open={sheet === "more"} onClose={() => setSheet(null)} label={c.display_name} title={c.display_name}>
         <MenuItem onClick={notInterested}><XIcon />Not interested</MenuItem>
-        <MenuItem warn onClick={() => setSheet("report")}><FlagIcon />Report profile</MenuItem>
-        <MenuItem warn onClick={() => setSheet("block")}><BlockIcon />Block {c.first_name}</MenuItem>
+        <MenuItem warn onClick={() => setSheet("report")}><FlagIcon />Report {c.display_name}</MenuItem>
+        <MenuItem warn onClick={() => setSheet("block")}><BlockIcon />Block {c.display_name}</MenuItem>
         <span className="text-[13px] text-muted">{c.first_name} is never told.</span>
         <button onClick={() => setSheet(null)} className="h-12 text-[15px] font-bold text-green">Cancel</button>
       </Sheet>
 
-      <Sheet open={sheet === "report"} onClose={() => setSheet(null)} label={`Report ${c.first_name}`} title={`Report ${c.first_name}`}>
+      <Sheet open={sheet === "report"} onClose={() => setSheet(null)} label={`Report ${c.display_name}`} title={`Report ${c.display_name}`}>
         <span className="text-[13px] text-muted">{c.first_name} won&apos;t know you reported them. In danger? Call 911 first.</span>
         {REASONS.map((r) => <MenuItem key={r} onClick={() => report(r)}>{r}</MenuItem>)}
         <button onClick={() => setSheet(null)} className="h-12 text-[15px] font-bold text-green">Cancel</button>
       </Sheet>
 
-      <Sheet open={sheet === "block"} onClose={() => setSheet(null)} label={`Block ${c.first_name}`} title={`Block ${c.first_name}?`}>
+      <Sheet open={sheet === "block"} onClose={() => setSheet(null)} label={`Block ${c.display_name}`} title={`Block ${c.display_name}?`}>
         <span className="text-[15px] leading-normal text-muted">You won&apos;t see each other anywhere on Nayboro, and {c.first_name} can&apos;t message you. They aren&apos;t told.</span>
-        <button onClick={block} className="h-14 rounded-[18px] bg-warn text-base font-bold text-white">Block {c.first_name}</button>
+        <button onClick={block} className="h-14 rounded-[18px] bg-warn text-base font-bold text-white">Block {c.display_name}</button>
         <button onClick={() => setSheet(null)} className="h-12 text-[15px] font-bold text-green">Cancel</button>
       </Sheet>
       {toastNode}
@@ -184,3 +188,5 @@ function TileIcon({ kind }: { kind: "pin" | "ball" | "move" | "star" }) {
   if (kind === "ball") return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M5.5 6.5c3 2.5 3 8.5 0 11M18.5 6.5c-3 2.5-3 8.5 0 11" /></svg>;
   return <svg {...p}><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>;
 }
+
+const CheckMark = () => <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;

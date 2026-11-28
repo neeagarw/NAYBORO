@@ -116,6 +116,17 @@ with sync_playwright() as p:
     expect(A.get_by_text("You're connected. Say hello!")).to_be_visible()
     A.get_by_label("Message").fill("Hi Kavya! Chai this weekend in Frisco?"); A.keyboard.press("Enter")
     expect(A.locator("main:visible").get_by_text("Hi Kavya! Chai this weekend in Frisco?")).to_be_visible()
+    # Your own message: tap → Edit (shows "edited") → Delete with a confirm
+    A.get_by_role("button", name=re.compile("^Hi Kavya.*tap to edit")).click()
+    A.get_by_role("button", name="Edit message").click()
+    A.get_by_label("Message", exact=True).last.fill("Hi Kavya! Chai this Sunday in Frisco?")
+    A.get_by_role("button", name="Save").click()
+    expect(A.locator("main:visible")).to_contain_text("Chai this Sunday"); expect(A.locator("main:visible")).to_contain_text("· edited")
+    A.get_by_label("Message", exact=True).first.fill("Second message to delete"); A.keyboard.press("Enter")
+    A.get_by_role("button", name=re.compile("^Second message.*tap to edit")).click()
+    A.get_by_role("button", name="Delete message").click(); A.get_by_role("button", name="Delete", exact=True).click()
+    expect(A.locator("main:visible")).not_to_contain_text("Second message to delete")
+    assert psql("select count(*) from messages where body = 'Second message to delete'") == "0"
 
     # Chat with Aman (mockup thread)
     A.goto(B + "/chats")
@@ -196,7 +207,7 @@ with sync_playwright() as p:
 
     # ── Search screen: question words, answer words, typos, popular searches, nothing found → "Ask it" ──
     A.goto(B + "/explore"); A.get_by_role("link", name="Search questions").click(); expect(A).to_have_url(re.compile(r"/explore/search$"))
-    expect(A.get_by_role("region", name="Popular searches")).to_be_visible()
+    expect(A.get_by_role("region", name="Try searching for")).to_be_visible()
     box = A.get_by_role("searchbox", name="Search questions around Garland")
     box.press_sequentially("meth")
     expect(A.get_by_role("status")).to_have_text("1 question around Garland")
@@ -232,6 +243,15 @@ with sync_playwright() as p:
     expect(A.get_by_role("heading", name="Your question is live")).to_be_visible(); shot(A, "s09b_posted")
     A.get_by_role("link", name="Back to Explore").click(); expect(A).to_have_url(re.compile(r"/explore$"))
     expect(A.locator("article:visible").first).to_contain_text("You (anonymous)")
+    # Your own question: ⋯ → Edit question (shows "edited"); the title opens the question page
+    A.locator("article:visible").first.get_by_role("button", name="More options for this question").click()
+    A.get_by_role("button", name="Edit question").click()
+    A.get_by_label("Text").fill("Any weekend cricket groups around Garland or Rowlett?")
+    A.get_by_role("button", name="Save").click()
+    expect(A.locator("article:visible").first).to_contain_text("Garland or Rowlett?"); expect(A.locator("article:visible").first).to_contain_text("edited")
+    A.locator("article:visible").first.get_by_role("link", name=re.compile("Garland or Rowlett")).click()
+    expect(A).to_have_url(re.compile(r"/explore/q/[0-9a-f-]{36}$"))
+    A.go_back(); expect(A).to_have_url(re.compile(r"/explore$"))
     # Selling is refused
     A.goto(B + "/explore/ask")
     A.get_by_label("Your question").fill("Selling my car, whatsapp me for price")
@@ -262,6 +282,22 @@ with sync_playwright() as p:
     assert psql("select count(*) from blocks") == "0"
     psql(f"insert into blocks (blocker_id, blocked_id) values ('{uid('neeraj@example.com')}', 'd0000000-0000-0000-0000-000000000008')")
 
+    # ── You › Edit: one plain screen; Save keeps the photo and goes back to You ──
+    A.goto(B + "/you"); A.get_by_role("link", name="Edit", exact=True).click()
+    expect(A).to_have_url(re.compile(r"/you/edit$")); expect(A.get_by_role("heading", name="Edit profile")).to_be_visible()
+    A.get_by_label("About you").fill("Weekend tennis, always up for chai."); shot(A, "s10c_edit_profile")
+    A.get_by_role("button", name="Save").click(); expect(A).to_have_url(re.compile(r"/you$"))
+    assert psql(f"select intro from profiles where id = '{uid('neeraj@example.com')}'") == "Weekend tennis, always up for chai."
+    # Settings › My area: change city, then change back
+    A.goto(B + "/you/settings"); A.get_by_role("link", name=re.compile("^My area")).click()
+    expect(A).to_have_url(re.compile(r"/you/area$"))
+    area0 = psql(f"select area_id from profiles where id = '{uid('neeraj@example.com')}'")
+    A.get_by_role("button", name="Enter my city instead").click()
+    A.get_by_label("Your city or ZIP").fill("Frisco"); A.get_by_role("button", name=re.compile(r"^Frisco, TX")).first.click()
+    A.get_by_role("button", name="Save").click(); expect(A).to_have_url(re.compile(r"/you/settings$"))
+    assert psql(f"select a.name from profiles p join areas a on a.id = p.area_id where p.id = '{uid('neeraj@example.com')}'") == "Frisco"
+    psql(f"update profiles set area_id = {area0} where id = '{uid('neeraj@example.com')}'")
+
     # ── Explore: "Your roots, nearby" (a safe count, no distances) → See them opens People on that filter ──
     A.goto(B + "/explore")
     card = A.get_by_role("region", name="Your roots, nearby")
@@ -281,7 +317,7 @@ with sync_playwright() as p:
 
     # Report Arjun
     A.goto(B + "/p/d0000000-0000-0000-0000-000000000006")
-    A.get_by_role("button", name="More options for Arjun").click(); A.get_by_role("button", name="Report profile").click()
+    A.get_by_role("button", name="More options for Arjun").click(); A.get_by_role("button", name=re.compile("^Report Arjun")).click()
     A.get_by_role("button", name="Fake profile").click(); expect(A.get_by_text("Our team will review this.")).to_be_visible()
     assert psql("select count(*) from reports where reason='Fake profile'") == "1"
 

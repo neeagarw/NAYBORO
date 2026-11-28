@@ -35,9 +35,9 @@ async function Profile({ params }: { params: PageProps<"/p/[id]">["params"] }) {
   const { data: myRoot } = await supabase.from("profile_roots").select("places(city, region)").eq("profile_id", auth.user!.id).eq("position", 1).maybeSingle();
   const place = myRoot?.places as unknown as { city: string; region: string } | null;
   return (
-    <DesktopLayout tab="people" badge={shell.badge} initial={shell.initial}>
+    <DesktopLayout tab="people" badge={shell.badge} me={shell.me}>
     <ProfileClient
-      nav={<BottomNav tab="people" badge={shell.badge} initial={shell.initial} />}
+      nav={<BottomNav tab="people" badge={shell.badge} me={shell.me} />}
       card={c}
       photoUrl={c.photo_path ? photos[c.photo_path] : null}
       myArea={(area as { name: string } | null)?.name ?? ""}

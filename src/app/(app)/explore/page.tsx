@@ -39,7 +39,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
   const questions = (qs ?? []) as Question[];
   const { data: ans } = questions.length ? await supabase.rpc("answers_for", { qids: questions.map((q) => q.id) }) : { data: [] };
   const answers = (ans ?? []) as Answer[];
-  const photos = await signPhotos([...answers.map((a) => a.photo_path), ...(roots?.faces ?? []).map((f) => f.photo)]);
+  const photos = await signPhotos([...answers.map((a) => a.photo_path), ...((qs ?? []) as Question[]).map((q) => q.author_photo), ...(roots?.faces ?? []).map((f) => f.photo)]);
 
   return (
     <AppShell tab="explore" title="Explore" compact>

@@ -391,3 +391,32 @@ update hellos set status = 'pending', created_at = now() - interval '15 days', r
 where id = (select id from hellos limit 1);
 select expire_hellos() >= 1 as expired;
 select distinct status from hellos where created_at < now() - interval '14 days';
+\echo '65. You can edit or delete only your own question, answer and message (expect: up to 4 "not found" errors, then 0 | 0 | 0 | 0, then t | t | t):'
+reset role;
+insert into messages (conversation_id, sender_id, body)
+  select conversation_id, '22222222-2222-2222-2222-222222222222', 'a message from someone else' from messages limit 1;
+create temporary table _own as
+  select (select id from questions where author_id <> '11111111-1111-1111-1111-111111111111' limit 1) as other_q,
+         (select id from answers   where author_id <> '11111111-1111-1111-1111-111111111111' limit 1) as other_a,
+         (select id from messages  where sender_id <> '11111111-1111-1111-1111-111111111111' limit 1) as other_m;
+grant select on _own to authenticated;
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+\set ON_ERROR_STOP 0
+select edit_question((select other_q from _own), 'Someone else''s question, rewritten');
+select edit_answer((select other_a from _own), 'rewritten answer');
+select edit_message((select other_m from _own), 'rewritten message');
+select delete_message((select other_m from _own));
+\set ON_ERROR_STOP 1
+reset role;
+select (select count(*) from questions where id = (select other_q from _own) and edited_at is not null),
+       (select count(*) from answers   where id = (select other_a from _own) and edited_at is not null),
+       (select count(*) from messages  where id = (select other_m from _own) and edited_at is not null),
+       (select count(*) from messages  where id = (select other_m from _own)) - 1;
+set role authenticated;
+create temporary table _myq as select id from questions_for_me(null, false, null, 50) where is_mine limit 1;
+select edit_question((select id from _myq), 'Where is a good park for a picnic nearby?');
+select (select edited_at is not null from question_detail((select id from _myq))),
+       (select body like 'Where is a good park%' from question_detail((select id from _myq))),
+       not exists (select 1 from search_questions('park picnic') where is_anonymous and author_photo is not null);
+reset role;

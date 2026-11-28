@@ -9,7 +9,10 @@ import { SafetyTips } from "@/components/SafetyTips";
 import { REPORT_REASONS, UI } from "@/config/app";
 
 export type Header = { other_id: string; display_name: string; first_name: string; photo_path: string | null; subtitle: string; context: string; muted: boolean };
-export type Msg = { id: string; sender_id: string; body: string; created_at: string };
+export type Msg = { id: string; sender_id: string; body: string; created_at: string; edited_at?: string | null };
+
+// Always shown oldest to newest, ties broken by id, whatever order rows arrive in (load, realtime, send).
+const byTime = (a: Msg, b: Msg) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
 const REASONS = REPORT_REASONS.chat;
 
@@ -26,7 +29,11 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "nume
 export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: string; me: string; header: Header; photoUrl: string | null; initial: Msg[] }) {
   const router = useRouter();
   const [toast, toastNode] = useToast();
-  const [msgs, setMsgs] = useState<Msg[]>(initial);
+  const [msgs, setMsgs] = useState<Msg[]>(() => [...initial].sort(byTime));
+  const [msgMenu, setMsgMenu] = useState<Msg | null>(null);
+  const [editing, setEditing] = useState<Msg | null>(null);
+  const [editText, setEditText] = useState("");
+  const [confirmDel, setConfirmDel] = useState<Msg | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -37,7 +44,7 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
   const threadRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const add = useCallback((m: Msg) => setMsgs((list) => (list.some((x) => x.id === m.id) ? list : [...list, m])), []);
+  const add = useCallback((m: Msg) => setMsgs((list) => (list.some((x) => x.id === m.id) ? list.map((x) => (x.id === m.id ? m : x)) : [...list, m].sort(byTime))), []);
 
   // Stick to the bottom for new messages, but not when older ones are added at the top.
   const lastId = msgs[msgs.length - 1]?.id;
@@ -47,10 +54,10 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
     if (!msgs.length) return;
     setLoadingOlder(true);
     const el = threadRef.current; const before = el?.scrollHeight ?? 0;
-    const { data } = await getClient().from("messages").select("id, sender_id, body, created_at")
-      .eq("conversation_id", conv).lt("created_at", msgs[0].created_at).order("created_at", { ascending: false }).limit(UI.messagesPage);
-    const rows = ((data ?? []) as Msg[]).reverse();
-    setMsgs((list) => [...rows, ...list]);
+    const { data } = await getClient().from("messages").select("id, sender_id, body, created_at, edited_at")
+      .eq("conversation_id", conv).lt("created_at", msgs[0].created_at).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(UI.messagesPage);
+    const rows = (data ?? []) as Msg[];
+    setMsgs((list) => [...rows.filter((r) => !list.some((x) => x.id === r.id)), ...list].sort(byTime));
     setOlder(rows.length === UI.messagesPage);
     setLoadingOlder(false);
     requestAnimationFrame(() => { if (el) el.scrollTop = el.scrollHeight - before; });
@@ -67,6 +74,7 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
         add(p.new as Msg);
         markRead();
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${conv}` }, (p) => add(p.new as Msg))
       .subscribe();
     return () => { sb.removeChannel(ch); };
   }, [conv, add]);
@@ -79,11 +87,28 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
     const body = text.trim();
     if (!body || sending) return;
     setSending(true);
-    const { data, error } = await getClient().from("messages").insert({ conversation_id: conv, sender_id: me, body }).select("id, sender_id, body, created_at").single();
+    const { data, error } = await getClient().from("messages").insert({ conversation_id: conv, sender_id: me, body }).select("id, sender_id, body, created_at, edited_at").single();
     setSending(false);
     if (error) return toast(friendly(error, "Message not sent. Please try again."));
     add(data as Msg);
     setText(""); requestAnimationFrame(grow);
+  }
+  async function saveEdit() {
+    if (!editing) return;
+    const body = editText.trim();
+    const { error } = await getClient().rpc("edit_message", { p_id: editing.id, p_body: body });
+    if (error) return toast(friendly(error));
+    add({ ...editing, body, edited_at: new Date().toISOString() });
+    setEditing(null);
+  }
+  async function doDelete() {
+    if (!confirmDel) return;
+    const id = confirmDel.id;
+    const { error } = await getClient().rpc("delete_message", { p_id: id });
+    if (error) return toast(friendly(error));
+    setMsgs((list) => list.filter((x) => x.id !== id));
+    setConfirmDel(null);
+    toast("Message deleted");
   }
   async function toggleMute() {
     const next = !muted; setMuted(next); setSheet(null);
@@ -132,8 +157,13 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
           return (
             <div key={m.id} className="contents">
               {day && <span className="self-center pb-1 pt-2 text-xs font-semibold text-muted">{day}</span>}
-              <div className={`max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-[11px] text-[15px] leading-[1.45] ${mine ? "self-end rounded-[20px_20px_6px_20px] bg-green text-white" : "self-start rounded-[20px_20px_20px_6px] border border-line-soft bg-surface"}`}>{m.body}</div>
-              <span className={`px-1.5 pb-1.5 text-[11px] text-muted ${mine ? "self-end" : "self-start"}`}>{time(m.created_at)}</span>
+              {mine ? (
+                <button onClick={() => setMsgMenu(m)} aria-haspopup="dialog"
+                  className="max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-green px-3.5 py-[11px] text-left text-[15px] leading-[1.45] text-white">{m.body}<span className="sr-only"> (yours, tap to edit or delete)</span></button>
+              ) : (
+                <div className="max-w-[78%] self-start whitespace-pre-wrap break-words rounded-[20px_20px_20px_6px] border border-line-soft bg-surface px-3.5 py-[11px] text-[15px] leading-[1.45]">{m.body}</div>
+              )}
+              <span className={`px-1.5 pb-1.5 text-[11px] text-muted ${mine ? "self-end" : "self-start"}`}>{time(m.created_at)}{m.edited_at ? " · edited" : ""}</span>
             </div>
           );
         })}
@@ -146,25 +176,43 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
           onChange={(e) => { setText(e.target.value); grow(); }}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           className="max-h-[120px] min-h-12 min-w-0 flex-1 resize-none rounded-[24px] border border-line bg-ground px-4 py-3 text-base leading-[1.4] outline-none focus:border-green" />
-        <button aria-label="Send" onClick={send} disabled={!text.trim() || sending} className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line disabled:text-muted"><ArrowIcon /></button>
+        <button aria-label={text.trim() ? "Send" : "Send (type something first)"} onClick={send} disabled={!text.trim() || sending} className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line disabled:text-muted"><ArrowIcon /></button>
       </div>
+      <Sheet open={!!msgMenu} onClose={() => setMsgMenu(null)} label="Message options" title="Your message">
+        <MenuItem onClick={() => { if (msgMenu) { setEditing(msgMenu); setEditText(msgMenu.body); } setMsgMenu(null); }}>Edit message</MenuItem>
+        <MenuItem warn onClick={() => { setConfirmDel(msgMenu); setMsgMenu(null); }}>Delete message</MenuItem>
+        <button onClick={() => setMsgMenu(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
+      </Sheet>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} label="Edit message" title="Edit message">
+        <label htmlFor="editMsg" className="sr-only">Message</label>
+        <textarea id="editMsg" maxLength={2000} value={editText} onChange={(e) => setEditText(e.target.value)}
+          className="min-h-[100px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base outline-none focus:border-green" />
+        <span className="text-xs text-muted">{h.first_name} will see that it was edited.</span>
+        <button onClick={saveEdit} disabled={!editText.trim()} className="h-14 rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">Save</button>
+        <button onClick={() => setEditing(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
+      </Sheet>
+      <Sheet open={!!confirmDel} onClose={() => setConfirmDel(null)} label="Delete message" title="Delete this message?">
+        <span className="text-[15px] text-muted">It&apos;s removed for both of you. This can&apos;t be undone.</span>
+        <button onClick={doDelete} className="h-14 rounded-[18px] bg-warn text-[17px] font-bold text-white">Delete</button>
+        <button onClick={() => setConfirmDel(null)} className="h-11 text-sm font-bold text-green">Keep it</button>
+      </Sheet>
 
       <SafetyTips open={sheet === "tips"} onClose={() => setSheet(null)} />
       <Sheet open={sheet === "more"} onClose={() => setSheet(null)} label={h.display_name} title={h.display_name}>
         <Link href={`/p/${h.other_id}`} className="flex min-h-[52px] items-center rounded-[14px] bg-ground px-3.5 text-base font-semibold">View profile</Link>
         <MenuItem onClick={toggleMute}>{muted ? "Unmute" : "Mute"}</MenuItem>
-        <MenuItem warn onClick={() => setSheet("report")}>Report</MenuItem>
-        <MenuItem warn onClick={() => setSheet("block")}>Block</MenuItem>
+        <MenuItem warn onClick={() => setSheet("report")}>Report {h.display_name}</MenuItem>
+        <MenuItem warn onClick={() => setSheet("block")}>Block {h.display_name}</MenuItem>
         <button onClick={() => setSheet(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
-      <Sheet open={sheet === "report"} onClose={() => setSheet(null)} label={`Report ${h.first_name}`} title={`Report ${h.first_name}`}>
+      <Sheet open={sheet === "report"} onClose={() => setSheet(null)} label={`Report ${h.display_name}`} title={`Report ${h.display_name}`}>
         <span className="text-[13px] text-muted">{h.first_name} won&apos;t know you reported them. In danger? Call 911 first.</span>
         {REASONS.map((r) => <MenuItem key={r} onClick={() => report(r)}>{r}</MenuItem>)}
         <button onClick={() => setSheet(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
-      <Sheet open={sheet === "block"} onClose={() => setSheet(null)} label={`Block ${h.first_name}`} title={`Block ${h.first_name}?`}>
+      <Sheet open={sheet === "block"} onClose={() => setSheet(null)} label={`Block ${h.display_name}`} title={`Block ${h.display_name}?`}>
         <span className="text-[15px] leading-normal text-muted">This chat closes for both of you and you won&apos;t see each other anywhere on Nayboro. {h.first_name} isn&apos;t told.</span>
-        <button onClick={block} className="h-14 rounded-[18px] bg-warn text-base font-bold text-white">Block {h.first_name}</button>
+        <button onClick={block} className="h-14 rounded-[18px] bg-warn text-base font-bold text-white">Block {h.display_name}</button>
         <button onClick={() => setSheet(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       {toastNode}

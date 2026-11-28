@@ -31,14 +31,14 @@ export function YouClient({ userId, name, line, interests, photo, hasPhoto, hasI
           {line && <span className="text-[14px] text-muted">{line}</span>}
           {interests.length > 0 && <span className="text-[13px] text-muted">{interests.slice(0, 4).join(" · ")}</span>}
         </span>
-        <Link href="/setup" className="flex h-11 flex-none items-center rounded-[14px] border-2 border-line px-4 text-[15px] font-bold">Edit</Link>
+        <Link href="/you/edit" className="flex h-11 flex-none items-center rounded-[14px] border-2 border-line px-4 text-[15px] font-bold">Edit</Link>
       </section>
 
       {next && (
         <section aria-label="Profile completeness" className="flex flex-col gap-2.5 rounded-[20px] bg-green-tint p-4">
           <div className="flex items-center justify-between">
             <b className="text-[15px]">Profile {pct}% complete</b>
-            <Link href="/setup?step=photo" className="flex min-h-11 items-center text-[15px] font-bold text-green">Finish</Link>
+            <Link href="/you/edit" className="flex min-h-11 items-center text-[15px] font-bold text-green">Finish</Link>
           </div>
           <div role="progressbar" aria-label="Profile complete" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-surface">
             <div className="h-full rounded-full bg-green" style={{ width: `${pct}%` }} />

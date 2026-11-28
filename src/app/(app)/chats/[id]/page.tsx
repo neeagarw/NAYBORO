@@ -23,7 +23,7 @@ async function Chat({ params }: { params: PageProps<"/chats/[id]">["params"] }) 
   const supabase = await createClient();
   const [{ data: header }, { data: msgs }, { data: auth }] = await Promise.all([
     supabase.rpc("chat_header", { conv: id }),
-    supabase.from("messages").select("id, sender_id, body, created_at").eq("conversation_id", id).order("created_at", { ascending: false }).limit(UI.messagesPage),
+    supabase.from("messages").select("id, sender_id, body, created_at, edited_at").eq("conversation_id", id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(UI.messagesPage),
     supabase.auth.getUser(),
   ]);
   if (!header) notFound();

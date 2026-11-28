@@ -64,25 +64,23 @@ with sync_playwright() as p:
     pg.get_by_role('link', name='You', exact=True).click()
     expect(pg.get_by_text('From Jaipur · Lives near Dallas–Fort Worth')).to_be_visible(); shot(pg,'11_you')
     expect(pg.get_by_text(re.compile(r'Profile \d+% complete'))).to_be_visible()
-    pg.get_by_role('link', name='Edit', exact=True).click(); expect(pg).to_have_url(re.compile(r'/setup$'))
+    # Edit is one plain screen (/you/edit): everything pre-filled, Save goes straight back to You
+    pg.get_by_role('link', name='Edit', exact=True).click(); expect(pg).to_have_url(re.compile(r'/you/edit$'))
     expect(pg.get_by_label('First name')).to_have_value('Neeraj')
     pg.get_by_label('About you').fill('Moved here from Jaipur. Weekend tennis, always up for chai.')
-    pg.get_by_role('button', name='Continue').click(); pg.get_by_role('button', name='Continue').click()
     expect(pg.get_by_role('button', name='Remove Jaipur')).to_be_visible()
-    pg.get_by_role('button', name='Rajasthan, Hides your city').click(); pg.get_by_role('button', name='Continue').click()
-    pg.get_by_role('button', name='Save').click(); expect(pg.get_by_role('heading', name='Profile saved')).to_be_visible()
-    pg.get_by_role('button', name='Back to Nayboro').click(); expect(pg).to_have_url(re.compile(r'/explore$'))
-    pg.get_by_role('link', name='You', exact=True).click(); expect(pg.get_by_text('From Rajasthan · Lives near Dallas–Fort Worth')).to_be_visible()
+    pg.get_by_role('button', name='Rajasthan, Hides your city').click()
+    pg.get_by_role('button', name='Save').click(); expect(pg).to_have_url(re.compile(r'/you$'))
+    expect(pg.get_by_text('From Rajasthan · Lives near Dallas–Fort Worth')).to_be_visible()
     expect(pg.get_by_text(re.compile(r'Profile \d+% complete'))).to_have_count(0)        # photo + about: complete
-    # Re-entering Setup after saving: fully editable every time, and Close always exits (P0-3)
+    # Re-entering Edit after saving: fresh values every time; Cancel always exits without saving
     for attempt in range(3):
-        pg.goto(B + '/you'); pg.get_by_role('link', name='Edit', exact=True).click(); expect(pg).to_have_url(re.compile(r'/setup$'))
-        pg.get_by_role('button', name='Continue').click(); expect(pg.get_by_role('button', name='Back')).to_be_visible()
-        pg.get_by_role('button', name='Continue').click()
+        pg.goto(B + '/you'); pg.get_by_role('link', name='Edit', exact=True).click(); expect(pg).to_have_url(re.compile(r'/you/edit$'))
         pg.get_by_role('button', name='Jaipur, Shows your city' if attempt % 2 == 0 else 'Rajasthan, Hides your city').click()
-        pg.get_by_role('button', name='Continue').click()
-        pg.get_by_role('button', name='Save').click(); expect(pg.get_by_role('heading', name='Profile saved')).to_be_visible()
-        pg.get_by_role('button', name='Back to Nayboro').click(); expect(pg).to_have_url(re.compile(r'/explore$'))
+        pg.get_by_role('button', name='Save').click(); expect(pg).to_have_url(re.compile(r'/you$'))
+    pg.get_by_role('link', name='Edit', exact=True).click(); pg.get_by_label('First name').fill('Changed')
+    pg.get_by_role('button', name='Cancel', exact=True).click(); expect(pg).to_have_url(re.compile(r'/you$'))
+    assert subprocess.run(['psql','-d','e2e','-tAc',"select first_name from profiles p join auth.users u on u.id=p.id where u.email='neeraj@example.com'"],capture_output=True,text=True).stdout.strip()=='Neeraj'
     pg.goto(B + '/setup'); pg.get_by_role('button', name='Close').click(); expect(pg).to_have_url(re.compile(r'/you$'))   # opened by URL: Close still exits
     # Settings: "Hometown shown as" saves right away (Don't show too); a switch stays after a reload; My area opens the location step
     pg.goto(B + '/you'); pg.get_by_role('link', name='Settings and privacy').click(); expect(pg).to_have_url(re.compile(r'/you/settings$'))
@@ -101,8 +99,9 @@ with sync_playwright() as p:
     expect(pg.get_by_role('switch', name=re.compile('^Show me on People'))).to_have_attribute('aria-checked', 'false'); shot(pg,'11b_settings')
     assert subprocess.run(['psql','-d','e2e','-tAc',"select alert_events and not show_on_people from profiles p join auth.users u on u.id=p.id where u.email='neeraj@example.com'"],capture_output=True,text=True).stdout.strip()=='t'
     pg.get_by_role('switch', name=re.compile('^Show me on People')).click()
-    pg.get_by_role('link', name=re.compile('^My area')).click(); expect(pg.get_by_role('heading', name="See who's around you")).to_be_visible()
-    pg.get_by_role('button', name='Close').click(); expect(pg).to_have_url(re.compile(r'/you/settings$'))
+    pg.get_by_role('link', name=re.compile('^My area')).click(); expect(pg.get_by_role('heading', name='My area')).to_be_visible()
+    expect(pg.get_by_text("You're in Garland, TX")).to_be_visible()
+    pg.get_by_role('button', name='Cancel', exact=True).click(); expect(pg).to_have_url(re.compile(r'/you/settings$'))
     # Log out
     pg.goto(B + '/you'); pg.get_by_role('button', name='Log out').click(); expect(pg).to_have_url(B+'/')
     pg.goto(B+'/people'); expect(pg).to_have_url(re.compile(r'login\?next=%2Fpeople$'))

@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
-import { BackIcon, SearchIcon, XIcon, Chip, ago, TONE_CLASS } from "@/components/ui";
+import { BackIcon, SearchIcon, XIcon, Chip, ago, TONE_CLASS, Avatar, signPhotosClient } from "@/components/ui";
 
-type Hit = { id: string; body: string; topic: string; answer_count: number; created_at: string; total: number };
+type Hit = { id: string; body: string; topic: string; answer_count: number; created_at: string; total: number; author_name: string | null; is_anonymous: boolean; author_photo: string | null };
 const PAGE = 20;
 let seq = 0;   // a late reply from an older search is ignored
 
@@ -18,6 +18,7 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
   const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [tones, setTones] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   const input = useRef<HTMLInputElement>(null);
   const more = useRef<HTMLDivElement>(null);
 
@@ -36,6 +37,9 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
     const { data } = await getClient().rpc("search_questions", { p_q: w, p_offset: offset, p_limit: PAGE });
     if (id !== seq) return;
     const rows = (data ?? []) as Hit[];
+    const signed = await signPhotosClient(rows.map((r) => r.author_photo));
+    if (id !== seq) return;
+    setPhotos((p) => ({ ...p, ...signed }));
     setBusy(false);
     setWords(w);
     setHits((prev) => (offset ? [...prev, ...rows] : rows));
@@ -78,8 +82,8 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
         </div>
 
         {!words && text.trim().length < 2 && popular.length > 0 && (
-          <section aria-label="Popular searches" className="flex flex-col gap-1.5 pt-2">
-            <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">POPULAR SEARCHES</h2>
+          <section aria-label="Try searching for" className="flex flex-col gap-1.5 pt-2">
+            <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">TRY SEARCHING FOR</h2>
             <div className="flex flex-wrap gap-x-2">
               {popular.map((p) => <Chip key={p} on={false} onClick={() => { setText(p); void run(p); }}>{p}</Chip>)}
             </div>
@@ -92,16 +96,20 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
             <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">
               {hits.map((h) => (
                 <Link key={h.id} href={`/explore/q/${h.id}`} className="flex flex-col gap-1.5 px-4 py-3.5">
+                  <span className="flex items-center gap-2 text-[13px] text-muted">
+                    <Avatar id={h.id} anon={h.is_anonymous} name={h.author_name ?? "?"} url={h.author_photo ? photos[h.author_photo] ?? null : null} size={24} radius={999} />
+                    <span className="truncate"><b className="font-semibold text-ink">{h.is_anonymous ? "Anonymous" : h.author_name}</b> · {ago(h.created_at)}</span>
+                  </span>
                   <span className="text-[16px] font-bold leading-snug">{h.body}</span>
                   <span className="flex items-center gap-2 text-[13px] text-muted">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONE_CLASS[tones[h.topic] ?? "grey"] ?? TONE_CLASS.grey}`}>{h.topic}</span>
-                    {h.answer_count} {h.answer_count === 1 ? "answer" : "answers"} · {ago(h.created_at)}
+                    {h.answer_count} {h.answer_count === 1 ? "answer" : "answers"}
                   </span>
                 </Link>
               ))}
             </div>
             <div ref={more} aria-hidden="true" className="h-2" />
-            {busy && <p className="py-2 text-center text-sm text-muted">Loading…</p>}
+            {busy && <div aria-label="Loading more" className="mx-1 h-16 animate-pulse rounded-2xl bg-line-soft motion-reduce:animate-none" />}
             <Link href={askHref} className="mx-auto flex min-h-11 items-center text-[15px] font-bold text-green">Didn&apos;t find it? Ask your own question</Link>
           </>
         )}

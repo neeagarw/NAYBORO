@@ -86,6 +86,7 @@ export function HelpClient({ userId, email: initialEmail, initialTopic }: { user
           {error && <span className="text-[13px] font-semibold text-warn">{error}</span>}
         </div>
         <button type="submit" disabled={sending || message.trim().length < 5 || !email.trim()} className="flex h-16 w-full items-center justify-center gap-2 rounded-[20px] bg-green text-lg font-bold text-white disabled:bg-line disabled:text-muted">Send message<ArrowIcon /></button>
+        {!sending && (message.trim().length < 5 || !email.trim()) && <span className="-mt-2 text-center text-xs font-semibold text-muted">{message.trim().length < 5 ? "Write a few words about what you need." : "Add an email so we can reply."}</span>}
         <div className="rounded-2xl bg-orange-tint p-3 text-center text-sm font-bold text-orange-text">In immediate danger? Call 911 first.</div>
       </form>
     </div>

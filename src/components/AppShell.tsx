@@ -3,6 +3,7 @@ import { ScrollHeader } from "@/components/ScrollHeader";
 import { Logo } from "@/components/Logo";
 import { BellIcon } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
+import { signPhotos } from "@/lib/photos";
 import { BottomNav, DesktopLayout, type Tab } from "@/components/BottomNav";
 
 /** The bell (top right on every tab): opens Activity; a coral dot when something new happened. */
@@ -21,11 +22,15 @@ export async function shellData() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const [{ data: me }, { data: badge }, { data: fresh }] = await Promise.all([
-    supabase.from("public_profiles").select("display_name").eq("id", user!.id).maybeSingle(),
+    supabase.from("public_profiles").select("display_name, photo_path").eq("id", user!.id).maybeSingle(),
     supabase.rpc("chats_badge"),
     supabase.rpc("has_new_activity"),
   ]);
-  return { badge: (badge as number | null) ?? 0, fresh: !!fresh, initial: (me?.display_name ?? "").trim()[0]?.toUpperCase() };
+  const photos = await signPhotos([me?.photo_path ?? null]);
+  return {
+    badge: (badge as number | null) ?? 0, fresh: !!fresh,
+    me: { id: user!.id, name: me?.display_name ?? "You", photo: me?.photo_path ? photos[me.photo_path] ?? null : null },
+  };
 }
 
 /** Header (logo + bell, then title) + body, scrolling together, + bottom nav with the Chats badge. */
@@ -34,7 +39,7 @@ export async function AppShell({ tab, title, sub, head, children, overlay, compa
   /** No visible title (Explore): the logo row is enough; the title stays for screen readers. */
   compact?: boolean;
 }) {
-  const { badge, fresh, initial } = await shellData();
+  const { badge, fresh, me } = await shellData();
 
   const header = (
       <div className="flex flex-col gap-2.5 px-5 pb-2 pt-3">
@@ -53,7 +58,7 @@ export async function AppShell({ tab, title, sub, head, children, overlay, compa
   );
 
   return (
-    <DesktopLayout tab={tab} badge={badge} initial={initial}>
+    <DesktopLayout tab={tab} badge={badge} me={me}>
     <div className="app-frame">
       {/* Like Instagram: everything scrolls; the top bar slides back when you scroll up. Only the bottom nav is fixed. */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -61,7 +66,7 @@ export async function AppShell({ tab, title, sub, head, children, overlay, compa
         {children}
       </div>
       {overlay}
-      <BottomNav tab={tab} badge={badge} initial={initial} />
+      <BottomNav tab={tab} badge={badge} me={me} />
     </div>
     </DesktopLayout>
   );

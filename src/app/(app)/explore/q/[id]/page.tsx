@@ -31,14 +31,14 @@ async function One({ params }: { params: Promise<{ id: string }> }) {
   ]);
   if (!q) notFound();
   const answers = (ans ?? []) as Answer[];
-  const photos = await signPhotos(answers.map((a) => a.photo_path));
+  const photos = await signPhotos([...answers.map((a) => a.photo_path), (q as Question).author_photo]);
   const question = q as Question;
   const tone = cfg.topics.find((t) => t.name === question.topic)?.tone ?? "grey";
   return (
-    <DesktopLayout tab="explore" badge={shell.badge} initial={shell.initial}>
+    <DesktopLayout tab="explore" badge={shell.badge} me={shell.me}>
       <div className="app-frame">
         <QuestionView question={question} answers={answers} photos={photos} tone={tone} />
-        <BottomNav tab="explore" badge={shell.badge} initial={shell.initial} />
+        <BottomNav tab="explore" badge={shell.badge} me={shell.me} />
       </div>
     </DesktopLayout>
   );

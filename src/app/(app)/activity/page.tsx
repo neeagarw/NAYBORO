@@ -25,7 +25,7 @@ async function Activity() {
   const items = (data ?? []) as Item[];
   const photos = await signPhotos(items.map((i) => i.actor_photo));
   return (
-    <DesktopLayout badge={shell.badge} initial={shell.initial}>
+    <DesktopLayout badge={shell.badge} me={shell.me}>
       <div className="app-frame">
         <ActivityClient items={items} photos={photos} tz={cfg.metro?.timezone ?? "UTC"} metro={cfg.metro?.name ?? "you"} />
       </div>

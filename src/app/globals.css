@@ -162,6 +162,11 @@ body {
 }
 
 /* Filter rows that scroll sideways (see ChipRow in components/ui.tsx): fade + a round button while there is more. */
+.chip-fade {
+  /* the next chip fades out at the right edge, so the row clearly scrolls */
+  mask-image: linear-gradient(to right, black calc(100% - 36px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 36px), transparent);
+}
 .chip-row { scrollbar-width: none; }
 .chip-row-more {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent calc(100% - 8px));

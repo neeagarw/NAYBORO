@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { APP } from "@/config/app";
 
 // Port of design/mockups/welcome.html: the logged-out landing once the site is open.
 
@@ -50,7 +51,8 @@ export function Welcome() {
           <span className="absolute right-[22px] top-[222px] -rotate-[4deg] rounded-full bg-orange px-3.5 py-2 text-[13px] font-bold text-ink">Both play tennis</span>
         </div>
 
-        <h1 className="mt-6 font-display text-[40px] font-extrabold leading-none tracking-[-1px]">
+        <span className="mt-6 inline-flex self-start rounded-full bg-green-tint px-3 py-1.5 text-[13px] font-bold text-green">Now open in {APP.launchMetro}</span>
+        <h1 className="mt-3 font-display text-[40px] font-extrabold leading-none tracking-[-1px]">
           Find <em className="not-italic text-green">your people</em>, wherever you are.
         </h1>
 

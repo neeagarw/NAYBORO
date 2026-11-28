@@ -13,11 +13,16 @@ const MAX = 300;
 /** Suggests a topic from its keywords (stored in the topics table; grow them from real questions). */
 // Whole words only (an optional plural "s"/"es"), so "dal" never matches "Dallas".
 const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The topic with the most matching words wins (ties go to the earlier topic), so one passing word like "lunch"
+// doesn't turn a question about parks into Food.
 function guess(t: string, topics: TopicCfg[]) {
   const s = t.toLowerCase();
-  for (const topic of topics)
-    if (topic.keywords.some((w) => new RegExp(`(^|[^a-z0-9])${esc(w.toLowerCase())}(e?s)?($|[^a-z0-9])`).test(s))) return topic.name;
-  return null;
+  let best: string | null = null, top = 0;
+  for (const topic of topics) {
+    const n = topic.keywords.filter((w) => new RegExp(`(^|[^a-z0-9])${esc(w.toLowerCase())}(e?s)?($|[^a-z0-9])`).test(s)).length;
+    if (n > top) { top = n; best = topic.name; }
+  }
+  return best;
 }
 
 /** The Ask screen: question box, topic chips (one suggested), Ask anonymously, then a "Your question is live" screen. */

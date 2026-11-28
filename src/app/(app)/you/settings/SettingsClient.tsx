@@ -107,8 +107,8 @@ export function SettingsClient({ prefs: first, level: firstLevel, place, area, b
         <h1 className="m-0 text-center text-[18px] font-bold">Settings</h1>
       </div>
       <Section title="Profile">
-        <Row href="/setup" label="Edit profile" />
-        <Row href="/setup?step=area" label="My area" value={area ? `${area} area` : undefined} />
+        <Row href="/you/edit" label="Edit profile" />
+        <Row href="/you/area" label="My area" value={area ? `${area} area` : undefined} />
         <Row onClick={() => setSheet("level")} label="Hometown shown as" value={shown(level)} />
       </Section>
 

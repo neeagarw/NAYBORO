@@ -76,7 +76,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
     const qs = (data ?? []) as Question[];
     const { data: ans } = qs.length ? await sb.rpc("answers_for", { qids: qs.map((q) => q.id) }) : { data: [] };
     if (id !== loadSeq) return;
-    const signed = await signPhotosClient(((ans ?? []) as Answer[]).map((a) => a.photo_path));
+    const signed = await signPhotosClient([...((ans ?? []) as Answer[]).map((a) => a.photo_path), ...qs.map((q) => q.author_photo)]);
     setPhotos((p) => ({ ...p, ...signed }));
     setQuestions((prev) => (before ? [...prev, ...qs] : qs));
     setAnswers((prev) => (before ? [...prev, ...((ans ?? []) as Answer[])] : ((ans ?? []) as Answer[])));
@@ -121,6 +121,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
   const act = useQuestionActions({
     setAnswers, toast,
     onHidden: (q) => setQuestions((list) => list.filter((x) => x.id !== q.id)),
+    onEdited: (q) => setQuestions((list) => list.map((x) => (x.id === q.id ? q : x))),
     onAnswered: (qid) => { setOpen((o) => ({ ...o, [qid]: true })); refreshUnanswered(); },
   });
   async function toggleInterest(e: Event) {
@@ -152,7 +153,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
         )}
         <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass="-mx-5" className="px-5">
           {tab === "q"
-            ? ["All", "Unanswered", ...topics.filter((t) => t.name !== "General").map((t) => t.name)].map((n) => (
+            ? ["All", "Unanswered", ...topics.map((t) => t.name)].map((n) => (
                 <Chip key={n} on={qChip === n} onClick={() => pickChip(n)}>
                   {n}{n === "Unanswered" && unanswered > 0 && <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-[5px] text-xs ${qChip === n ? "bg-surface text-green" : "bg-orange-tint text-orange-text"}`}>{unanswered}</span>}
                 </Chip>
@@ -163,7 +164,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
         </ChipRow>
       </div>
 
-      <main ref={mainRef} className="flex flex-1 flex-col gap-3.5 px-5 pb-[110px] pt-1.5">
+      <main ref={mainRef} className="flex flex-1 flex-col gap-3.5 px-5 pb-[132px] pt-1.5">
         {tab === "q" && (
           <>
             {roots && qChip === "All" && <RootsCard roots={roots} photos={firstPhotos} />}
@@ -186,7 +187,12 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
               <QuestionCard key={q.id} q={q} answers={byQ[q.id] ?? []} photos={photos} tone={toneOf(q.topic)}
                 expanded={!!open[q.id]} onToggle={() => setOpen((o) => ({ ...o, [q.id]: !o[q.id] }))} act={act} />
             ))}
-            {loadingQs && <p className="py-3 text-center text-sm text-muted" role="status">Loading…</p>}
+            {loadingQs && (
+              <div role="status" aria-label="Loading questions" className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-[18px]">
+                <span className="flex items-center gap-2.5"><span className="h-9 w-9 animate-pulse rounded-full bg-line-soft motion-reduce:animate-none" /><span className="h-3.5 w-32 animate-pulse rounded bg-line-soft motion-reduce:animate-none" /></span>
+                <span className="h-4 w-full animate-pulse rounded bg-line-soft motion-reduce:animate-none" /><span className="h-4 w-2/3 animate-pulse rounded bg-line-soft motion-reduce:animate-none" />
+              </div>
+            )}
             {moreQs && !loadingQs && (
               <button onClick={() => loadQs(qChip, questions[questions.length - 1]?.created_at)} className="h-12 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Load more questions</button>
             )}
