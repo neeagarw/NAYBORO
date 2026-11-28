@@ -17,8 +17,8 @@ export type TopicCfg = { name: string; tone: string };
 // Each list load gets a number; a reply that arrives after a newer request started is ignored.
 let loadSeq = 0;
 
-export function ExploreClient({ initialTab, questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
-  initialTab: "q" | "e"; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
+export function ExploreClient({ initialTab, initialEChip = "All", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
+  initialTab: "q" | "e"; initialEChip?: string; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
   topics: TopicCfg[]; tz: string; unanswered: number; roots: Roots | null; rootsInterest: Record<string, string>;
 }) {
   const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => fmtIn(iso, tz, o);
@@ -51,7 +51,7 @@ export function ExploreClient({ initialTab, questions: firstQs, answers: firstAn
     return () => box.removeEventListener("scroll", onScroll);
   }, []);
   const [qChip, setQChip] = useState("All");
-  const [eChip, setEChip] = useState("All");
+  const [eChip, setEChip] = useState(initialEChip);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [liked, setLiked] = useState<string[]>(events.filter((e) => e.i_am_interested).map((e) => e.id));
 

@@ -21,7 +21,7 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
 }
 
 async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["searchParams"] }) {
-  const { tab } = await searchParams;
+  const { tab, chip } = await searchParams;
   const supabase = await createClient();
   const [cfg, { data: qs }, { data: evs }, { data: unanswered }, { data: rootsRow }] = await Promise.all([
     getAppConfig(),
@@ -46,6 +46,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
       <ExploreClient
         key={listKey(questions, (q) => `${q.id}:${q.answer_count}`)}
         initialTab={tab === "events" ? "e" : "q"}
+        initialEChip={chip === "Interested" ? "Interested" : "All"}
         questions={questions}
         answers={answers}
         events={eventList}

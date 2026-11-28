@@ -1,150 +1,68 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { getClient } from "@/lib/supabase/client";
-import { Sheet, ChevronIcon, friendly, useToast } from "@/components/ui";
+import { Avatar, ChevronIcon, CalendarIcon } from "@/components/ui";
 
-export type Prefs = { answers: boolean; hellos: boolean; new_people: boolean; events: boolean };
-type Level = "city" | "state" | "country";
-type Place = { city: string; region: string; country: string };
-
-const SWITCHES: [keyof Prefs, string, string][] = [
-  ["answers", "Answers to my questions", "When someone answers or replies"],
-  ["hellos", "Hi requests and messages", "New hi and when someone says yes"],
-  ["new_people", "New people from home", "A weekly roundup, never more"],
-  ["events", "Events near me", "Coming up this week, in the same roundup"],
-];
-
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section aria-label={title} className="flex flex-col gap-2">
-    <h2 className="m-0 px-1 text-xs font-bold tracking-[1px] text-muted">{title.toUpperCase()}</h2>
-    <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">{children}</div>
-  </section>
+const Row = ({ href, icon, label, sub, value, warn }: { href: string; icon: React.ReactNode; label: string; sub?: string; value?: number; warn?: boolean }) => (
+  <Link href={href} className={`flex min-h-[56px] items-center gap-3 px-4 py-3 ${warn ? "text-warn" : ""}`}>
+    <span className={warn ? "text-warn" : "text-green"}>{icon}</span>
+    <span className="flex flex-1 flex-col"><span className="text-[17px]">{label}</span>{sub && <span className="text-[13px] text-muted">{sub}</span>}</span>
+    {value !== undefined && <span className="text-[15px] text-muted">{value}</span>}
+    {!warn && <span className="text-muted"><ChevronIcon /></span>}
+  </Link>
 );
+const box = "overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft";
+const I = (d: string) => <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
-const rowClass = "flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left text-[17px]";
-function Row({ href, onClick, label, value }: { href?: string; onClick?: () => void; label: string; value?: React.ReactNode }) {
-  const inner = <>
-    <span className="flex-1">{label}</span>
-    {value !== undefined && <span className="text-[16px] text-muted">{value}</span>}
-    <span className="text-muted"><ChevronIcon /></span>
-  </>;
-  return href ? <Link href={href} className={rowClass}>{inner}</Link> : <button onClick={onClick} className={rowClass}>{inner}</button>;
-}
-
-function Switch({ on, label, sub, onChange }: { on: boolean; label: string; sub: string; onChange: (v: boolean) => void }) {
-  return (
-    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left">
-      <span className="flex flex-1 flex-col">
-        <span className="text-[17px]">{label}</span>
-        <span className="text-[14px] text-muted">{sub}</span>
-      </span>
-      <span aria-hidden="true" className={`relative h-[30px] w-[50px] flex-none rounded-full transition-colors ${on ? "bg-green" : "bg-line"}`}>
-        <span className={`absolute top-[3px] h-6 w-6 rounded-full bg-surface shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
-      </span>
-    </button>
-  );
-}
-
-export function YouClient({ prefs: first, level: firstLevel, place, area, blocked, admin, userId }: {
-  prefs: Prefs; level: Level; place: Place | null; area: string; blocked: number; admin: boolean; userId: string;
+export function YouClient({ userId, name, line, interests, photo, hasPhoto, hasIntro, questions, events, admin }: {
+  userId: string; name: string; line: string; interests: string[]; photo: string | null;
+  hasPhoto: boolean; hasIntro: boolean; questions: number; events: number; admin: boolean;
 }) {
-  const router = useRouter();
-  const [prefs, setPrefs] = useState(first);
-  const [level, setLevel] = useState(firstLevel);
-  const [sheet, setSheet] = useState<"level" | "delete" | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [show, toast] = useToast();
-
-  const shown = (l: Level) => (place ? (l === "city" ? place.city : l === "state" ? place.region : place.country) : "");
-
-  async function toggle(k: keyof Prefs, v: boolean) {
-    const before = prefs;
-    setPrefs({ ...prefs, [k]: v });
-    const { error: e } = await getClient().rpc("set_alert", { p_kind: k, p_on: v });
-    if (e) { setPrefs(before); show(friendly(e, "Couldn't save that. Please try again.")); }
-  }
-
-  async function pickLevel(l: Level) {
-    const before = level;
-    setLevel(l); setSheet(null);
-    const { error: e } = await getClient().rpc("set_root_level", { p_level: l });
-    if (e) { setLevel(before); show(friendly(e, "Couldn't save that. Please try again.")); }
-    else { show(`Others now see ${shown(l)}`); router.refresh(); }
-  }
-
-  // Photos first (storage rows can only be removed through the Storage API), then everything else in one call.
-  async function deleteAccount() {
-    setBusy(true); setError(null);
-    const sb = getClient();
-    const { data: files } = await sb.storage.from("avatars").list(userId);
-    if (files?.length) await sb.storage.from("avatars").remove(files.map((f) => `${userId}/${f.name}`));
-    const { error: e } = await sb.rpc("delete_my_account");
-    if (e) { setBusy(false); return setError("We couldn't delete your account. Please try again, or contact us from Help."); }
-    await sb.auth.signOut({ scope: "local" }).catch(() => null);
-    await fetch("/auth/signout", { method: "POST" }).catch(() => null);
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload after sign-out
-    window.location.assign("/?deleted=1");
-  }
-
+  // Name, hometown, area and interests come from sign-up; a photo and a line about you finish it.
+  const pct = 60 + (hasPhoto ? 25 : 0) + (hasIntro ? 15 : 0);
+  const next = !hasPhoto ? "Add a photo. People with a clear face photo get more replies."
+    : !hasIntro ? "Add a line about yourself so people know what to say hi about." : null;
   return (
-    <div className="flex flex-col gap-6 px-5 pb-8 pt-3">
-      <Section title="Profile">
-        <Row href="/setup" label="Edit profile" />
-        <Row href="/setup?step=area" label="My area" value={area ? `${area} area` : undefined} />
-        <Row onClick={() => setSheet("level")} label="Hometown shown as" value={shown(level)} />
-        {admin && <Row href="/admin" label="Admin" />}
-      </Section>
+    <div className="flex flex-col gap-4 px-5 pb-8 pt-2">
+      <section aria-label="Your profile" className="flex items-center gap-3.5 rounded-[20px] border border-line-soft bg-surface p-4">
+        <Avatar id={userId} name={name} url={photo} size={60} radius={999} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <b className="text-[18px]">{name}</b>
+          {line && <span className="text-[14px] text-muted">{line}</span>}
+          {interests.length > 0 && <span className="text-[13px] text-muted">{interests.slice(0, 4).join(" · ")}</span>}
+        </span>
+        <Link href="/setup" className="flex h-11 flex-none items-center rounded-[14px] border-2 border-line px-4 text-[15px] font-bold">Edit</Link>
+      </section>
 
-      <Section title="Notifications">
-        {SWITCHES.map(([k, label, sub]) => <Switch key={k} on={prefs[k]} label={label} sub={sub} onChange={(v) => toggle(k, v)} />)}
-      </Section>
-      <p className="-mt-4 px-1 text-[13px] text-muted">We send these by email. You can also turn them off from any email.</p>
+      {next && (
+        <section aria-label="Profile completeness" className="flex flex-col gap-2.5 rounded-[20px] bg-green-tint p-4">
+          <div className="flex items-center justify-between">
+            <b className="text-[15px]">Profile {pct}% complete</b>
+            <Link href="/setup?step=photo" className="flex min-h-11 items-center text-[15px] font-bold text-green">Finish</Link>
+          </div>
+          <div role="progressbar" aria-label="Profile complete" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-surface">
+            <div className="h-full rounded-full bg-green" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="text-[14px] text-slate">{next}</span>
+        </section>
+      )}
 
-      <Section title="Privacy and safety">
-        <Row href="/you/blocked" label="Blocked people" value={blocked} />
-        <Row href="/guidelines" label="Community guidelines" />
-      </Section>
+      <div className={box}>
+        <Row href="/you/questions" icon={I("M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z")} label="My questions" sub="Only you can see this list" value={questions} />
+        <Row href="/explore?tab=events&chip=Interested" icon={<CalendarIcon size={20} />} label="Events I'm interested in" value={events} />
+      </div>
 
-      <Section title="Support">
-        <Row href="/help" label="Help and feedback" />
-        <Row href="/privacy" label="Privacy policy" />
-        <Row href="/terms" label="Terms of use" />
-      </Section>
+      <div className={box}>
+        <Row href="/you/settings" icon={I("M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15.1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.2V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z")} label="Settings and privacy" />
+        <Row href="/help" icon={I("M4 5h16v11H9l-5 4z")} label="Help and feedback" />
+        {admin && <Row href="/admin" icon={I("M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z")} label="Admin" />}
+      </div>
 
-      <form action="/auth/signout" method="post">
-        <button className="min-h-[52px] w-full rounded-[16px] border border-line bg-surface text-[17px] font-bold">Log out</button>
-      </form>
-      <button onClick={() => setSheet("delete")} className="-mt-3 min-h-[52px] w-full rounded-[16px] border border-warn-tint bg-surface text-[17px] font-bold text-warn">Delete account</button>
-      <p className="m-0 text-center text-[13px] text-muted">Nayboro beta</p>
-
-      <Sheet open={sheet === "level"} onClose={() => setSheet(null)} label="Hometown shown as" title="Show my hometown as">
-        <p className="m-0 text-[15px] text-muted">People nearby see this on your profile. We still match you on your exact hometown.</p>
-        {(["city", "state", "country"] as Level[]).map((l) => (
-          <button key={l} onClick={() => pickLevel(l)} aria-pressed={level === l}
-            className={`flex min-h-[56px] w-full items-center justify-between rounded-[14px] border-2 px-4 text-left ${level === l ? "border-green bg-green-tint" : "border-line-soft bg-ground"}`}>
-            <span className="flex flex-col"><b className="text-[17px]">{shown(l)}</b>
-              <span className="text-[14px] text-muted">{l === "city" ? "Shows your city" : l === "state" ? "Hides your city" : "Country only"}</span></span>
-            {level === l && <span className="text-sm font-bold text-green">Shown</span>}
-          </button>
-        ))}
-      </Sheet>
-
-      <Sheet open={sheet === "delete"} onClose={() => !busy && setSheet(null)} label="Delete your account" title="Delete your account?">
-        <p className="m-0 text-[15px] leading-normal text-muted">
-          This permanently deletes your profile, photo, hometowns, interests, chats, hellos, questions and answers, and takes you off the waitlist.
-          It can&apos;t be undone. People you chatted with will no longer see your messages.
-        </p>
-        {error && <span role="alert" className="text-sm font-semibold text-warn">{error}</span>}
-        <button onClick={deleteAccount} disabled={busy} className="flex min-h-[52px] items-center justify-center rounded-[14px] bg-warn px-3.5 text-base font-bold text-white disabled:opacity-60">
-          {busy ? "Deleting…" : "Delete my account forever"}
+      <form action="/auth/signout" method="post" className={box}>
+        <button className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left text-[17px] text-warn">
+          {I("M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11")}Log out
         </button>
-        <button onClick={() => setSheet(null)} disabled={busy} className="min-h-11 text-sm font-bold text-green">Keep my account</button>
-      </Sheet>
-      {toast}
+      </form>
     </div>
   );
 }

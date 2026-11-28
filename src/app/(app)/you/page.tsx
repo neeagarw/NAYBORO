@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { AppShell } from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/server";
-import { YouClient, type Prefs } from "./YouClient";
+import { signPhotos } from "@/lib/photos";
+import { getAppConfig } from "@/lib/config";
+import { YouClient } from "./YouClient";
 
 export const metadata = { title: "You" };
 
-// The You tab: profile, notification switches, privacy and safety, support. Replaces the old account menu.
+// The You tab: your card, how complete your profile is, your questions and events, settings, help, log out.
 export default function YouPage() {
   return (
     <Suspense fallback={<ScreenSkeleton kind="list" title="You" tab="you" />}>
@@ -18,30 +20,30 @@ export default function YouPage() {
 async function You() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const [{ data: p }, { data: pub }, { data: root }, { count: blocked }, { data: admin }] = await Promise.all([
-    supabase.from("profiles").select("root_level, alert_answers, alert_hellos, alert_new_people, alert_events, email_alerts").eq("id", user!.id).maybeSingle(),
-    supabase.from("public_profiles").select("display_name, shown_root, area_name").eq("id", user!.id).maybeSingle(),
-    supabase.from("profile_roots").select("position, places(city, region, country)").eq("profile_id", user!.id).eq("position", 1).maybeSingle(),
-    supabase.from("blocks").select("blocked_id", { count: "exact", head: true }).eq("blocker_id", user!.id),
+  const [cfg, { data: p }, { data: pub }, { data: ints }, { data: counts }, { data: admin }] = await Promise.all([
+    getAppConfig(),
+    supabase.from("profiles").select("intro, photo_path").eq("id", user!.id).maybeSingle(),
+    supabase.from("public_profiles").select("display_name, shown_root").eq("id", user!.id).maybeSingle(),
+    supabase.from("profile_interests").select("interests(label, sort)").eq("profile_id", user!.id),
+    supabase.rpc("my_counts").maybeSingle(),
     supabase.rpc("is_admin"),
   ]);
-  const place = (root?.places ?? null) as unknown as { city: string; region: string; country: string } | null;
-  const prefs: Prefs = {
-    answers: !!p?.alert_answers && !!p?.email_alerts,
-    hellos: !!p?.alert_hellos && !!p?.email_alerts,
-    new_people: !!p?.alert_new_people && !!p?.email_alerts,
-    events: !!p?.alert_events && !!p?.email_alerts,
-  };
+  const photos = await signPhotos([p?.photo_path ?? null]);
+  const interests = (ints ?? []).map((r) => r.interests as unknown as { label: string; sort: number }).sort((a, b) => a.sort - b.sort).map((i) => i.label);
+  const c = (counts ?? { questions: 0, events: 0 }) as { questions: number; events: number };
   return (
-    <AppShell tab="you" title="You" sub={pub ? `${pub.display_name} · ${pub.shown_root ?? ""} → ${pub.area_name ?? ""}` : undefined}>
+    <AppShell tab="you" title="You">
       <YouClient
-        prefs={prefs}
-        level={(p?.root_level ?? "city") as "city" | "state" | "country"}
-        place={place}
-        area={pub?.area_name ?? ""}
-        blocked={blocked ?? 0}
-        admin={!!admin}
         userId={user!.id}
+        name={pub?.display_name ?? "You"}
+        line={[pub?.shown_root && `From ${pub.shown_root}`, cfg.metro?.name && `Lives near ${cfg.metro.name}`].filter(Boolean).join(" · ")}
+        interests={interests}
+        photo={p?.photo_path ? photos[p.photo_path] : null}
+        hasPhoto={!!p?.photo_path}
+        hasIntro={!!p?.intro?.trim()}
+        questions={c.questions}
+        events={c.events}
+        admin={!!admin}
       />
     </AppShell>
   );

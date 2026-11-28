@@ -325,6 +325,90 @@ end $$;
 alter table questions drop constraint if exists questions_body_check;
 alter table questions add constraint questions_body_check check (char_length(body) between 10 and 300);
 
+-- Chat header: "From Rajasthan · Lives near Dallas–Fort Worth" (the hometown you share, at their level; never a distance).
+create or replace function chat_header(conv uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when is_member(conv) then jsonb_build_object(
+    'other_id', pp.id, 'display_name', pp.display_name, 'first_name', split_part(pp.display_name, ' ', 1),
+    'photo_path', pp.photo_path, 'area_name', pp.area_name,
+    'muted', (select muted from conversation_members where conversation_id = conv and profile_id = auth.uid()),
+    'subtitle', concat_ws(' · ', 'From ' || shown_root_for(auth.uid(), pp.id),
+                          'Lives near ' || (select m.name from metros m where m.code = pp.metro)),
+    'context', null)
+  end
+  from conversation_members o
+  join public_profiles pp on pp.id = o.profile_id
+  where o.conversation_id = conv and o.profile_id <> auth.uid();
+$$;
+
+-- Activity rows open the exact question (answers, "found your answer helpful").
+create or replace function activity_for_me(p_before timestamptz default null, p_limit int default 30)
+returns table (kind text, actor_id uuid, actor_name text, actor_photo text, detail text, place text,
+               n bigint, starts_at timestamptz, link text, at timestamptz, unread boolean)
+language sql stable security definer set search_path = public as $$
+  with me as (
+    select p.id, p.activity_seen_at, p.area_id, a.metro from profiles p left join areas a on a.id = p.area_id
+    where p.id = auth.uid()
+  ),
+  my_region as (
+    select pl.region, pl.country from profile_roots r join places pl on pl.id = r.place_id
+    where r.profile_id = auth.uid() and r.position = 1
+  ),
+  alerts as (
+    select x.kind, x.actor_id, x.ref_id, x.created_at from notifications x, me
+    where x.recipient_id = me.id and x.kind in ('answer', 'hello', 'accepted') and x.created_at > now() - interval '60 days'
+  ),
+  helpful as (
+    select x.ref_id, max(x.created_at) as at from notifications x, me
+    where x.recipient_id = me.id and x.kind = 'helpful' and x.created_at > now() - interval '60 days'
+    group by x.ref_id
+  ),
+  rows as (
+    select al.kind, al.actor_id,
+           ap.first_name || coalesce(' ' || upper(left(ap.last_name, 1)) || '.', '') as actor_name, ap.photo_path as actor_photo,
+           case al.kind when 'answer' then (select q.body from questions q where q.id = al.ref_id)
+                        when 'hello'  then (select h.message from hellos h where h.id = al.ref_id) end as detail,
+           null::text as place, null::bigint as n, null::timestamptz as starts_at,
+           case al.kind when 'answer' then '/explore/q/' || al.ref_id::text
+                        when 'hello'  then '/chats'
+                        else coalesce('/chats/' || (select c.id::text from conversations c where c.hello_id = al.ref_id), '/chats') end as link,
+           al.created_at as at
+    from alerts al join profiles ap on ap.id = al.actor_id
+    where ap.suspended_at is null and not is_blocked(auth.uid(), al.actor_id)
+      -- a hello that was already answered is no longer news
+      and (al.kind <> 'hello' or exists (select 1 from hellos h where h.id = al.ref_id and h.status = 'pending'))
+    union all
+    select 'helpful', null, null, null,
+           (select q.body from answers an join questions q on q.id = an.question_id where an.id = h.ref_id),
+           null, (select count(*) from answer_helpful ah where ah.answer_id = h.ref_id), null,
+           coalesce('/explore/q/' || (select an.question_id::text from answers an where an.id = h.ref_id), '/explore'), h.at
+    from helpful h where exists (select 1 from answer_helpful ah where ah.answer_id = h.ref_id)
+    union all
+    -- New people from your home region in your metro this week. Counted only if they show at least their state.
+    select 'new_people', null, null, null, r.region, null, safe_count(count(*)), null, '/people?chip=region', max(p.onboarded_at)
+    from me, my_region r
+    join places pl on pl.region = r.region and pl.country = r.country
+    join profile_roots pr on pr.place_id = pl.id and pr.position = 1
+    join profiles p on p.id = pr.profile_id
+    join areas a on a.id = p.area_id
+    where a.metro = me.metro and p.id <> me.id and p.root_level in ('city', 'state')
+      and p.onboarded_at > now() - interval '7 days' and p.suspended_at is null and not is_blocked(auth.uid(), p.id)
+    group by r.region
+    union all
+    -- Events you're interested in, from three days before they start.
+    select 'event', null, null, null, e.title, coalesce(ea.name, e.place_name), null, e.starts_at, '/explore?tab=events',
+           greatest(ei.created_at, e.starts_at - interval '3 days')
+    from me join event_interest ei on ei.profile_id = me.id join events e on e.id = ei.event_id
+    left join areas ea on ea.id = e.area_id
+    where e.starts_at > now() and e.starts_at < now() + interval '3 days'
+  )
+  select r.kind, r.actor_id, r.actor_name, r.actor_photo, r.detail, r.place, r.n, r.starts_at, r.link, r.at, r.at > me.activity_seen_at
+  from rows r, me
+  where p_before is null or r.at < p_before
+  order by r.at desc
+  limit least(greatest(coalesce(p_limit, 30), 1), 50);
+$$;
+
 -- ───────── Hide this question (only for you) ─────────
 create table if not exists hidden_questions (
   profile_id  uuid not null references profiles on delete cascade,

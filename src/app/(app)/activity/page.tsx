@@ -4,12 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { getAppConfig } from "@/lib/config";
 import { shellData } from "@/components/AppShell";
-import { BottomNav, DesktopLayout } from "@/components/BottomNav";
+import { DesktopLayout } from "@/components/BottomNav";
 import { ActivityClient, type Item } from "./ActivityClient";
 
 export const metadata = { title: "Activity" };
 
-// Opened from the bell on every tab: answers, hellos, accepted hellos, "found your answer helpful", new people
+// Opened from the bell on every tab (back button, no tab bar): answers, hellos, accepted hellos, "found your answer helpful", new people
 // from home and events you're interested in. Read through activity_for_me (privacy rules live there).
 export default function ActivityPage() {
   return (
@@ -28,7 +28,6 @@ async function Activity() {
     <DesktopLayout badge={shell.badge} initial={shell.initial}>
       <div className="app-frame">
         <ActivityClient items={items} photos={photos} tz={cfg.metro?.timezone ?? "UTC"} metro={cfg.metro?.name ?? "you"} />
-        <BottomNav badge={shell.badge} initial={shell.initial} />
       </div>
     </DesktopLayout>
   );

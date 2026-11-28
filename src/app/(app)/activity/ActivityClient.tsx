@@ -55,7 +55,7 @@ function Row({ it, photos, tz, metro }: { it: Item; photos: Record<string, strin
       break;
   }
   return (
-    <Link href={it.link} className={`flex items-start gap-3.5 px-4 py-4 ${it.unread ? "bg-mist" : ""}`}>
+    <Link href={it.link} className={`flex items-start gap-3.5 px-4 py-4 ${it.unread ? "bg-green-tint/60" : ""}`}>
       {icon}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-[16px] leading-snug">
         <span>{title}</span>
@@ -95,7 +95,7 @@ export function ActivityClient({ items: first, photos, tz, metro }: { items: Ite
           <button onClick={() => setItems(items.map((i) => ({ ...i, unread: false })))} className="min-h-11 px-1 text-[15px] font-bold text-green">Mark all read</button>
         )}
       </div>
-      <h1 className="m-0 font-display text-[26px] font-extrabold tracking-[-0.5px]">Activity</h1>
+      <h1 className="m-0 font-display text-[26px] font-extrabold tracking-[-0.3px]">Activity</h1>
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-[20px] border border-line-soft bg-surface px-6 py-10 text-center">
           <Tile tone="green"><PersonPlusIcon /></Tile>

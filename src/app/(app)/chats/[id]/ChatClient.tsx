@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
-import { Avatar, Sheet, MenuItem, friendly, useToast, BackIcon, MoreIcon, ShieldIcon, XIcon, ArrowIcon } from "@/components/ui";
+import { Avatar, Sheet, MenuItem, friendly, useToast, BackIcon, MoreIcon, ShieldIcon, ArrowIcon } from "@/components/ui";
 import { SafetyTips } from "@/components/SafetyTips";
 import { REPORT_REASONS, UI } from "@/config/app";
 
@@ -22,12 +22,6 @@ function dayLabel(iso: string) {
 }
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-const TIP_KEY = "nayboro.chatTipHidden";
-function tipHidden() { try { return localStorage.getItem(TIP_KEY) === "1"; } catch { return false; } }
-function subscribeTip(cb: () => void) {
-  window.addEventListener(TIP_KEY, cb); window.addEventListener("storage", cb);
-  return () => { window.removeEventListener(TIP_KEY, cb); window.removeEventListener("storage", cb); };
-}
 
 export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: string; me: string; header: Header; photoUrl: string | null; initial: Msg[] }) {
   const router = useRouter();
@@ -35,12 +29,7 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  // The safety tip stays hidden once dismissed (this device, every chat). Tips stay one tap away in the ⋯ menu.
-  const tip = !useSyncExternalStore(subscribeTip, tipHidden, () => false);
-  const setTip = (show: boolean) => {
-    try { localStorage.setItem(TIP_KEY, show ? "0" : "1"); } catch { /* storage blocked */ }
-    window.dispatchEvent(new Event(TIP_KEY));
-  };
+
   const [sheet, setSheet] = useState<null | "tips" | "more" | "report" | "block">(null);
   const [muted, setMuted] = useState(h.muted);
   const [older, setOlder] = useState(initial.length === UI.messagesPage);
@@ -122,17 +111,21 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
     <div className="app-frame">
       <header className="flex items-center gap-2.5 border-b border-line-soft bg-surface px-3.5 pb-3 pt-3.5">
         <Link href="/chats" aria-label="Back to chats" className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]"><BackIcon /></Link>
-        <Avatar id={h.other_id} name={h.display_name} url={photoUrl} size={44} radius={14} />
+        <Avatar id={h.other_id} name={h.display_name} url={photoUrl} size={44} radius={999} />
         <Link href={`/p/${h.other_id}`} className="flex min-w-0 flex-1 flex-col gap-0.5">
           <b className="text-[17px]">{h.display_name}</b>
           <span className="truncate text-[13px] text-muted">{h.subtitle}</span>
         </Link>
         <button aria-label="More options for this chat" onClick={() => setSheet("more")} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]"><MoreIcon /></button>
       </header>
+      <div className="flex items-center gap-2 bg-green-tint px-4 py-2 text-[13px] text-ink">
+        <span className="text-green"><ShieldIcon size={16} /></span>
+        <span className="flex-1">Keep personal details private until you trust someone.</span>
+        <button onClick={() => setSheet("tips")} className="min-h-11 whitespace-nowrap font-bold text-green">Safety tips</button>
+      </div>
 
       <main ref={threadRef} aria-live="polite" className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-4 pb-4 pt-3.5">
         {older && <button onClick={loadOlder} disabled={loadingOlder} className="mb-1 self-center rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold text-green">{loadingOlder ? "Loading…" : "Load earlier messages"}</button>}
-        <span className="mb-1 self-center rounded-full bg-green-tint px-3 py-1.5 text-xs font-semibold text-green">{h.context}</span>
         {msgs.map((m) => {
           const day = dayBreaks[m.id];
           const mine = m.sender_id === me;
@@ -145,14 +138,6 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
           );
         })}
         {msgs.length === 0 && <p className="self-center pt-6 text-center text-sm text-muted">You&apos;re connected. Say hello!</p>}
-        {tip && (
-          <div className="mt-1.5 flex items-center gap-2.5 rounded-2xl bg-green-tint py-1.5 pl-3 pr-1.5 text-green">
-            <ShieldIcon />
-            <span className="flex-1 text-[13px] text-ink">Keep personal details private until you trust someone.</span>
-            <button onClick={() => setSheet("tips")} className="whitespace-nowrap text-[13px] font-bold underline">Safety tips</button>
-            <button aria-label="Hide safety tip" onClick={() => setTip(false)} className="flex h-9 w-9 items-center justify-center"><XIcon size={16} /></button>
-          </div>
-        )}
       </main>
 
       <div className="flex items-end gap-2 border-t border-line-soft bg-surface px-3 pb-5 pt-2.5">
@@ -160,16 +145,16 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
         <textarea id="msgInput" ref={inputRef} rows={1} maxLength={2000} value={text} placeholder="Write a message"
           onChange={(e) => { setText(e.target.value); grow(); }}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-          className="max-h-[120px] min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-ground px-3.5 py-3 text-base leading-[1.4] outline-none focus:border-green" />
-        <button aria-label="Send" onClick={send} disabled={!text.trim() || sending} className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-green text-white disabled:bg-line disabled:text-muted"><ArrowIcon /></button>
+          className="max-h-[120px] min-h-12 min-w-0 flex-1 resize-none rounded-[24px] border border-line bg-ground px-4 py-3 text-base leading-[1.4] outline-none focus:border-green" />
+        <button aria-label="Send" onClick={send} disabled={!text.trim() || sending} className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line disabled:text-muted"><ArrowIcon /></button>
       </div>
 
       <SafetyTips open={sheet === "tips"} onClose={() => setSheet(null)} />
       <Sheet open={sheet === "more"} onClose={() => setSheet(null)} label={h.display_name} title={h.display_name}>
         <Link href={`/p/${h.other_id}`} className="flex min-h-[52px] items-center rounded-[14px] bg-ground px-3.5 text-base font-semibold">View profile</Link>
-        <MenuItem onClick={toggleMute}>{muted ? "Unmute chat" : "Mute chat"}</MenuItem>
-        <MenuItem warn onClick={() => setSheet("report")}>Report {h.first_name}</MenuItem>
-        <MenuItem warn onClick={() => setSheet("block")}>Block {h.first_name}</MenuItem>
+        <MenuItem onClick={toggleMute}>{muted ? "Unmute" : "Mute"}</MenuItem>
+        <MenuItem warn onClick={() => setSheet("report")}>Report</MenuItem>
+        <MenuItem warn onClick={() => setSheet("block")}>Block</MenuItem>
         <button onClick={() => setSheet(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       <Sheet open={sheet === "report"} onClose={() => setSheet(null)} label={`Report ${h.first_name}`} title={`Report ${h.first_name}`}>
