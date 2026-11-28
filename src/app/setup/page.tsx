@@ -62,8 +62,8 @@ async function Setup({ searchParams }: { searchParams: Promise<{ step?: string }
 
   // The key remounts the flow whenever saved data changes, so "Edit profile" always opens
   // on step 1 with fresh values (Next.js otherwise restores the last visit's screen).
-  // ?step=area ("My area" on the You tab) opens on the city step.
-  const startStep = !initial ? 0 : step === "photo" ? 3 : step === "area" ? 2 : 0;
+  // ?step=area ("My area" in Settings) opens on the location step; ?step=photo ("Finish" on the You tab) on the profile step.
+  const startStep = !initial ? 0 : step === "area" ? 1 : step === "roots" ? 2 : 0;
   const key = JSON.stringify(initial) + startStep;
 
   // A new profile starts with what this person gave when they joined the waitlist (same email).
