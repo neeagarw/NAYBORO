@@ -65,6 +65,9 @@ select count(*) from (select * from people_for_me() limit 60) x;
 select * from my_root_counts();
 \echo '== Explore (questions_for_me)'
 select count(*) from (select * from questions_for_me() limit 30) x;
+\echo '== Search screen (search_questions: full-text + typos, your area first)'
+select count(*) from search_questions('question number 42');
+select count(*) from search_questions('questoin');
 \echo '== Explore search (questions_for_me with words)'
 select count(*) from questions_for_me(null, false, null, 20, 'question number 42');
 select count(*) from questions_for_me(null, false, null, 20, 'zzzz nothing');
@@ -79,6 +82,6 @@ select count(*) from activity_for_me();
 \echo '== Bell dot (has_new_activity)'
 select has_new_activity();
 \echo '== Your roots, nearby (roots_nearby)'
-select region, total, in_my_city from roots_nearby();
+select level, label, total, in_my_city from roots_nearby();
 \echo '== Profile card'
 select profile_card('10000000-0000-0000-0000-000000000002') is not null;

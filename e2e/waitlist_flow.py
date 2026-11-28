@@ -24,16 +24,19 @@ def api_join(body, ip="203.0.113.9"):
 def finish_setup(pg, first):
     """The setup steps after sign-in (same as a real first visit)."""
     expect(pg).to_have_url(re.compile(r"/setup$"))
-    pg.get_by_label("Hometown").fill("Jai"); pg.get_by_role("button", name=re.compile("^Jaipur")).first.click()
-    pg.get_by_role("button", name="Continue").click()
-    for i in ["Tennis", "Cricket", "Chai meetups"]: pg.get_by_role("button", name=i, exact=True).click()
-    pg.get_by_role("button", name="Continue").click()
-    pg.get_by_role("button", name="Type a city or ZIP instead").click()
-    pg.get_by_label("Your city or ZIP").fill("75040"); pg.get_by_role("button", name=re.compile(r", TX 75040")).first.click()
-    pg.get_by_role("button", name="Continue").click()
+    # 1 of 3: you (photo, name, 18+), then where you live
     pg.set_input_files("#photoInput", "e2e/face.jpg")
     pg.get_by_label("First name").fill(first); pg.get_by_label("Last name").fill("Test")
-    pg.get_by_role("checkbox").check(); pg.get_by_role("button", name="Finish").click()
+    pg.get_by_role("checkbox").check(); pg.get_by_role("button", name="Continue").click()
+    pg.get_by_role("button", name="Enter my city instead").click()
+    pg.get_by_label("Your city or ZIP").fill("75040"); pg.get_by_role("button", name=re.compile(r", TX 75040")).first.click()
+    pg.get_by_role("button", name="Continue").click()
+    # 2 of 3: hometown
+    pg.get_by_label("Hometown").fill("Jai"); pg.get_by_role("button", name=re.compile("^Jaipur")).first.click()
+    pg.get_by_role("button", name="Continue").click()
+    # 3 of 3: interests
+    for i in ["Tennis", "Cricket", "Chai meetups"]: pg.get_by_role("button", name=i, exact=True).click()
+    pg.get_by_role("button", name="Finish").click()
     expect(pg.get_by_role("heading", name=re.compile("You're in"))).to_be_visible()
 
 def sign_in(browser, email, next_path="/setup", heading=None):
@@ -199,21 +202,22 @@ with sync_playwright() as p:
     assert "fill0@example.com" in open(d.value.path()).read()
 
     S.goto(B + "/setup"); expect(S).to_have_url(re.compile(r"/setup$"))   # beta tester gets in
-    # Setup starts with the hometown, city and first name from the waitlist
-    expect(S.get_by_text("Jaipur").first).to_be_visible()
-    S.get_by_role("button", name="Continue").click()
-    for i in ["Tennis", "Cricket", "Chai meetups"]: S.get_by_role("button", name=i, exact=True).click()
+    # Setup starts with the first name, city and hometown from the waitlist
+    expect(S.get_by_label("First name")).to_have_value("Sam")
+    S.screenshot(path=f"{OUT}/setup-prefilled-you.png")
+    expect(S.get_by_role("button", name="Continue")).to_be_disabled()    # 18+ still required; photo is not
+    S.get_by_role("checkbox").check(); expect(S.get_by_role("button", name="Continue")).to_be_enabled()
     S.get_by_role("button", name="Continue").click()
     expect(S.get_by_text("Garland").first).to_be_visible()
     S.get_by_role("button", name="Continue").click()
-    expect(S.get_by_label("First name")).to_have_value("Sam")
-    S.screenshot(path=f"{OUT}/setup-prefilled-you.png")
-    expect(S.get_by_role("button", name="Finish")).to_be_disabled()    # 18+ still required; photo is not
-    S.get_by_role("checkbox").check(); expect(S.get_by_role("button", name="Finish")).to_be_enabled()
+    expect(S.get_by_text("Jaipur").first).to_be_visible()
+    S.get_by_role("button", name="Continue").click()
+    for i in ["Tennis", "Cricket", "Chai meetups"]: S.get_by_role("button", name=i, exact=True).click()
+    expect(S.get_by_role("button", name="Finish")).to_be_enabled()
     S.get_by_role("button", name="Finish").click()
     expect(S.get_by_role("heading", name=re.compile("You're in"))).to_be_visible()
-    S.goto(B + "/people"); expect(S.get_by_role("region", name="Add a photo")).to_be_visible()
-    S.screenshot(path=f"{OUT}/people-photo-tip.png")
+    S.goto(B + "/you"); expect(S.get_by_role("region", name="Profile completeness")).to_contain_text("Add a photo")
+    S.screenshot(path=f"{OUT}/you-photo-tip.png")
 
     A.get_by_role("button", name="Open Nayboro to everyone").click()
     A.get_by_role("button", name="Yes, open Nayboro").click()

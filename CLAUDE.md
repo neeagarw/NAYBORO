@@ -17,7 +17,7 @@ other communities later (hometown data is global on purpose).
 - **Hometown search data:** `places` (world cities) comes from `scripts/build_world_places.py`; `localities` (Indian neighbourhoods and PINs, US ZIPs, each pointing at a city) from `scripts/build_localities.py`, which also copies `scripts/search_places.sql` into its migration. Both write a migration and a JSON copy for sheet mode; never hand-edit the output. Search may show a neighbourhood or code, but only the city is ever saved.
 - **No hard-coding.** Anything that varies by city, community or policy lives in the database: `metros` (name, time zone, radii), `areas`, `topics` (colour, keywords), `interests` (verb, group order), `rate_limits`, `app_settings`. The app reads them via `getAppConfig()` (`src/lib/config.ts`). Product copy and UI constants live in `src/config/app.ts`. Colours are tokens in `globals.css`, never raw hex. Dates use the metro time zone (`src/lib/time.ts`).
 - **Scale rules:** every list is paged; every new foreign key or "recent activity" lookup gets an index; live updates are always filtered to the person; check new queries with `supabase/tests/load_test.sql` (`-v n=100000`).
-- **Screens read through functions:** `people_for_me`, `profile_card`, `inbox_hellos`, `my_chats`, `chat_header`, `questions_for_me`, `answers_for`, `events_for_me`, `activity_for_me`, `roots_nearby`, `my_blocks`. Add privacy logic there, not in React.
+- **Screens read through functions:** `people_for_me`, `profile_card`, `inbox_hellos`, `my_chats`, `chat_header`, `questions_for_me`, `answers_for`, `events_for_me`, `activity_for_me`, `roots_nearby`, `my_blocks`, `search_questions`, `question_detail`, `my_questions`. "Show me on People" off removes someone from People, suggestions and hometown-card faces. Add privacy logic there, not in React.
 - **`supabase/demo_seed.sql` is local-test data only. Never run it on the production database.**
 
 ## Stack
@@ -28,7 +28,7 @@ This Next.js version has breaking changes: read `node_modules/next/dist/docs/` b
 ## Product rules (never break these)
 1. **Chat opens only after the receiver accepts a hello.** Accept goes through `accept_hello()`; never insert conversations directly.
 2. **No exact location, ever.** Store and show a city only. "Find my city" sends the phone's position once to `locate_area()`, which returns the nearest US city and stores nothing. Never log, store or show coordinates or distances.
-3. **Hometown shows only at the level its owner chose** (city, state or country). This applies to profiles, cards, "in common" tiles and feed tags.
+3. **Hometown shows only at the level its owner chose** (city, state, country or Don't show). This applies to profiles, cards, "in common" tiles, chat headers and the hometown card's faces. Matching always uses the real hometown (both, if two); a card shows the one the viewer shares. Feed cards show name and time only.
 4. **Never show a count below 5** for hometown, region or interest groups (people lists, event "interested" lines, chip counts). Use `safe_count()`; if it returns null, drop the line or say "Be one of the first".
 5. **A roots tag on an answer** ("From Rajasthan") appears only when the reader shares those roots, never finer than the writer chose.
 6. **Anonymous questions hide the author from everyone except the author.** Read questions only through `question_feed`. Answers are always named.

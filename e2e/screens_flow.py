@@ -38,15 +38,15 @@ def join(browser, email, first, last, town, interests, city_zip):
     pg.goto(B + "/login?next=/setup")
     pg.get_by_label("Email").fill(email); pg.get_by_role("button", name="Send me a code").click()
     pg.get_by_label("6-digit code").fill("123456"); expect(pg).to_have_url(re.compile(r"/setup$"))
+    pg.get_by_label("First name").fill(first); pg.get_by_label("Last name").fill(last)
+    pg.get_by_role("checkbox").check(); pg.get_by_role("button", name="Continue").click()
+    pg.get_by_role("button", name="Enter my city instead").click()
+    pg.get_by_label("Your city or ZIP").fill(city_zip); pg.get_by_role("button", name=re.compile(r", TX " + city_zip)).first.click()
+    pg.get_by_role("button", name="Continue").click()
     pg.get_by_label("Hometown").fill(town[:3]); pg.get_by_role("button", name=re.compile("^" + town)).first.click()
     pg.get_by_role("button", name="Continue").click()
     for i in interests: pg.get_by_role("button", name=i, exact=True).click()
-    pg.get_by_role("button", name="Continue").click()
-    pg.get_by_role("button", name="Type a city or ZIP instead").click()
-    pg.get_by_label("Your city or ZIP").fill(city_zip); pg.get_by_role("button", name=re.compile(r", TX " + city_zip)).first.click()
-    pg.get_by_role("button", name="Continue").click()
-    pg.get_by_label("First name").fill(first); pg.get_by_label("Last name").fill(last)
-    pg.get_by_role("checkbox").check(); pg.get_by_role("button", name="Finish").click()
+    pg.get_by_role("button", name="Finish").click()
     expect(pg.get_by_role("heading", name=re.compile("You're in"))).to_be_visible()
     return ctx, pg, errs
 
@@ -63,16 +63,24 @@ with sync_playwright() as p:
     # People
     A.goto(B + "/people")
     main = A.locator("main:visible")
-    expect(A.get_by_text("Near Garland · 6 from Jaipur around Dallas–Fort Worth")).to_be_visible()
-    expect(main.get_by_text("Said hi to you")).to_be_visible()
-    expect(main).to_contain_text("Need one more for Sunday cricket. You in?")
+    expect(A.get_by_text("Neighbors who share your roots or interests")).to_be_visible()
     expect(main.get_by_text("SUGGESTED FOR YOU")).to_be_visible()
+    expect(main.get_by_text("MORE PEOPLE NEAR YOU")).to_be_visible(); expect(main.get_by_text("Newest first")).to_be_visible()
+    expect(main).not_to_contain_text(" → ")                                         # "From Gujarat", never arrows
     expect(A.get_by_role("link", name="Chats").get_by_text("4")).to_be_visible()   # 3 hellos + 1 unread chat
     shot(A, "s01_people")
-    A.get_by_role("button", name=re.compile(r"^Jaipur · 6$")).click()
-    expect(main.get_by_text("FROM JAIPUR, AROUND DALLAS–FORT WORTH")).to_be_visible()
+    A.get_by_role("button", name="Same hometown").click()
+    expect(main.get_by_text("SAME HOMETOWN")).to_be_visible()
     expect(main.get_by_role("link", name=re.compile("Kavya S\\.")).first).to_be_visible()
     A.get_by_role("button", name="For you").click()
+    # Say hi straight from a suggestion card
+    card = A.locator("section[aria-label='Suggested for you'] div.snap-start").first
+    who = card.locator("b").first.inner_text().split(" ")[0]
+    card.get_by_role("button", name="Say hi").click()
+    expect(A.get_by_role("dialog", name=f"Say hi to {who}")).to_be_visible(); shot(A, "s01b_say_hi_sheet")
+    A.get_by_role("button", name="Send hi").click()                                   # the note is optional
+    expect(A.get_by_text(f"Hi sent. {who} will see it in Chats.")).to_be_visible()
+    expect(card.get_by_text("Hi sent")).to_be_visible()
 
     # Rohit's profile: Rajasthan in common, tennis in common
     A.goto(B + "/p/d0000000-0000-0000-0000-000000000001")
@@ -82,11 +90,12 @@ with sync_playwright() as p:
     expect(A.get_by_text("Phone verified")).to_have_count(0)        # hidden until phone sign-in exists
     shot(A, "s02_profile")
     A.get_by_role("button", name="Say hi to Rohit").click()
-    A.get_by_role("button", name="Up for tennis this weekend?").click()
-    expect(A.get_by_text("27/200")).to_be_visible()                  # character count
+    expect(A.get_by_text("From Jodhpur · Lives near Dallas–Fort Worth")).to_be_visible()
+    A.get_by_role("button", name="Saw you're into tennis too. Up for a game sometime?").click()
+    expect(A.get_by_text("51/200")).to_be_visible()                  # character count
     shot(A, "s03_say_hi")
-    A.get_by_role("button", name="Send hello").click()
-    expect(A.get_by_role("button", name="Hello sent")).to_be_visible()
+    A.get_by_role("button", name="Send hi").click()
+    expect(A.get_by_role("button", name="Hi sent")).to_be_visible()
     # Said hi: Rohit is no longer suggested on People (he waits in Chats instead)
     A.goto(B + "/people"); expect(A.locator("main:visible")).to_be_visible()
     expect(A.locator("main:visible").get_by_text("Rohit G.")).to_have_count(0)
@@ -94,7 +103,8 @@ with sync_playwright() as p:
     # Chats: 3 hellos, Aman unread, Ananya + Rohit waiting
     A.goto(B + "/chats")
     main = A.locator("main:visible")
-    expect(main.get_by_text("SAID HI TO YOU · 3")).to_be_visible()
+    expect(main.get_by_text(re.compile(r"^NEW HI · \d$"))).to_be_visible()
+    expect(A.get_by_text("A chat opens once someone accepts your hi")).to_be_visible()
     expect(main).to_contain_text("The Firewheel courts are usually free early.")
     expect(main.get_by_text("WAITING FOR A REPLY")).to_be_visible()
     expect(main).to_contain_text("Rohit G.")
@@ -110,7 +120,8 @@ with sync_playwright() as p:
     # Chat with Aman (mockup thread)
     A.goto(B + "/chats")
     A.locator("main:visible").get_by_role("link", name=re.compile("Aman K\\.")).click()
-    expect(A.get_by_text("You both play tennis in Garland")).to_be_visible()
+    expect(A.get_by_text(re.compile(r"Lives near Dallas–Fort Worth$"))).to_be_visible()
+    expect(A.locator("header:visible + div")).to_contain_text("Keep personal details private until you trust someone.")
     expect(A.locator("main:visible")).to_contain_text("Tennis next Saturday at 8?")
     # Opening a chat really marks it read in the database (the badge counts from there)
     unread_sql = f"""select count(*) from conversation_members m where m.profile_id='{uid('neeraj@example.com')}'
@@ -124,7 +135,7 @@ with sync_playwright() as p:
     shot(A, "s05_chat")
     A.get_by_role("button", name="Safety tips").click(); expect(A.get_by_role("dialog", name="Chatting safely")).to_be_visible(); shot(A, "s06_safety")
     A.get_by_role("button", name="Got it").click()
-    A.get_by_role("button", name="More options for this chat").click(); A.get_by_role("button", name="Mute chat").click()
+    A.get_by_role("button", name="More options for this chat").click(); A.get_by_role("button", name="Mute", exact=True).click()
     expect(A.get_by_text("Chat muted.")).to_be_visible()
     assert psql(f"select muted from conversation_members where profile_id='{uid('neeraj@example.com')}' and muted") == "t"
 
@@ -133,8 +144,8 @@ with sync_playwright() as p:
     main = A.locator("main:visible")
     expect(main.get_by_text("Where can I get fresh methi and curry leaves near Garland?")).to_be_visible()
     h1b = A.locator("article:visible").filter(has_text="Laid off on H-1B")
-    expect(h1b).to_contain_text("Anonymous · Garland area")
-    expect(h1b.get_by_text("From Rajasthan")).to_be_visible()          # Vikram shares Neeraj's region
+    expect(h1b).to_contain_text("Anonymous")
+    expect(h1b).not_to_contain_text("Garland area"); expect(h1b).not_to_contain_text("From Rajasthan")   # name and time only
     expect(h1b.locator("div").first.get_by_role("link")).to_have_count(0)   # anonymous author: no profile link
     shot(A, "s07_explore")
     # Instagram-style top bar: hides while scrolling down, comes back on the first scroll up
@@ -177,26 +188,28 @@ with sync_playwright() as p:
     cricket = A.locator("article:visible").filter(has_text="Saturday morning cricket meetup")
     expect(cricket).to_contain_text("Be one of the first")            # 3 interested is hidden (rule 4)
     popup = A.locator("article:visible").filter(has_text="Rajasthani food pop-up")
-    expect(popup).to_contain_text("13 interested")
+    expect(popup).to_contain_text(re.compile(r"\d+ (people near you|from Rajasthan) interested"))
+    expect(popup).to_contain_text("Nayboro lists it, the organizer runs it")
     cricket.get_by_role("button", name=re.compile("I'm interested")).click()
     expect(cricket.get_by_role("button", name=re.compile("Interested"))).to_have_attribute("aria-pressed", "true")
     shot(A, "s08_events")
 
-    # ── Explore search: question words, answer words, nothing found → "Ask it" starts a question with those words ──
-    A.goto(B + "/explore")
+    # ── Search screen: question words, answer words, typos, popular searches, nothing found → "Ask it" ──
+    A.goto(B + "/explore"); A.get_by_role("link", name="Search questions").click(); expect(A).to_have_url(re.compile(r"/explore/search$"))
+    expect(A.get_by_role("region", name="Popular searches")).to_be_visible()
     box = A.get_by_role("searchbox", name="Search questions around Garland")
     box.press_sequentially("meth")
-    expect(A.locator("article").first).to_contain_text("fresh methi and curry leaves"); expect(A.locator("article")).to_have_count(1)
-    expect(A.get_by_role("region", name="Your roots, nearby")).to_have_count(0)      # the card steps aside while searching
-    box.fill("belt line")                                                              # only in an answer
-    expect(A.locator("article").first).to_contain_text("fresh methi and curry leaves"); shot(A, "s08b_search")
-    box.fill("idli batter"); expect(A.get_by_text("No questions about “idli batter” around Garland yet.", exact=False)).to_be_visible()
+    expect(A.get_by_role("status")).to_have_text("1 question around Garland")
+    expect(A.get_by_role("link", name=re.compile("fresh methi and curry leaves"))).to_be_visible()
+    box.fill("belt line"); expect(A.get_by_role("link", name=re.compile("fresh methi and curry leaves"))).to_be_visible()   # only in an answer
+    box.fill("crickt"); expect(A.get_by_role("link", name=re.compile("cricket", re.I)).first).to_be_visible()             # typo
+    shot(A, "s08b_search")
+    A.get_by_role("link", name=re.compile("cricket", re.I)).first.click(); expect(A).to_have_url(re.compile(r"/explore/q/[0-9a-f-]{36}$"))
+    expect(A.locator("article:visible")).to_have_count(1)
+    A.goto(B + "/explore/search"); box = A.get_by_role("searchbox", name="Search questions around Garland")
+    box.fill("idli batter"); expect(A.get_by_text("No answers yet for ‘idli batter’")).to_be_visible()
     A.get_by_role("link", name="Ask it").click(); expect(A).to_have_url(re.compile(r"/explore/ask\?q=idli"))
-    expect(A.get_by_role("textbox").first).to_have_value("idli batter")
-    A.goto(B + "/explore"); box = A.get_by_role("searchbox", name="Search questions around Garland")
-    box.fill("cricket"); expect(A.locator("article").first).to_contain_text("cricket")
-    A.get_by_role("button", name="Clear search").click(); expect(box).to_have_value("")
-    expect(A.locator("article").nth(3)).to_be_visible()                                # the full list is back
+    expect(A.get_by_label("Your question")).to_have_value("idli batter")
 
     # Typing with real key presses keeps every space (Ask and Help once dropped the first one)
     A.goto(B + "/explore/ask")
@@ -210,12 +223,14 @@ with sync_playwright() as p:
     # Ask an anonymous question
     A.goto(B + "/explore/ask")
     A.get_by_label("Your question").fill("Any weekend cricket groups around Garland?")
-    expect(A.get_by_text("Suggested from your question.")).to_be_visible()
-    A.get_by_role("button", name="Anonymous").click()
-    expect(A.get_by_text("Garland area · name and hometown hidden")).to_be_visible()
+    expect(A.get_by_text("42 / 300")).to_be_visible()
+    expect(A.get_by_role("button", name=re.compile("· suggested$"))).to_have_attribute("aria-pressed", "true")
+    A.get_by_role("switch", name=re.compile("^Ask anonymously")).click()
+    expect(A.get_by_text("Posting as Anonymous")).to_be_visible()
     shot(A, "s09_ask")
     A.get_by_role("button", name="Post question").click()
-    expect(A).to_have_url(re.compile(r"/explore$"))
+    expect(A.get_by_role("heading", name="Your question is live")).to_be_visible(); shot(A, "s09b_posted")
+    A.get_by_role("link", name="Back to Explore").click(); expect(A).to_have_url(re.compile(r"/explore$"))
     expect(A.locator("article:visible").first).to_contain_text("You (anonymous)")
     # Selling is refused
     A.goto(B + "/explore/ask")
@@ -241,7 +256,7 @@ with sync_playwright() as p:
     expect(A.locator("main:visible")).not_to_contain_text("Vikram")
     A.goto(B + "/chats"); expect(A.locator("main:visible")).not_to_contain_text("Vikram")
     # You → Blocked people lists him; unblock works (then block again for the rest of the run)
-    A.goto(B + "/you"); A.get_by_role("link", name=re.compile("^Blocked people")).click()
+    A.goto(B + "/you/settings"); A.get_by_role("link", name=re.compile("^Blocked people")).click()
     expect(A.get_by_role("heading", name="Blocked people")).to_be_visible(); shot(A, "s10b_blocked")
     A.get_by_role("button", name="Unblock").click(); expect(A.get_by_text("Vikram B. is unblocked")).to_be_visible()
     assert psql("select count(*) from blocks") == "0"
@@ -250,10 +265,10 @@ with sync_playwright() as p:
     # ── Explore: "Your roots, nearby" (a safe count, no distances) → See them opens People on that filter ──
     A.goto(B + "/explore")
     card = A.get_by_role("region", name="Your roots, nearby")
-    expect(card).to_contain_text(re.compile(r"\d+ people from Rajasthan live around Dallas–Fort Worth")); expect(card).not_to_contain_text("miles")
+    expect(card).to_contain_text(re.compile(r"\d+ people from (Jaipur|Rajasthan|India) live around Dallas–Fort Worth")); expect(card).not_to_contain_text("miles")
     shot(A, "s10c_roots_card")
     card.get_by_role("link", name="See them").click(); expect(A).to_have_url(re.compile(r"/people\?chip=region$"))
-    expect(A.get_by_role("button", name=re.compile(r"^Rajasthan"))).to_have_attribute("aria-pressed", "true")
+    expect(A.get_by_role("button", name="Same hometown")).to_have_attribute("aria-pressed", "true")
 
     # ── Activity: the bell shows a dot for something new; the list splits New / Earlier; seen after a visit ──
     psql(f"insert into notifications (recipient_id, kind, actor_id, sent_at) values ('{uid('neeraj@example.com')}', 'accepted', 'd0000000-0000-0000-0000-000000000002', now())")
@@ -266,7 +281,7 @@ with sync_playwright() as p:
 
     # Report Arjun
     A.goto(B + "/p/d0000000-0000-0000-0000-000000000006")
-    A.get_by_role("button", name="More options for Arjun").click(); A.get_by_role("button", name="Report Arjun").click()
+    A.get_by_role("button", name="More options for Arjun").click(); A.get_by_role("button", name="Report profile").click()
     A.get_by_role("button", name="Fake profile").click(); expect(A.get_by_text("Our team will review this.")).to_be_visible()
     assert psql("select count(*) from reports where reason='Fake profile'") == "1"
 
@@ -274,14 +289,14 @@ with sync_playwright() as p:
     b_ctx, Bp, b_errs = join(browser, "sana@example.com", "Sana", "Mehra", "Jaipur", ["Tennis", "Book club", "Chai meetups"], "75023")
     sana = uid("sana@example.com")
     A.goto(B + f"/p/{sana}")
-    expect(A.get_by_text("Both from Jaipur")).to_be_visible()
+    expect(A.get_by_text("Both from Rajasthan")).to_be_visible()      # Sana shows her state (the new default)
     A.get_by_role("button", name="Say hi to Sana").click()
-    A.get_by_label("Your message").fill("Hi Sana! Fellow Jaipur person, tennis sometime?")
-    A.get_by_role("button", name="Send hello").click(); expect(A.get_by_role("button", name="Hello sent")).to_be_visible()
+    A.get_by_label("Your note").fill("Hi Sana! Fellow Jaipur person, tennis sometime?")
+    A.get_by_role("button", name="Send hi").click(); expect(A.get_by_role("button", name="Hi sent")).to_be_visible()
 
     Bp.goto(B + "/chats")
     sec = Bp.locator("section:visible").filter(has_text="Neeraj A.")
-    expect(sec).to_contain_text("Also from Jaipur")
+    expect(sec).to_contain_text("From Rajasthan")
     expect(sec).to_contain_text("Fellow Jaipur person, tennis sometime?")
     shot(Bp, "s11_sana_hello")
     sec.get_by_role("button", name="Accept").click()
@@ -348,7 +363,7 @@ with sync_playwright() as p:
     # ── Report a question, then moderate it in Admin ──
     A.goto(B + "/explore")
     jalebi = A.locator("article:visible").filter(has_text="fresh jalebi")
-    jalebi.get_by_role("button", name="Report this question").click()
+    jalebi.get_by_role("button", name="More options for this question").click(); A.get_by_role("button", name="Report question").click()
     A.get_by_role("button", name="Selling or advertising").click(); expect(A.get_by_text("Our team will review this.")).to_be_visible()
     # Non-admins can't open Admin
     Bp.goto(B + "/admin"); expect(Bp.get_by_role("heading", name="We couldn't find that")).to_be_visible()
@@ -392,15 +407,13 @@ with sync_playwright() as p:
     C.goto(B + "/login?next=/setup")
     C.get_by_label("Email").fill("maya@example.com"); C.get_by_role("button", name="Send me a code").click()
     C.get_by_label("6-digit code").fill("123456"); expect(C).to_have_url(re.compile(r"/setup$"))
-    C.get_by_label("Hometown").fill("Pun"); C.get_by_role("button", name=re.compile("^Pune")).first.click(); C.get_by_role("button", name="Continue").click()
-    for i in ["Running", "Cooking", "Book club"]: C.get_by_role("button", name=i, exact=True).click()
-    C.get_by_role("button", name="Continue").click()
-    C.get_by_role("button", name="Find my city").click()
+    C.get_by_label("First name").fill("Maya"); C.get_by_role("checkbox").check(); C.get_by_role("button", name="Continue").click()
+    C.get_by_role("button", name="Allow location").click()
     expect(C.get_by_text("You're in Fremont, CA")).to_be_visible()
     expect(C.get_by_text("Part of San Francisco Bay Area")).to_be_visible()
     shot(C, "s17_fremont_found")
     # Typing works for any US city or ZIP too
-    C.get_by_role("button", name="Not right? Type a city or ZIP").click()
+    C.get_by_role("button", name="Not right? Enter my city").click()
     C.get_by_label("Your city or ZIP").fill("San Jo")
     expect(C.get_by_role("button", name=re.compile(r"San Jose, CA"))).to_contain_text("San Francisco Bay Area")
     C.get_by_label("Your city or ZIP").fill("02139")
@@ -409,14 +422,14 @@ with sync_playwright() as p:
     C.get_by_role("button", name=re.compile(r"San Jose, CA")).click() if C.get_by_role("button", name=re.compile(r"San Jose, CA")).count() else None
     C.get_by_label("Your city or ZIP").fill("Fremont"); C.get_by_role("button", name=re.compile(r"^Fremont, CA")).click()
     C.get_by_role("button", name="Continue").click()
-    C.get_by_label("First name").fill("Maya"); C.get_by_role("checkbox").check(); C.get_by_role("button", name="Finish").click()
+    C.get_by_label("Hometown").fill("Pun"); C.get_by_role("button", name=re.compile("^Pune")).first.click(); C.get_by_role("button", name="Continue").click()
+    for i in ["Running", "Cooking", "Book club"]: C.get_by_role("button", name=i, exact=True).click()
+    C.get_by_role("button", name="Finish").click()
     expect(C.get_by_role("heading", name="You're in, Maya!")).to_be_visible()
-    C.get_by_role("button", name="Start exploring").click(); expect(C).to_have_url(re.compile(r"/people$"))
-    expect(C.get_by_text("Near Fremont")).to_be_visible()
-    expect(C.locator("main:visible")).not_to_contain_text("Kavya")         # DFW people are a different community
-    C.goto(B + "/explore"); expect(C.get_by_text("Around Fremont")).to_be_visible()
+    C.get_by_role("button", name="Start exploring").click(); expect(C).to_have_url(re.compile(r"/explore$"))
     expect(C.locator("main:visible")).not_to_contain_text("methi and curry leaves")   # DFW questions stay in DFW
-    C.goto(B + "/explore/ask"); expect(C.get_by_role("button", name=re.compile("All of San Francisco Bay Area"))).to_be_visible()
+    C.goto(B + "/people"); expect(C.locator("main:visible")).not_to_contain_text("Kavya")   # DFW people are a different community
+    C.goto(B + "/explore/ask"); expect(C.get_by_text("Visible to people around Fremont")).to_be_visible()
     shot(C, "s19_bay_area_ask")
     # Sana (Plano) can't see Maya on People either
     Bp.goto(B + "/people"); expect(Bp.locator("main:visible")).not_to_contain_text("Maya")

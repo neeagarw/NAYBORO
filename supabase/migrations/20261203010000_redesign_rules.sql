@@ -130,22 +130,20 @@ language sql stable security definer set search_path = public as $$
     select interest_id from profile_interests where profile_id = auth.uid()
   ), int_match as (
     select x.profile_id, count(*)::int as n from profile_interests x join my_ints using (interest_id) group by x.profile_id
+  ), matches as (
+    -- People with any hometown in one of my states (two places: matching uses both): 2 = same city, 1 = same state.
+    -- Only rows from my own states are read, so this stays small.
+    select r.profile_id, max(case when pl.id in (select id from my_places) then 2 else 1 end) as m
+    from profile_roots r join places pl on pl.id = r.place_id
+    where (pl.region, pl.country) in (select region, country from my_places)
+    group by r.profile_id
   ), cand as (
-    select p.id, p.created_at, p.root_level, p.area_id, br.city, br.region, br.country, coalesce(br.m, 0) as m,
-           coalesce(im.n, 0) as n_ints,
-           case when br.m = 2 and p.root_level = 'city' then 'city:' || br.city
-                when br.m >= 1 and p.root_level in ('city', 'state') then 'region:' || br.region end as roots_match
+    select p.id, p.created_at, p.root_level, p.area_id, coalesce(mt.m, 0) as m,
+           coalesce(im.n, 0) as n_ints
     from me
     join areas a on a.metro = me.metro
     join profiles p on p.area_id = a.id
-    -- Their hometown that best matches one of mine (two places: matching uses both).
-    left join lateral (
-      select pl.city, pl.region, pl.country,
-             case when pl.id in (select id from my_places) then 2
-                  when exists (select 1 from my_places mp where mp.region = pl.region and mp.country = pl.country) then 1
-                  else 0 end as m
-      from profile_roots r join places pl on pl.id = r.place_id
-      where r.profile_id = p.id order by 4 desc, r.position limit 1) br on true
+    left join matches mt on mt.profile_id = p.id
     left join int_match im on im.profile_id = p.id
     where p.id <> me.id and p.onboarded_at is not null and p.suspended_at is null and p.show_on_people
       and not exists (select 1 from blocks b where (b.blocker_id = me.id and b.blocked_id = p.id) or (b.blocker_id = p.id and b.blocked_id = me.id))
@@ -161,23 +159,27 @@ language sql stable security definer set search_path = public as $$
     from cand c
     where p_filter is null
        or (p_filter = 'new'    and c.created_at > now() - make_interval(days => setting_int('new_member_days')))
-       or (p_filter = 'city'   and c.roots_match like 'city:%')
-       or (p_filter = 'region' and c.roots_match is not null)
+       or (p_filter = 'city'   and c.m = 2 and c.root_level = 'city')
+       or (p_filter = 'region' and c.m >= 1 and c.root_level in ('city', 'state'))
        or (p_filter not in ('new', 'city', 'region') and exists (
             select 1 from profile_interests x join interests i on i.id = x.interest_id where x.profile_id = c.id and i.label = p_filter))
     order by score desc, c.created_at desc, c.id
     limit least(greatest(p_limit, 1), 100) offset greatest(p_offset, 0)
   )
+  -- Which hometown to show (the one I share, else their first) is worked out for this page only.
   select r.id,
          pr.first_name || coalesce(' ' || upper(left(pr.last_name, 1)) || '.', ''),
          pr.photo_path, pr.intro, ar.name,
-         case r.root_level when 'city' then r.city when 'state' then r.region when 'country' then r.country end,
-         r.is_new, r.roots_match,
+         case r.root_level when 'city' then br.city when 'state' then br.region when 'country' then br.country end,
+         r.is_new,
+         case when br.m = 2 and r.root_level = 'city' then 'city:' || br.city
+              when br.m >= 1 and r.root_level in ('city', 'state') then 'region:' || br.region end,
          array(select i.label from profile_interests x join interests i on i.id = x.interest_id
                where x.profile_id = r.id and x.interest_id in (select interest_id from my_ints) order by i.sort),
          array(select i.label from profile_interests x join interests i on i.id = x.interest_id where x.profile_id = r.id order by i.sort),
          r.score, r.created_at
   from ranked r join profiles pr on pr.id = r.id join areas ar on ar.id = r.area_id
+  left join lateral best_root(auth.uid(), r.id) br on true
   order by r.score desc, r.created_at desc, r.id;
 $$;
 

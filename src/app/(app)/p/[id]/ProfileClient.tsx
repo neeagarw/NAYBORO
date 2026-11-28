@@ -72,9 +72,9 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
         <section aria-labelledby="name" className="flex flex-col items-center gap-2.5 rounded-3xl border border-line-soft bg-surface px-[18px] py-[22px] text-center">
           {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- signed URL from private storage
-            <img src={photoUrl} alt={`${c.first_name}'s photo`} className="h-[104px] w-[104px] rounded-[32px] object-cover" />
+            <img src={photoUrl} alt={`${c.first_name}'s photo`} className="h-[104px] w-[104px] rounded-full object-cover" />
           ) : (
-            <Avatar id={c.id} name={c.display_name} size={104} radius={32} />
+            <Avatar id={c.id} name={c.display_name} size={104} radius={999} />
           )}
           <h1 id="name" className="mt-1 font-display text-[26px] font-extrabold leading-none">{c.display_name}</h1>
           <span className="text-[15px] text-slate">{[c.shown_root && `From ${c.shown_root}`, c.metro_name && `Lives near ${c.metro_name}`].filter(Boolean).join(" · ")}</span>
