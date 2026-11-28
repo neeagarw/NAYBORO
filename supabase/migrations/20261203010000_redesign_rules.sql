@@ -117,9 +117,10 @@ create or replace view public_profiles with (security_barrier = true) as
     and auth.uid() is not null and not is_blocked(auth.uid(), p.id);
 
 -- ───────── People ─────────
-create or replace function people_for_me(p_filter text default null, p_limit int default 40, p_offset int default 0)
+drop function if exists people_for_me(text, int, int);
+create function people_for_me(p_filter text default null, p_limit int default 40, p_offset int default 0)
 returns table (id uuid, display_name text, photo_path text, intro text, area_name text, shown_root text, is_new boolean,
-               roots_match text, shared_interests text[], interests text[], score int)
+               roots_match text, shared_interests text[], interests text[], score int, joined_at timestamptz)
 language sql stable security definer set search_path = public as $$
   with me as (
     select p.id, a.id as area_id, a.metro from profiles p join areas a on a.id = p.area_id where p.id = auth.uid()
@@ -175,10 +176,13 @@ language sql stable security definer set search_path = public as $$
          array(select i.label from profile_interests x join interests i on i.id = x.interest_id
                where x.profile_id = r.id and x.interest_id in (select interest_id from my_ints) order by i.sort),
          array(select i.label from profile_interests x join interests i on i.id = x.interest_id where x.profile_id = r.id order by i.sort),
-         r.score
+         r.score, r.created_at
   from ranked r join profiles pr on pr.id = r.id join areas ar on ar.id = r.area_id
   order by r.score desc, r.created_at desc, r.id;
 $$;
+
+revoke execute on function people_for_me(text, int, int) from public, anon;
+grant execute on function people_for_me(text, int, int) to authenticated;
 
 -- Chip counts ("Jaipur · 12", "Rajasthan · 40"): the people those chips would list (shown at that level, on People).
 create or replace function my_root_counts()
@@ -463,6 +467,22 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select value from app_settings where key = 'popular_searches'), '[]'::jsonb);
 $$;
 
+-- ───────── Events: "6 from Rajasthan interested" ─────────
+-- Per event, how many interested people share your home state: a safe count (5+, else null). Counts only, never names.
+create or replace function event_roots_interest(p_ids uuid[])
+returns table (event_id uuid, label text, n bigint)
+language sql stable security definer set search_path = public as $$
+  with mine as (
+    select pl.region, pl.country from profile_roots r join places pl on pl.id = r.place_id
+    where r.profile_id = auth.uid() and r.position = 1
+  )
+  select e.id, mine.region,
+         safe_count((select count(distinct i.profile_id) from event_interest i
+                     join profile_roots pr on pr.profile_id = i.profile_id join places pl on pl.id = pr.place_id
+                     where i.event_id = e.id and pl.region = mine.region and pl.country = mine.country))
+  from unnest(p_ids[1:100]) as e(id), mine;
+$$;
+
 -- ───────── You tab lists ─────────
 -- "My questions · Only you can see this list" (anonymous ones included: they're yours).
 create or replace function my_questions(p_before timestamptz default null, p_limit int default 30)
@@ -491,7 +511,7 @@ do $$ begin
     grant execute on function expire_hellos() to service_role;
   end if;
 end $$;
-revoke execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(), question_detail(uuid),
+revoke execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(), question_detail(uuid), event_roots_interest(uuid[]),
   my_questions(timestamptz, int), my_counts() from public, anon;
-grant execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(), question_detail(uuid),
+grant execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(), question_detail(uuid), event_roots_interest(uuid[]),
   my_questions(timestamptz, int), my_counts() to authenticated;

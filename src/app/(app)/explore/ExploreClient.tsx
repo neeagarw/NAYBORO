@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getClient } from "@/lib/supabase/client";
-import { Tag, useToast, signPhotosClient, TONE_CLASS, PlusIcon, PinIcon, ChipRow, Chip, SearchIcon } from "@/components/ui";
+import { Tag, useToast, signPhotosClient, TONE_CLASS, PlusIcon, PinIcon, ClockIcon, ExternalIcon, ChipRow, Chip, SearchIcon } from "@/components/ui";
 import { UI } from "@/config/app";
 import { fmtIn, isThisWeekend } from "@/lib/time";
 import { RootsCard, type Roots } from "./RootsCard";
@@ -17,9 +17,9 @@ export type TopicCfg = { name: string; tone: string };
 // Each list load gets a number; a reply that arrives after a newer request started is ignored.
 let loadSeq = 0;
 
-export function ExploreClient({ initialTab, questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots }: {
+export function ExploreClient({ initialTab, questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
   initialTab: "q" | "e"; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
-  topics: TopicCfg[]; tz: string; unanswered: number; roots: Roots | null;
+  topics: TopicCfg[]; tz: string; unanswered: number; roots: Roots | null; rootsInterest: Record<string, string>;
 }) {
   const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => fmtIn(iso, tz, o);
   const timeRange = (e: Event) => {
@@ -109,7 +109,7 @@ export function ExploreClient({ initialTab, questions: firstQs, answers: firstAn
   }, []);
 
   const kinds = [...new Set(events.map((e) => e.kind))];
-  const eChips = ["All", "This weekend", "Free", ...kinds, `Interested`];
+  const eChips = ["All", "This weekend", "Free", "Interested", ...kinds];
   const eList = events.filter((e) =>
     eChip === "All" || (eChip === "This weekend" ? isThisWeekend(e.starts_at, tz) : eChip === "Free" ? e.price_label === "Free" : eChip === "Interested" ? liked.includes(e.id) : e.kind === eChip));
 
@@ -200,31 +200,32 @@ export function ExploreClient({ initialTab, questions: firstQs, answers: firstAn
               if (!part.length) return null;
               return (
                 <section key={g} className="flex flex-col gap-3.5">
-                  <h2 className="mt-1.5 font-display text-[19px] font-extrabold">{g}</h2>
+                  <h2 className="mt-1.5 text-[18px] font-bold">{g}</h2>
                   {part.map((e) => {
                     const on = liked.includes(e.id);
                     const n = e.interested_count != null ? e.interested_count + (on && !e.i_am_interested ? 1 : !on && e.i_am_interested ? -1 : 0) : null;
                     return (
-                      <article key={e.id} className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-3.5">
-                        <div className="flex gap-3">
-                          <div aria-hidden="true" className="w-14 flex-none self-start overflow-hidden rounded-2xl border border-line-soft text-center">
-                            <b className="block bg-orange-logo py-1 text-[11px] tracking-[1px]">{fmt(e.starts_at, { month: "short" }).toUpperCase()}</b>
-                            <i className="block pt-1 font-display text-2xl font-extrabold not-italic">{fmt(e.starts_at, { day: "numeric" })}</i>
-                            <small className="block pb-1.5 text-[11px] font-bold text-muted">{fmt(e.starts_at, { weekday: "short" }).toUpperCase()}</small>
+                      <article key={e.id} className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-4">
+                        <div className="flex gap-3.5">
+                          <div aria-hidden="true" className="w-[60px] flex-none self-start overflow-hidden rounded-[14px] border border-line-soft text-center">
+                            <b className="block bg-green-tint py-1 text-[12px] tracking-[1px] text-green">{fmt(e.starts_at, { month: "short" }).toUpperCase()}</b>
+                            <i className="block pt-1 font-display text-[26px] font-extrabold not-italic leading-none">{fmt(e.starts_at, { day: "numeric" })}</i>
+                            <small className="block pb-1.5 pt-1 text-[12px] font-bold text-muted">{fmt(e.starts_at, { weekday: "short" }).toUpperCase()}</small>
                           </div>
-                          <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-                            <h3 className="m-0 text-[17px] leading-[1.3]">{e.title}</h3>
-                            <span className="text-[13px] text-muted">{timeRange(e)}</span>
-                            <span className="flex items-center gap-[5px] text-[13px] text-muted"><PinIcon />{e.place_name}</span>
-                            <span className="flex gap-1.5 pt-0.5"><Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag><Tag tone="blue">{e.kind}</Tag></span>
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <h3 className="m-0 text-[18px] font-bold leading-[1.3]">{e.title}</h3>
+                            <span className="flex items-center gap-1.5 text-[14px] text-muted"><ClockIcon />{timeRange(e)}</span>
+                            <span className="flex items-center gap-1.5 text-[14px] text-muted"><PinIcon size={15} />{e.place_name}</span>
+                            <span className="flex flex-wrap gap-1.5 pt-1"><Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag><Tag tone="blue">{e.kind}</Tag></span>
                           </div>
                         </div>
-                        <span className="text-[13px] text-slate">{n != null && n >= 5 ? `${n} interested` : "Be one of the first to show interest"}</span>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button aria-pressed={on} onClick={() => toggleInterest(e)} className={`flex h-11 items-center justify-center rounded-[14px] border-2 border-green text-sm font-bold ${on ? "bg-green text-white" : "bg-white text-green"}`}>{on ? "★ Interested" : "☆ I'm interested"}</button>
-                          <a href={e.url} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center rounded-[14px] bg-ground text-sm font-bold">Details ↗</a>
+                        {/* Counts only, never names; never a count below 5. */}
+                        <span className="text-[14px] text-slate">{rootsInterest[e.id] ?? (n != null && n >= 5 ? `${n} people near you interested` : "Be one of the first to show interest")}</span>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button aria-pressed={on} onClick={() => toggleInterest(e)} className={`flex h-12 items-center justify-center rounded-[14px] border-2 border-green text-[15px] font-bold ${on ? "bg-green text-white" : "bg-surface text-green"}`}>{on ? "Interested" : "I'm interested"}</button>
+                          <a href={e.url} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-1.5 rounded-[14px] border-2 border-line bg-surface text-[15px] font-bold">Event page<ExternalIcon /><span className="sr-only"> (opens in a new tab)</span></a>
                         </div>
-                        <span className="text-xs text-muted">Hosted by {e.host_name}</span>
+                        <span className="text-[13px] text-muted">Hosted by {e.host_name} · Nayboro lists it, the organizer runs it</span>
                       </article>
                     );
                   })}

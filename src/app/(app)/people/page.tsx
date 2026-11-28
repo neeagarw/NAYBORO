@@ -32,7 +32,6 @@ async function People() {
     supabase.from("profile_interests").select("interests(label, sort)").eq("profile_id", user!.id),
     supabase.rpc("me_area").maybeSingle(),
   ]);
-  const { data: me } = await supabase.from("profiles").select("photo_path").eq("id", user!.id).maybeSingle();
 
   const photos = await signPhotos([...((people ?? []) as Person[]).map((p) => p.photo_path), ...((hellos ?? []) as Hello[]).map((h) => h.photo_path)]);
   const c = (counts ?? null) as Counts | null;
@@ -42,8 +41,7 @@ async function People() {
     .sort((x, y) => x.sort - y.sort)
     .map((i) => i.label);
   const metro = cfg.metro?.name ?? "";
-  // The metro name never splits across lines ("Dallas–" / "Fort Worth").
-  const sub = <>Near {area?.name ?? "you"}{c?.city_count ? <> · {c.city_count} from {c.city} around <span className="whitespace-nowrap">{metro}</span></> : null}</>;
+  const sub = "Neighbors who share your roots or interests";
 
   return (
     <AppShell tab="people" title="People" sub={sub}>
@@ -57,7 +55,6 @@ async function People() {
         myInterests={myInterests}
         photos={photos}
         verbs={cfg.verbs}
-        hasPhoto={!!me?.photo_path}
         inviteBase={isBetaSite() ? publicSiteUrl() : ""}
       />
     </AppShell>

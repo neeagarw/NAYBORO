@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
-import { REPORT_REASONS, PHONE_VERIFICATION_LIVE, UI } from "@/config/app";
-import { Sheet, MenuItem, friendly, useToast, bothLine, BackIcon, MoreIcon, ShieldIcon, ChatIcon, FlagIcon, BlockIcon, Avatar } from "@/components/ui";
+import { REPORT_REASONS, PHONE_VERIFICATION_LIVE } from "@/config/app";
+import { Sheet, MenuItem, friendly, useToast, bothLine, BackIcon, MoreIcon, ShieldIcon, ChatIcon, FlagIcon, BlockIcon, XIcon, Avatar } from "@/components/ui";
+import { SayHiSheet, helloStarters } from "@/components/SayHi";
 
 export type Card = {
   id: string; display_name: string; first_name: string; photo_path: string | null; intro: string | null;
-  area_name: string; shown_root: string | null; phone_verified: boolean; is_new: boolean; roots_match: string | null;
+  area_name: string; shown_root: string | null; metro_name: string | null; joined: string | null;
+  phone_verified: boolean; is_new: boolean; roots_match: string | null;
   interests: string[]; shared_interests: string[]; languages: string[]; my_languages: string[];
   shared_event: { title: string; mon: string; day: number } | null;
   hello_state: "none" | "sent" | "received" | "connected"; hello_id: string | null; conversation_id: string | null;
@@ -17,13 +19,12 @@ export type Card = {
 
 const REASONS = REPORT_REASONS.profile;
 
-export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs }: { card: Card; photoUrl: string | null; myArea: string; myRegion: string; verbs: Record<string, string> }) {
+export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav }: { card: Card; photoUrl: string | null; myArea: string; myRegion: string; verbs: Record<string, string>; nav: React.ReactNode }) {
   const router = useRouter();
   const [toast, toastNode] = useToast();
   const [state, setState] = useState(c.hello_state);
   const [conv, setConv] = useState(c.conversation_id);
   const [sheet, setSheet] = useState<null | "hi" | "more" | "report" | "block">(null);
-  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
   // "You two have in common" tiles. The count on the People card uses the same rules.
@@ -32,19 +33,14 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs }: { 
   else if (c.roots_match?.startsWith("region:")) tiles.push({ icon: "pin", text: `Both from ${c.roots_match.slice(7)}` });
   c.shared_interests.slice(0, tiles.length ? 1 : 2).forEach((i) => tiles.push({ icon: verbs[i] === "play" ? "ball" : verbs[i] === "go" || verbs[i] === "do" ? "move" : "star", text: bothLine(i, verbs) }));
 
-  const starters = [
-    c.shared_interests[0] && (verbs[c.shared_interests[0]] !== "into" ? `Up for ${c.shared_interests[0].toLowerCase()} this weekend?` : `Fellow ${c.shared_interests[0].toLowerCase()} fan here! Want to meet up?`),
-    c.roots_match && `Hi from a fellow ${c.roots_match.startsWith("city:") ? c.roots_match.slice(5) : myRegion} person in ${myArea}!`,
-    c.shared_event && `Are you going to the ${c.shared_event.title.toLowerCase()}?`,
-  ].filter(Boolean) as string[];
-  if (starters.length < 2) starters.push(`Hi ${c.first_name}! I'm new around ${myArea}. Coffee sometime?`);
-
-  async function sendHello() {
-    setBusy(true);
-    const { error } = await getClient().rpc("say_hi", { p_to: c.id, p_message: text.trim() });
-    setBusy(false);
-    if (error) return toast(friendly(error, "Couldn't send. Please try again."));
-    setSheet(null); setState("sent"); toast(`Hello sent to ${c.first_name}`);
+  const starters = helloStarters({ first: c.first_name, shared_interests: c.shared_interests, roots_match: c.roots_match, shared_event: c.shared_event }, myArea, myRegion, verbs);
+  // Not interested: they leave your suggestions (nobody is told).
+  async function notInterested() {
+    const me = (await getClient().auth.getUser()).data.user!.id;
+    await getClient().from("hidden_suggestions").insert({ profile_id: me, hidden_id: c.id });
+    setSheet(null);
+    try { sessionStorage.setItem("nayboro.flash", `We'll suggest fewer people like ${c.first_name}`); } catch { /* storage blocked */ }
+    router.push("/people");
   }
   async function accept() {
     setBusy(true);
@@ -81,9 +77,8 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs }: { 
             <Avatar id={c.id} name={c.display_name} size={104} radius={32} />
           )}
           <h1 id="name" className="mt-1 font-display text-[26px] font-extrabold leading-none">{c.display_name}</h1>
-          <div className="flex items-center gap-2 text-[15px] font-semibold">
-            <span>{c.shown_root}</span><i aria-hidden="true" className="w-7 border-t-2 border-dashed border-orange" /><span>{c.area_name}</span>
-          </div>
+          <span className="text-[15px] text-slate">{[c.shown_root && `From ${c.shown_root}`, c.metro_name && `Lives near ${c.metro_name}`].filter(Boolean).join(" · ")}</span>
+          {c.joined && <span className="text-[13px] text-muted">Joined {c.joined}</span>}
           <div className="flex flex-wrap justify-center gap-1.5">
             {/* "Phone verified" stays hidden until phone sign-in exists (docs/SPEC.md). */}
             {PHONE_VERIFICATION_LIVE && c.phone_verified && <span className="inline-flex items-center gap-1 rounded-full bg-green-tint px-2.5 py-[5px] text-xs font-bold text-green"><ShieldIcon size={14} />Phone verified</span>}
@@ -93,7 +88,7 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs }: { 
 
         {(tiles.length > 0 || c.shared_event) && (
           <section aria-label="What you have in common" className="flex flex-col gap-2.5 rounded-3xl bg-green-tint p-4">
-            <span className="text-xs font-bold tracking-[1px] text-green">YOU TWO HAVE IN COMMON</span>
+            <span className="text-xs font-bold tracking-[1px] text-green">YOU HAVE IN COMMON</span>
             {tiles.length > 0 && (
               <div className="grid grid-cols-2 gap-2">
                 {tiles.map((t) => (
@@ -140,9 +135,9 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs }: { 
         )}
       </main>
 
-      <div className="flex flex-col gap-2 border-t border-line-soft bg-surface px-5 pb-6 pt-3">
+      <div className="flex flex-col gap-1.5 border-t border-line-soft bg-surface px-5 pb-3 pt-3">
         {state === "none" && <button onClick={() => setSheet("hi")} className="flex h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white"><ChatIcon />Say hi to {c.first_name}</button>}
-        {state === "sent" && <button aria-disabled="true" className="flex h-14 w-full cursor-default items-center justify-center gap-2 rounded-[18px] bg-green-tint text-[17px] font-bold text-green"><ChatIcon />Hello sent</button>}
+        {state === "sent" && <button aria-disabled="true" className="flex h-14 w-full cursor-default items-center justify-center gap-2 rounded-[18px] bg-line-soft text-[17px] font-bold text-muted"><ChatIcon />Hi sent</button>}
         {state === "received" && <button onClick={accept} disabled={busy} className="flex h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white"><ChatIcon />{c.first_name} said hi. Accept</button>}
         {state === "connected" && <Link href={`/chats/${conv}`} className="flex h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white"><ChatIcon />Open chat</Link>}
         <span className="text-center text-xs text-muted">
@@ -152,24 +147,16 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs }: { 
           {state === "connected" && "You're connected."}
         </span>
       </div>
+      {nav}
 
-      <Sheet open={sheet === "hi"} onClose={() => setSheet(null)} label={`Say hi to ${c.first_name}`} title={`Say hi to ${c.first_name}`}>
-        <span className="text-[13px] text-muted">Pick a starter or write your own. A short, specific hello gets the most replies.</span>
-        <div className="flex flex-col gap-2">
-          {starters.slice(0, 3).map((s) => (
-            <button key={s} aria-pressed={text === s} onClick={() => setText(s)} className={`min-h-12 rounded-[14px] border-2 px-3.5 py-2.5 text-left text-[15px] ${text === s ? "border-green bg-green-tint" : "border-line-soft bg-ground"}`}>{s}</button>
-          ))}
-        </div>
-        <label htmlFor="hiText" className="sr-only">Your message</label>
-        <textarea id="hiText" maxLength={UI.helloMax} aria-describedby="hiCount" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a short hello" className="min-h-[90px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />
-        <span id="hiCount" aria-live="polite" className={`-mt-1 self-end text-xs ${text.length >= UI.helloMax ? "font-bold text-warn" : "text-muted"}`}>{text.length}/{UI.helloMax}</span>
-        <button onClick={sendHello} disabled={busy || text.trim().length < 2} className="h-14 rounded-[18px] bg-green text-base font-bold text-white disabled:bg-line disabled:text-muted">Send hello</button>
-        <button onClick={() => setSheet(null)} className="h-12 text-[15px] font-bold text-green">Cancel</button>
-      </Sheet>
+      <SayHiSheet open={sheet === "hi"} onClose={() => setSheet(null)} to={c.id} first={c.first_name} starters={starters} toast={toast}
+        onSent={() => { setSheet(null); setState("sent"); }} />
 
       <Sheet open={sheet === "more"} onClose={() => setSheet(null)} label={c.display_name} title={c.display_name}>
-        <MenuItem warn onClick={() => setSheet("report")}><FlagIcon />Report {c.first_name}</MenuItem>
+        <MenuItem onClick={notInterested}><XIcon />Not interested</MenuItem>
+        <MenuItem warn onClick={() => setSheet("report")}><FlagIcon />Report profile</MenuItem>
         <MenuItem warn onClick={() => setSheet("block")}><BlockIcon />Block {c.first_name}</MenuItem>
+        <span className="text-[13px] text-muted">{c.first_name} is never told.</span>
         <button onClick={() => setSheet(null)} className="h-12 text-[15px] font-bold text-green">Cancel</button>
       </Sheet>
 

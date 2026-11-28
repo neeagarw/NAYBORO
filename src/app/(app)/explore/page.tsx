@@ -31,6 +31,11 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
     supabase.rpc("roots_nearby").maybeSingle(),
   ]);
   const roots = (rootsRow ?? null) as Roots | null;
+  // "6 from Rajasthan interested": a safe count per event (5+), or nothing.
+  const eventList = (evs ?? []) as Event[];
+  const { data: ri } = eventList.length ? await supabase.rpc("event_roots_interest", { p_ids: eventList.map((e) => e.id) }) : { data: [] };
+  const rootsInterest = Object.fromEntries(((ri ?? []) as { event_id: string; label: string; n: number | null }[])
+    .filter((r) => r.n != null).map((r) => [r.event_id, `${r.n} from ${r.label} interested`]));
   const questions = (qs ?? []) as Question[];
   const { data: ans } = questions.length ? await supabase.rpc("answers_for", { qids: questions.map((q) => q.id) }) : { data: [] };
   const answers = (ans ?? []) as Answer[];
@@ -43,7 +48,8 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
         initialTab={tab === "events" ? "e" : "q"}
         questions={questions}
         answers={answers}
-        events={(evs ?? []) as Event[]}
+        events={eventList}
+        rootsInterest={rootsInterest}
         photos={photos}
         topics={cfg.topics}
         tz={cfg.metro?.timezone ?? "UTC"}
