@@ -29,8 +29,10 @@ export async function shellData() {
 }
 
 /** Header (logo + bell, then title) + body, scrolling together, + bottom nav with the Chats badge. */
-export async function AppShell({ tab, title, sub, head, children, overlay }: {
+export async function AppShell({ tab, title, sub, head, children, overlay, compact }: {
   tab: Tab; title: string; sub?: React.ReactNode; head?: React.ReactNode; children: React.ReactNode; overlay?: React.ReactNode;
+  /** No visible title (Explore): the logo row is enough; the title stays for screen readers. */
+  compact?: boolean;
 }) {
   const { badge, fresh, initial } = await shellData();
 
@@ -40,10 +42,12 @@ export async function AppShell({ tab, title, sub, head, children, overlay }: {
           <Link href="/explore" aria-label="Nayboro home" className="lg:invisible"><Logo size={30} /></Link>
           <Bell fresh={fresh} />
         </div>
-        <div className="min-w-0">
-          <h1 className="m-0 font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.5px]">{title}</h1>
-          {sub && <span className="text-sm text-muted">{sub}</span>}
-        </div>
+        {compact ? <h1 className="sr-only">{title}</h1> : (
+          <div className="min-w-0">
+            <h1 className="m-0 font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.3px]">{title}</h1>
+            {sub && <span className="text-[15px] text-muted">{sub}</span>}
+          </div>
+        )}
         {head}
       </div>
   );

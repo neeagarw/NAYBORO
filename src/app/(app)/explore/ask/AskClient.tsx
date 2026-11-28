@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
-import { MaskIcon, PlusIcon, XIcon, friendly, useToast } from "@/components/ui";
+import { Chip, friendly, useToast, TONE_CLASS } from "@/components/ui";
 import { SELLING_PATTERN } from "@/config/app";
 
-type TopicCfg = { name: string; keywords: string[] };
+type TopicCfg = { name: string; keywords: string[]; tone?: string };
+const MAX = 300;
 
 /** Suggests a topic from its keywords (stored in the topics table; grow them from real questions). */
 // Whole words only (an optional plural "s"/"es"), so "dal" never matches "Dallas".
@@ -18,122 +20,113 @@ function guess(t: string, topics: TopicCfg[]) {
   return null;
 }
 
-export function AskClient({ userId, name, roots, area, metro, otherAreas, topics, initialText = "" }: { userId: string; name: string; roots: string; area: string; metro: string; otherAreas: string[]; topics: TopicCfg[]; initialText?: string }) {
+/** The Ask screen: question box, topic chips (one suggested), Ask anonymously, then a "Your question is live" screen. */
+export function AskClient({ userId, name, area, topics, initialText = "" }: { userId: string; name: string; area: string; topics: TopicCfg[]; initialText?: string }) {
   const router = useRouter();
   const [toast, toastNode] = useToast();
-  const [text, setText] = useState(initialText);
-  const [details, setDetails] = useState<string | null>(null);
+  const [text, setText] = useState(initialText.slice(0, MAX));
   const [anon, setAnon] = useState(false);
   const [manual, setManual] = useState<string | null>(null);
-  const [list, setList] = useState(false);
-  const [scope, setScope] = useState<"near" | "metro" | "other">("near");
-  const [city, setCity] = useState("");
   const [discard, setDiscard] = useState(false);
   const [posting, setPosting] = useState(false);
+  const [posted, setPosted] = useState<{ body: string; topic: string } | null>(null);
 
-  const g = guess(text, topics);
-  const topic = manual ?? g;
-  const selling = SELLING_PATTERN.test(`${text} ${details ?? ""}`);
-  const ready = text.trim().length >= 10 && (scope !== "other" || city.trim()) && !selling;
-  const scopes: [typeof scope, string, string][] = [
-    ["near", `Around ${area}`, `People in ${area} and close by`],
-    ["metro", `All of ${metro}`, otherAreas.length ? `${otherAreas.slice(0, 3).join(", ")}${otherAreas.length > 3 ? " and more" : ""}` : `Everyone in ${metro}`],
-    ["other", "Another city", "Moving soon? Ask people who already live there"],
-  ];
+  const suggested = guess(text, topics);
+  const topic = manual ?? suggested;
+  const selling = SELLING_PATTERN.test(text);
+  const ready = text.trim().length >= 10 && !selling;
+  const choices = topics.filter((t) => t.name !== "General");
 
   async function post() {
     setPosting(true);
-    const { error } = await getClient().from("questions").insert({
-      author_id: userId, body: text.trim(), details: details?.trim() || null, topic: topic ?? "General",
-      scope, target_city: scope === "other" ? city.trim() : null, is_anonymous: anon,
-    });
+    const body = text.trim(), t = topic ?? "General";
+    const { error } = await getClient().from("questions").insert({ author_id: userId, body, topic: t, scope: "near", is_anonymous: anon });
     setPosting(false);
     if (error) return toast(friendly(error, "Couldn't post. Please try again."));
-    try { sessionStorage.setItem("nayboro.flash", "Question posted"); } catch { /* storage blocked */ }
-    router.push("/explore");
+    setPosted({ body, topic: t });
+  }
+
+  if (posted) {
+    const tone = TONE_CLASS[topics.find((t) => t.name === posted.topic)?.tone ?? "grey"] ?? TONE_CLASS.grey;
+    return (
+      <div className="app-frame">
+        <main className="flex flex-1 flex-col items-center gap-4 overflow-y-auto px-6 pb-6 pt-16 text-center">
+          <span aria-hidden="true" className="flex h-20 w-20 items-center justify-center rounded-full bg-green-tint text-green">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </span>
+          <h1 className="m-0 font-display text-[26px] font-extrabold">Your question is live</h1>
+          <p className="m-0 text-[16px] text-muted">We&apos;ll let you know when someone answers.</p>
+          <div className="mt-2 flex w-full flex-col gap-2 rounded-[20px] border border-line-soft bg-surface p-4 text-left">
+            <span className="text-[13px] text-muted">{anon ? "Anonymous" : name} · Just now</span>
+            <b className="text-[17px] leading-snug">{posted.body}</b>
+            <span className={`self-start rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{posted.topic}</span>
+          </div>
+        </main>
+        <div className="px-5 pb-6 pt-3">
+          <Link href="/explore" className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white">Back to Explore</Link>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="app-frame">
-      <div className="flex items-center justify-between px-5 pb-2.5 pt-4">
-        <button aria-label="Close" onClick={() => (text.trim() ? setDiscard(true) : router.push("/explore"))} className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface"><XIcon /></button>
-        <b className="text-[15px]">New question</b>
-        <span className="w-11" />
+      <div className="grid grid-cols-[auto_1fr_auto] items-center px-5 pb-2 pt-4">
+        <button onClick={() => (text.trim() ? setDiscard(true) : router.push("/explore"))} className="min-h-11 pr-3 text-[16px] font-semibold">Cancel</button>
+        <h1 className="m-0 text-center text-[17px] font-bold">Ask a question</h1>
+        <span className="w-[64px]" />
       </div>
       {discard && (
         <div className="mx-5 mb-2 flex items-center gap-2 rounded-2xl bg-orange-tint py-2 pl-3.5 pr-2 text-sm font-semibold text-orange-ink">
           <span className="flex-1">Discard this question?</span>
-          <button onClick={() => setDiscard(false)} className="h-10 rounded-[14px] bg-white px-4 text-sm font-bold text-green">Keep</button>
-          <button onClick={() => router.push("/explore")} className="h-10 rounded-[14px] bg-orange px-4 text-sm font-bold text-ink">Discard</button>
+          <button onClick={() => setDiscard(false)} className="h-11 rounded-[14px] bg-white px-4 text-sm font-bold text-green">Keep</button>
+          <button onClick={() => router.push("/explore")} className="h-11 rounded-[14px] bg-orange px-4 text-sm font-bold text-ink">Discard</button>
         </div>
       )}
 
-      <main className="flex flex-1 flex-col gap-[18px] overflow-y-auto px-5 pb-5 pt-1.5">
-        <div className="overflow-hidden rounded-3xl border-2 border-line-soft bg-surface focus-within:border-green">
-          <div className="flex items-center gap-2.5 px-4 pt-3.5">
-            <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl font-display text-xs font-extrabold ${anon ? "bg-line-soft text-slate" : "bg-orange text-ink"}`}>{anon ? <MaskIcon /> : name[0]}</span>
-            <span className="flex flex-1 flex-col gap-px">
-              <b className="text-sm">{anon ? "Anonymous" : name}</b>
-              <span className="text-xs text-muted">{anon ? `${area} area · name and hometown hidden` : `${roots} → ${area} · posting as you`}</span>
-            </span>
-            <button aria-pressed={anon} onClick={() => setAnon(!anon)} className={`flex h-9 flex-none items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold ${anon ? "border-slate bg-slate text-white" : "border-line bg-white text-slate"}`}>
-              <MaskIcon />{anon ? <><span className="sr-only">Anonymous </span>On</> : "Anonymous"}
-            </button>
-          </div>
-          {anon && <div className="mx-4 mt-2.5 rounded-xl bg-ground px-2.5 py-2 text-xs leading-[1.45] text-slate">Others won&apos;t see who you are. Nayboro can still see it, to keep the community safe. People who answer still show their own names.</div>}
-          <label htmlFor="q" className="sr-only">Your question</label>
-          <textarea id="q" style={{ outline: "none" }} maxLength={150} value={text} onChange={(e) => setText(e.target.value)} placeholder="What do you want to know?" className="block h-24 w-full resize-none bg-transparent px-4 pb-1 pt-3 font-display text-[22px] font-bold leading-[1.25] outline-none" />
-          <div className="flex items-center justify-between px-4 pb-3 pt-2"><span className="text-xs text-muted">Name a place or a time to get faster answers</span><span className="text-xs font-semibold text-muted">{text.length}/150</span></div>
-          <div className="border-t border-dashed border-line px-4 pb-2.5 pt-1">
-            {details === null ? (
-              <button onClick={() => setDetails("")} className="flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><PlusIcon />Add details</button>
-            ) : (
-              <>
-                <label htmlFor="details" className="block pb-1 pt-2 text-xs font-bold text-muted">Details</label>
-                <textarea id="details" autoFocus maxLength={800} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="What have you tried? Any must-haves?" className="block h-[110px] w-full resize-none bg-transparent text-[15px] leading-normal outline-none" />
-              </>
-            )}
-          </div>
-        </div>
-        <span className={`-mt-2 px-1.5 text-xs ${selling ? "font-semibold text-warn" : "text-muted"}`}>
-          {selling ? "This looks like selling or an ad. Explore is for questions about life here." : "Ask anything about life here. No buying, selling or ads."}
-        </span>
-
-        <div className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface px-3.5 py-3">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2.5"><b className="text-sm">Topic</b>
-              <span className={`rounded-full px-3 py-[7px] text-sm font-bold ${topic ? "bg-orange-tint text-orange-text" : "bg-ground text-muted"}`}>{topic ?? "General"}</span></span>
-            <button onClick={() => setList(!list)} className="min-h-11 text-sm font-bold text-green">{list ? "Done" : topic ? "Change" : "Add"}</button>
-          </div>
-          <span className="text-xs text-muted">{!manual && g ? "Suggested from your question. Tap Change if it looks wrong." : topic ? "You picked this topic." : "Optional. We will file it under General if you skip it."}</span>
-          {list && (
-            <div className="flex flex-wrap gap-2 border-t border-dashed border-line pt-2">
-              {topics.filter((t) => t.name !== "General").map(({ name: t }) => <button key={t} aria-pressed={topic === t} onClick={() => { setManual(t); setList(false); }} className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${topic === t ? "border-orange bg-orange" : "border-line-soft bg-white"}`}>{t}</button>)}
-            </div>
-          )}
+      <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 pt-2">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="q" className="text-[15px] font-bold">Your question</label>
+          <textarea id="q" maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="What do you want to know? Name a place or a time to get faster answers."
+            className="h-[140px] w-full resize-none rounded-[18px] border-2 border-line bg-surface px-4 py-3 text-[17px] leading-normal outline-none focus:border-green" />
+          <span className="flex justify-between gap-3 text-[13px]">
+            <span className={selling ? "font-semibold text-warn" : "text-muted"}>{selling ? "This looks like selling or an ad. Explore is for questions about life here." : ""}</span>
+            <span className="flex-none text-muted" aria-live="polite">{text.length} / {MAX}</span>
+          </span>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <b className="text-sm">Who should see it?</b>
-          {scopes.map(([k, t, hint]) => (
-            <button key={k} aria-pressed={scope === k} onClick={() => setScope(k)} className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left ${scope === k ? "border-green bg-green-tint" : "border-line-soft bg-surface"}`}>
-              <span className={`flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border-2 bg-white ${scope === k ? "border-green" : "border-radio"}`}>{scope === k && <span className="h-2.5 w-2.5 rounded-full bg-green" />}</span>
-              <span><b className="block text-[15px]">{t}</b><span className="text-xs text-muted">{hint}</span></span>
-            </button>
-          ))}
-          {scope === "other" && (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="city" className="text-[13px] font-bold">Which city?</label>
-              <input id="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={otherAreas.length > 1 ? `e.g. ${otherAreas[0]} or ${otherAreas[1]}` : "City name"} className="h-[50px] w-full rounded-[14px] border-2 border-line bg-surface px-3.5 text-base outline-none focus:border-green" />
-            </div>
-          )}
+        <div className="flex flex-col gap-1">
+          <span className="text-[15px] font-bold">Topic <span className="font-normal text-muted">(optional, suggested for you)</span></span>
+          <div role="group" aria-label="Topic" className="flex flex-wrap gap-x-2">
+            {choices.map((t) => (
+              <Chip key={t.name} on={topic === t.name} onClick={() => setManual(topic === t.name ? "" : t.name)}>
+                {t.name}{!manual && suggested === t.name ? " · suggested" : ""}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        <button role="switch" aria-checked={anon} onClick={() => setAnon(!anon)}
+          className="flex w-full items-center gap-3 rounded-[18px] border border-line-soft bg-surface px-4 py-3.5 text-left">
+          <span className="flex flex-1 flex-col gap-0.5">
+            <b className="text-[16px]">Ask anonymously</b>
+            <span className="text-[14px] text-muted">Your name and photo are hidden. People who answer still show their names.</span>
+          </span>
+          <span aria-hidden="true" className={`relative h-[30px] w-[50px] flex-none rounded-full transition-colors ${anon ? "bg-green" : "bg-line"}`}>
+            <span className={`absolute top-[3px] h-6 w-6 rounded-full bg-surface shadow transition-all ${anon ? "left-[23px]" : "left-[3px]"}`} />
+          </span>
+        </button>
+
+        <div className="flex flex-col gap-1 text-[14px] text-muted">
+          <span>Visible to people around {area}</span>
+          <span>Posting as <b className="text-ink">{anon ? "Anonymous" : name}</b></span>
         </div>
       </main>
 
-      <div className="flex flex-col gap-2 border-t border-line-soft bg-surface px-5 pb-6 pt-3">
+      <div className="flex flex-col gap-2 bg-ground px-5 pb-6 pt-3">
         <button onClick={post} disabled={!ready || posting} className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">Post question</button>
-        <span className="text-center text-xs text-muted">
-          {text.trim().length < 10 ? "Write at least 10 characters to post." : scope === "near" ? `Shows in Explore for people around ${area}.` : scope === "metro" ? `Shows in Explore across ${metro}.` : "Shows in Explore for people in the city you pick."}
+        <span className="text-center text-[13px] text-muted">
+          {text.trim().length < 10 ? "Write at least 10 characters to post." : "Be kind, and keep phone numbers and addresses out of questions."}
         </span>
       </div>
       {toastNode}

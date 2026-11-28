@@ -25,7 +25,7 @@ export function BlockedClient({ people: first, photos }: { people: Blocked[]; ph
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-6 pt-4">
         <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/you"))}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
-        <h1 className="m-0 font-display text-[30px] font-extrabold tracking-[-0.5px]">Blocked people</h1>
+        <h1 className="m-0 font-display text-[26px] font-extrabold tracking-[-0.5px]">Blocked people</h1>
         <p className="m-0 text-[15px] text-muted">You and the people you block can&apos;t see each other anywhere on Nayboro. They aren&apos;t told.</p>
         {people.length === 0 ? (
           <div className="rounded-[20px] border border-line-soft bg-surface px-5 py-8 text-center text-[15px] text-muted">You haven&apos;t blocked anyone.</div>

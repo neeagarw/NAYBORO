@@ -317,6 +317,10 @@ begin
     'hello_state', st, 'hello_id', hello_id, 'conversation_id', conv);
 end $$;
 
+-- ───────── Ask: a question can be up to 300 characters ─────────
+alter table questions drop constraint if exists questions_body_check;
+alter table questions add constraint questions_body_check check (char_length(body) between 10 and 300);
+
 -- ───────── Hide this question (only for you) ─────────
 create table if not exists hidden_questions (
   profile_id  uuid not null references profiles on delete cascade,
@@ -439,6 +443,21 @@ begin
   offset greatest(coalesce(p_offset, 0), 0) limit least(greatest(coalesce(p_limit, 20), 1), 50);
 end $$;
 
+-- One question (Search results and Activity open it), with the same visibility rules as the feed.
+create or replace function question_detail(p_id uuid)
+returns table (id uuid, body text, details text, topic text, is_anonymous boolean, author_id uuid, author_name text,
+               area_label text, is_mine boolean, answer_count bigint, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select q.id, q.body, q.details, q.topic, q.is_anonymous,
+         case when q.is_anonymous then null else q.author_id end,
+         case when q.is_anonymous then 'Anonymous' else au.first_name || coalesce(' ' || upper(left(au.last_name, 1)) || '.', '') end,
+         null::text, q.author_id = auth.uid(),
+         (select count(*) from answers x join profiles xa on xa.id = x.author_id where x.question_id = q.id and not x.hidden and xa.suspended_at is null),
+         q.created_at
+  from questions q join profiles au on au.id = q.author_id
+  where q.id = p_id and can_see_question(q);
+$$;
+
 create or replace function popular_searches() returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce((select value from app_settings where key = 'popular_searches'), '[]'::jsonb);
@@ -472,7 +491,7 @@ do $$ begin
     grant execute on function expire_hellos() to service_role;
   end if;
 end $$;
-revoke execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(),
+revoke execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(), question_detail(uuid),
   my_questions(timestamptz, int), my_counts() from public, anon;
-grant execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(),
+grant execute on function set_show_on_people(boolean), roots_nearby(), search_questions(text, int, int), popular_searches(), question_detail(uuid),
   my_questions(timestamptz, int), my_counts() to authenticated;

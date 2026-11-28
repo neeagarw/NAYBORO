@@ -448,7 +448,7 @@ export function SetupFlow({ startStep = 0, userId, initialArea, prefillRoot = nu
 function Heading({ title, lead }: { title: string; lead: string }) {
   return (
     <div>
-      <h1 className="m-0 font-display text-[34px] font-extrabold leading-[1.05] tracking-[-0.5px]">{title}</h1>
+      <h1 className="m-0 font-display text-[26px] font-extrabold leading-[1.05] tracking-[-0.5px]">{title}</h1>
       <p className="mt-1.5 text-[15px] leading-normal text-muted">{lead}</p>
     </div>
   );

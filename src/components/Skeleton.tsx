@@ -28,7 +28,7 @@ function Header({ tabs, title }: { tabs?: boolean; title?: string }) {
         <Bar w={44} h={44} r={999} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <h1 className="m-0 font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.5px]">{title}</h1>
+        <h1 className="m-0 font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.3px]">{title}</h1>
         <Bar w={170} h={12} />
       </div>
       {tabs && <div className="flex gap-2"><Bar w={80} h={42} r={999} /><Bar w={90} h={42} r={999} /><Bar w={100} h={42} r={999} /></div>}

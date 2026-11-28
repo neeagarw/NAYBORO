@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { getClient } from "@/lib/supabase/client";
 import { UI } from "@/config/app";
 
@@ -161,27 +161,20 @@ export const BlockIcon = () => <svg {...svg} width="20" height="20" viewBox="0 0
  * round "more" button scrolls the row along. Both go away at the end. One pattern for every filter row.
  */
 export function ChipRow({ label, className = "", wrapClass = "", children }: { label?: string; className?: string; wrapClass?: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-    const raf = requestAnimationFrame(check);
-    el.addEventListener("scroll", check, { passive: true });
-    const ro = new ResizeObserver(check); ro.observe(el);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener("scroll", check); ro.disconnect(); };
-  }, []);
+  // Scrolls sideways; the last chip peeking at the edge shows there's more (no arrow button).
   return (
-    <div className={`relative ${wrapClass}`}>
-      <div ref={ref} role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row flex gap-2 overflow-x-auto ${more ? "chip-row-more" : ""} ${className}`}>{children}<span aria-hidden="true" className="w-9 flex-none" /></div>
-      {more && (
-        <button type="button" aria-label="Scroll to see more filters" title="Scroll to see more filters" onClick={() => ref.current?.scrollBy({ left: ref.current.clientWidth * 0.7, behavior: "smooth" })}
-          className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
-        </button>
-      )}
+    <div className={wrapClass}>
+      <div role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row flex gap-2 overflow-x-auto ${className}`}>{children}<span aria-hidden="true" className="w-3 flex-none" /></div>
     </div>
+  );
+}
+
+/** A filter chip: a 34px pill inside a 44px tap area. */
+export function Chip({ on, onClick, children, label }: { on: boolean; onClick: () => void; children: React.ReactNode; label?: string }) {
+  return (
+    <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className="group flex h-11 flex-none items-center">
+      <span className={`inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold ${on ? "border-green bg-green text-white" : "border-line bg-surface text-ink"}`}>{children}</span>
+    </button>
   );
 }
 // ───────── "Don't show this again" for tips (kept on this device) ─────────

@@ -80,7 +80,7 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs }: { 
           ) : (
             <Avatar id={c.id} name={c.display_name} size={104} radius={32} />
           )}
-          <h1 id="name" className="mt-1 font-display text-[30px] font-extrabold leading-none">{c.display_name}</h1>
+          <h1 id="name" className="mt-1 font-display text-[26px] font-extrabold leading-none">{c.display_name}</h1>
           <div className="flex items-center gap-2 text-[15px] font-semibold">
             <span>{c.shown_root}</span><i aria-hidden="true" className="w-7 border-t-2 border-dashed border-orange" /><span>{c.area_name}</span>
           </div>

@@ -53,7 +53,7 @@ export function HelpClient({ userId, email: initialEmail, initialTopic }: { user
       </div>
       <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-[22px] overflow-y-auto px-5 pb-7 pt-3">
         <div>
-          <h1 className="m-0 font-display text-[34px] font-extrabold leading-[1.05] tracking-[-0.5px]">Contact us</h1>
+          <h1 className="m-0 font-display text-[26px] font-extrabold leading-[1.05] tracking-[-0.5px]">Contact us</h1>
           <p className="mt-2 text-[15px] leading-normal text-muted">Tell us what&apos;s going on. A real person on our team reads every message.</p>
         </div>
         <div className="flex flex-col gap-2">
