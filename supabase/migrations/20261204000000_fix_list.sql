@@ -179,6 +179,12 @@ $$;
 revoke execute on function question_detail(uuid) from public, anon;
 grant execute on function question_detail(uuid) to authenticated;
 
+-- Load pg_trgm in this session first: until its library is loaded, Supabase refuses the function's
+-- "set pg_trgm.word_similarity_threshold" ("permission denied to set parameter").
+set local search_path = public, extensions;
+select word_similarity('a', 'a');
+reset search_path;
+
 drop function if exists search_questions(text, int, int);
 create function search_questions(p_q text, p_offset int default 0, p_limit int default 20)
 returns table (id uuid, body text, topic text, answer_count bigint, created_at timestamptz, total bigint,
