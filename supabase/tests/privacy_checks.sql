@@ -343,3 +343,51 @@ select (select count(*) from questions_for_me(null, false, null, 50, 'zebracorn'
        (select count(*) from questions_for_me(null, false, null, 50, 'quokkahidden')),
        (select count(*) from questions_for_me(null, false, null, 50, 'narwhal'));
 reset role;
+\echo '59. Don''t show: no hometown, no Also from, not under Same hometown, still listed (expect: t | t | 0 | 1 | t):'
+reset role;
+-- someone from Neeraj's state who is in his People list
+update profiles set root_level = 'state', show_on_people = true where id = '22222222-2222-2222-2222-222222222222';
+delete from hellos where (from_id, to_id) in (('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222'),('22222222-2222-2222-2222-222222222222','11111111-1111-1111-1111-111111111111'));
+delete from conversation_members where conversation_id in (select conversation_id from conversation_members where profile_id = '22222222-2222-2222-2222-222222222222')
+  and conversation_id in (select conversation_id from conversation_members where profile_id = '11111111-1111-1111-1111-111111111111');
+update profiles set root_level = 'hidden' where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select (select shown_root is null from public_profiles where id = '22222222-2222-2222-2222-222222222222'),
+       (select shown_root is null and roots_match is null from people_for_me() where id = '22222222-2222-2222-2222-222222222222'),
+       (select count(*) from people_for_me('region') where id = '22222222-2222-2222-2222-222222222222'),
+       (select count(*) from people_for_me() where id = '22222222-2222-2222-2222-222222222222'),
+       (profile_card('22222222-2222-2222-2222-222222222222') ->> 'shown_root') is null;
+reset role;
+update profiles set root_level = 'state' where id = '22222222-2222-2222-2222-222222222222';
+\echo '60. Show me on People off: gone from People (expect 0, and 1 when on again), profile still opens (expect t):'
+update profiles set show_on_people = false where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+select (select count(*) from people_for_me() where id = '22222222-2222-2222-2222-222222222222'),
+       profile_card('22222222-2222-2222-2222-222222222222') is not null;
+reset role;
+update profiles set show_on_people = true where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+select count(*) from people_for_me() where id = '22222222-2222-2222-2222-222222222222';
+reset role;
+\echo '61. Hide this question hides it from the feed and from Search, only for you (expect 0 | 0):'
+set role authenticated;
+create temporary table _hq as select id, body from questions_for_me(null, false, null, 1);
+insert into hidden_questions (profile_id, question_id) select auth.uid(), id from _hq;
+select (select count(*) from questions_for_me(null, false, null, 50) q where q.id in (select id from _hq)),
+       (select count(*) from search_questions((select split_part(body, ' ', 3) from _hq)) s where s.id in (select id from _hq));
+\echo '62. You can''t hide a question for someone else (expect permission error):'
+\set ON_ERROR_STOP 0
+insert into hidden_questions (profile_id, question_id) select '22222222-2222-2222-2222-222222222222', id from _hq;
+\set ON_ERROR_STOP 1
+\echo '63. Internal helpers are not callable from the app (expect 2 permission errors):'
+\set ON_ERROR_STOP 0
+select shown_root_for('11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333');
+select expire_hellos();
+\set ON_ERROR_STOP 1
+reset role;
+\echo '64. A hi nobody answers expires quietly after 14 days (expect: not_now):'
+update hellos set status = 'pending', created_at = now() - interval '15 days', responded_at = null
+where id = (select id from hellos limit 1);
+select expire_hellos() >= 1 as expired;
+select distinct status from hellos where created_at < now() - interval '14 days';

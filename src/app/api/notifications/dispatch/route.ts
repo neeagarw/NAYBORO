@@ -39,8 +39,11 @@ async function dispatch(req: NextRequest) {
     }
   }
   // The daily cron run also sends the weekly roundups that are due (each person at most once a week).
-  let digests = 0;
+  let digests = 0, expired = 0;
   if (req.method === "GET") {
+    // A hi nobody answered in 14 days quietly expires (the sender is never told).
+    const { data: n, error: xErr } = await supabase.rpc("expire_hellos");
+    if (xErr) console.error("expire hellos", xErr.message); else expired = (n as number) ?? 0;
     const { data: due, error: dErr } = await supabase.rpc("claim_weekly_digest", { p_limit: 200 });
     if (dErr) console.error("weekly digest", dErr.message);
     for (const d of (due ?? []) as Digest[]) {
@@ -48,7 +51,7 @@ async function dispatch(req: NextRequest) {
       catch (e) { failed.push(d.recipient_id); console.error("digest email failed", (e as Error).message); }
     }
   }
-  return NextResponse.json({ claimed: data?.length ?? 0, emails: sent, digests, failed: failed.length });
+  return NextResponse.json({ claimed: data?.length ?? 0, emails: sent, digests, expired, failed: failed.length });
 }
 
 export const POST = dispatch;
