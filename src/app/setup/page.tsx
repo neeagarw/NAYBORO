@@ -25,6 +25,9 @@ async function Setup({ searchParams }: { searchParams: Promise<{ step?: string }
   if (!user) redirect("/login?next=/setup");
   const { data: allowed } = await supabase.rpc("can_enter");
   if (!allowed) redirect("/?notyet=1");
+  // Finished accounts never see the sign-up wizard again: editing has its own screens.
+  const { data: done } = await supabase.from("profiles").select("onboarded_at").eq("id", user.id).maybeSingle();
+  if (done?.onboarded_at) redirect(step === "area" ? "/you/area" : step ? "/you/edit" : "/explore");
 
   const [{ data: myArea }, { data: interests }, { data: profile }, { data: roots }, { data: mine }, { data: settings }] = await Promise.all([
     supabase.from("profiles").select("areas(id,name,state,metros(name))").eq("id", user.id).maybeSingle(),

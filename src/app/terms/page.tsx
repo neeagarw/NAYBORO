@@ -36,7 +36,7 @@ const SECTIONS: LegalSection[] = [
   { title: "Meeting people safely", items: [
     `${APP.name} helps you find people nearby. We don't run background checks and can't promise who anyone is or how they'll behave.`,
     "You're responsible for your own decisions about who to talk to and meet. Meet in public places, tell a friend, and never send money.",
-    "Report and Block are on every profile and chat. If you're in danger, call 911.",
+    "Report and Block are in the ⋯ menu at the top of every profile and chat. If you're in danger, call 911.",
   ]},
   { title: "Events and links", items: [
     "Events are run by other organizers. We list them and link out; we don't host them and aren't responsible for them.",

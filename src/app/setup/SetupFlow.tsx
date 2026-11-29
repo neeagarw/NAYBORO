@@ -31,7 +31,8 @@ const VISIBLE = UI.interestsVisible;
 
 export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userId, initialArea, prefillRoot = null, prefillFirst = "", prefillLast = "", groups, initial, minInterests: MIN_INTERESTS, maxHometowns }: { mode?: "flow" | "edit" | "area"; photoUrl?: string | null; startStep?: number; userId: string; initialArea: Area | null; prefillRoot?: Place | null; prefillFirst?: string; prefillLast?: string; groups: InterestGroup[]; initial: Initial | null; minInterests: number; maxHometowns: number }) {
   const router = useRouter();
-  const editing = !!initial;
+  // The edit screens (/you/edit, /you/area) edit a finished profile; sign-up never does (the 18+ box is never pre-ticked there).
+  const editing = !!initial && mode !== "flow";
   // flow = sign-up, one step at a time. edit = /you/edit, every part of the profile on one page.
   // area = /you/area, only the "where do you live" part.
   const flow = mode === "flow";
@@ -227,9 +228,6 @@ export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userI
         <div className="flex items-center gap-3.5 px-5 pb-1.5 pt-[18px]">
           {step > 0 && !(editing && step === startStep) ? (
             <button aria-label="Back" onClick={() => go(step - 1)} className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
-          ) : editing ? (
-            // Opened on one step ("My area" in Settings, "Finish" on the You tab): Close goes back where you came from.
-            <button aria-label="Close" onClick={() => (startStep > 0 ? (history.length > 1 ? router.back() : router.push("/you")) : router.push("/you"))} className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
           ) : <span className="w-11" />}
           <div className="grid flex-1 grid-cols-3 gap-1.5" role="progressbar" aria-label="Sign-up progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={PART[step]}>
             {[1, 2, 3].map((n) => <i key={n} className={`h-1.5 rounded-[3px] ${n <= PART[step] ? "bg-green" : "bg-line"}`} />)}

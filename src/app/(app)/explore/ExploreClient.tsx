@@ -51,6 +51,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
     return () => box.removeEventListener("scroll", onScroll);
   }, []);
   const [qChip, setQChip] = useState("All");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [eChip, setEChip] = useState(initialEChip);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [liked, setLiked] = useState<string[]>(events.filter((e) => e.i_am_interested).map((e) => e.id));
@@ -67,15 +68,22 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
   async function loadQs(chipName: string, before?: string) {
     const id = ++loadSeq;
     setLoadingQs(true);
+    setLoadFailed(false);
     const sb = getClient();
-    const { data } = await sb.rpc("questions_for_me", {
+    const args = {
       p_topic: chipName === "All" || chipName === "Unanswered" ? null : chipName,
       p_unanswered: chipName === "Unanswered", p_before: before ?? null, p_limit: UI.questionsPage,
-    });
+    };
+    // One retry; a failure is never shown as "No questions about X yet" (that would be a lie).
+    let res = await sb.rpc("questions_for_me", args);
+    if (res.error) res = await sb.rpc("questions_for_me", args);
     if (id !== loadSeq) return;
-    const qs = (data ?? []) as Question[];
-    const { data: ans } = qs.length ? await sb.rpc("answers_for", { qids: qs.map((q) => q.id) }) : { data: [] };
+    if (res.error) { console.error("questions_for_me", res.error.message); setLoadingQs(false); setLoadFailed(true); return; }
+    const qs = (res.data ?? []) as Question[];
+    const ansRes = qs.length ? await sb.rpc("answers_for", { qids: qs.map((q) => q.id) }) : { data: [], error: null };
     if (id !== loadSeq) return;
+    if (ansRes.error) console.error("answers_for", ansRes.error.message);
+    const ans = ansRes.data;
     const signed = await signPhotosClient([...((ans ?? []) as Answer[]).map((a) => a.photo_path), ...qs.map((q) => q.author_photo)]);
     setPhotos((p) => ({ ...p, ...signed }));
     setQuestions((prev) => (before ? [...prev, ...qs] : qs));
@@ -168,7 +176,13 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
         {tab === "q" && (
           <>
             {roots && qChip === "All" && <RootsCard roots={roots} photos={firstPhotos} />}
-            {qList.length === 0 && !loadingQs && (
+            {loadFailed && !loadingQs && (
+              <div role="alert" className="flex flex-col items-center gap-3 px-2.5 py-8 text-center text-sm text-muted">
+                <p>Couldn&apos;t load questions. Check your connection and try again.</p>
+                <button onClick={() => loadQs(qChip)} className="flex min-h-11 items-center rounded-[14px] border border-line bg-surface px-4 font-bold text-green">Try again</button>
+              </div>
+            )}
+            {qList.length === 0 && !loadingQs && !loadFailed && (
               <div className="flex flex-col items-center gap-3 px-2.5 py-8 text-center text-sm text-muted">
                 <p>
                   {qChip === "Unanswered" ? "Every question here has an answer. Nice!"

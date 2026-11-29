@@ -81,7 +81,8 @@ with sync_playwright() as p:
     pg.get_by_role('link', name='Edit', exact=True).click(); pg.get_by_label('First name').fill('Changed')
     pg.get_by_role('button', name='Cancel', exact=True).click(); expect(pg).to_have_url(re.compile(r'/you$'))
     assert subprocess.run(['psql','-d','e2e','-tAc',"select first_name from profiles p join auth.users u on u.id=p.id where u.email='neeraj@example.com'"],capture_output=True,text=True).stdout.strip()=='Neeraj'
-    pg.goto(B + '/setup'); pg.get_by_role('button', name='Close').click(); expect(pg).to_have_url(re.compile(r'/you$'))   # opened by URL: Close still exits
+    pg.goto(B + '/setup'); expect(pg).to_have_url(re.compile(r'/explore$'))   # a finished account never sees the sign-up wizard again
+    pg.goto(B + '/setup?step=area'); expect(pg).to_have_url(re.compile(r'/you/area$'))
     # Settings: "Hometown shown as" saves right away (Don't show too); a switch stays after a reload; My area opens the location step
     pg.goto(B + '/you'); pg.get_by_role('link', name='Settings and privacy').click(); expect(pg).to_have_url(re.compile(r'/you/settings$'))
     pg.get_by_role('button', name='Hometown shown as Jaipur').click()

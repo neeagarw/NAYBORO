@@ -70,9 +70,10 @@ function AvatarWithPhoto({ url, style, name, tone }: { url: string; style: React
     if (el?.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
   }, []);
   return (
-    // The initials are the loading state, in the same circle; the photo fades in over them (never both visible).
-    <span style={style} className={`relative flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${tone}`}>
-      <span aria-hidden={state === "ok" || undefined}>{initials(name)}</span>
+    // The initials are the loading state, in the same circle; once the photo has loaded they are gone (a photo with a
+    // see-through background must never show them through it), and the photo sits on a plain surface.
+    <span style={style} className={`relative flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${state === "ok" ? "bg-surface" : tone}`}>
+      {state !== "ok" && initials(name)}
       {state !== "failed" && (
         // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
         <img ref={img} src={url} alt="" onLoad={() => setState("ok")} onError={() => setState("failed")}

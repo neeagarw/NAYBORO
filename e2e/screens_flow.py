@@ -181,6 +181,16 @@ with sync_playwright() as p:
     methi.locator("div").first.get_by_role("link").first.click()
     expect(A).to_have_url(re.compile(r"/p/[0-9a-f-]{36}$"))
     A.goto(B + "/explore")
+    # Every topic chip shows exactly the questions with that topic (the Food chip once claimed "no questions")
+    me = uid("neeraj@example.com")
+    for topic in psql("select distinct topic from questions where not hidden").split("\n"):
+        A.get_by_role("toolbar", name="Filter questions").get_by_role("button", name=topic, exact=True).click()
+        cards = A.locator("article:visible")
+        expect(cards.first).to_be_visible()
+        for t in cards.locator("span.rounded-full.font-bold").all_inner_texts():
+            assert t == topic, (topic, t)
+        expect(A.get_by_text(f"No questions about {topic} yet")).to_have_count(0)
+    A.get_by_role("toolbar", name="Filter questions").get_by_role("button", name="All", exact=True).click()
     unans = A.get_by_role("button", name=re.compile(r"^Unanswered"))
     before = int(re.sub(r"\D", "", unans.inner_text()) or 0); assert before >= 1, before
     unans.click()
