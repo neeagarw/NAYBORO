@@ -448,3 +448,14 @@ create temporary table _conv as
 select (select body from messages where conversation_id = (select id from _conv) order by created_at limit 1) = 'Hi from check 67!'
    and (select sender_id from messages where conversation_id = (select id from _conv) order by created_at limit 1) = (select from_id from _hi);
 reset role;
+\echo '68. One answer per person per question (expect: an error, then 1):'
+reset role;
+create temporary table _one as
+  select q.id as qid, p.id as pid from questions q, profiles p
+  where p.onboarded_at is not null and p.suspended_at is null and p.id <> q.author_id
+    and not exists (select 1 from answers a where a.question_id = q.id and a.author_id = p.id) limit 1;
+insert into answers (question_id, author_id, body) select qid, pid, 'First answer' from _one;
+\set ON_ERROR_STOP 0
+insert into answers (question_id, author_id, body) select qid, pid, 'Second answer' from _one;
+\set ON_ERROR_STOP 1
+select count(*) from answers a join _one o on o.qid = a.question_id and o.pid = a.author_id;

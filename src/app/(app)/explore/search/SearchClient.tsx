@@ -114,12 +114,13 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
           </>
         )}
 
-        {words && hits.length === 0 && busy && (
+        {/* From the first letter typed until results arrive (the 300 ms pause included): never a blank screen. */}
+        {text.trim().length >= 2 && (busy || text.trim() !== words) && hits.length === 0 && (
           <div role="status" aria-label="Searching" className="flex flex-col gap-2">
             {[0, 1].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-[20px] bg-line-soft motion-reduce:animate-none" />)}
           </div>
         )}
-        {words && hits.length === 0 && !busy && (
+        {words && hits.length === 0 && !busy && text.trim() === words && (
           <div className="flex flex-col items-center gap-3 px-2 py-10 text-center">
             <p role="status" className="m-0 text-[16px] text-muted">{`No questions about \u2018${words}\u2019 yet. Be the first to ask.`}</p>
             <Link href={askHref} className="flex min-h-12 items-center rounded-[14px] bg-green px-6 text-[16px] font-bold text-white">Ask it</Link>

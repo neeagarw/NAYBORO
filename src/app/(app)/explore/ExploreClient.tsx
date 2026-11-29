@@ -17,8 +17,9 @@ export type TopicCfg = { name: string; tone: string };
 // Each list load gets a number; a reply that arrives after a newer request started is ignored.
 let loadSeq = 0;
 
-export function ExploreClient({ initialTab, initialEChip = "All", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
-  initialTab: "q" | "e"; initialEChip?: string; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
+export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
+  /** Topics that have questions for this person: only those get a chip. */
+  chipTopics: string[]; initialTab: "q" | "e"; initialEChip?: string; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
   topics: TopicCfg[]; tz: string; unanswered: number; roots: Roots | null; rootsInterest: Record<string, string>;
 }) {
   const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => fmtIn(iso, tz, o);
@@ -161,7 +162,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
         )}
         <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass="-mx-5" className="px-5">
           {tab === "q"
-            ? ["All", "Unanswered", ...topics.map((t) => t.name)].map((n) => (
+            ? ["All", "Unanswered", ...topics.map((t) => t.name).filter((n) => chipTopics.includes(n) || n === qChip)].map((n) => (
                 <Chip key={n} on={qChip === n} onClick={() => pickChip(n)}>
                   {n}{n === "Unanswered" && unanswered > 0 && <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-[5px] text-xs ${qChip === n ? "bg-surface text-green" : "bg-orange-tint text-orange-text"}`}>{unanswered}</span>}
                 </Chip>
@@ -272,7 +273,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
 
       {tab === "q" && qList.length > 0 && (
         <Link href="/explore/ask" aria-label="Ask a question"
-          className={`absolute bottom-[92px] right-5 z-[2] flex h-14 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
+          className={`absolute bottom-[92px] right-5 z-[2] lg:bottom-6 flex h-14 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
           <PlusIcon /><span className={compactAsk ? "sr-only" : "whitespace-nowrap"}>Ask</span>
         </Link>
       )}

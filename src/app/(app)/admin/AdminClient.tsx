@@ -91,7 +91,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist }: { re
             {contact.length === 0 && <Empty text="No messages yet." />}
             {contact.map((c) => (
               <article key={c.id} className={`flex flex-col gap-2 rounded-[20px] border border-line-soft p-4 ${c.handled_at ? "bg-ground" : "bg-surface"}`}>
-                <div className="flex flex-wrap items-center gap-2"><Tag tone={c.topic === "safety" ? "orange" : "green"}>{c.topic}</Tag><span className="text-xs text-muted">{c.name ?? "Signed-out"} · {ago(c.created_at)}</span>{c.handled_at && <Tag tone="plain">Done</Tag>}</div>
+                <div className="flex flex-wrap items-center gap-2"><Tag tone={c.topic === "safety" ? "orange" : "green"}>{c.topic}</Tag><span className="text-xs text-muted">From {c.name ?? "someone signed out"} · {ago(c.created_at)} · reply address they typed: {c.reply_email}</span>{c.handled_at && <Tag tone="plain">Done</Tag>}</div>
                 <p className="m-0 whitespace-pre-wrap text-sm leading-normal">{c.body}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <a href={`mailto:${c.reply_email}?subject=${encodeURIComponent("Re: your message to Nayboro")}`} className="inline-flex h-10 items-center rounded-xl bg-green-tint px-3.5 text-sm font-bold text-green">Reply to {c.reply_email}</a>

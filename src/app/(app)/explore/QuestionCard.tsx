@@ -64,14 +64,18 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
         {answers.length === 0 ? <span className="text-[13px] text-muted">No answers yet</span>
           : answers.length === 1 || detail ? <span className="text-[13px] text-muted">{detail && answers.length > 1 ? `${answers.length} answers` : ""}</span>
           : <button onClick={onToggle} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />{expanded ? "Show less" : `See ${rest} more ${rest === 1 ? "answer" : "answers"}`}</button>}
-        {!q.is_mine && <button onClick={() => act.answer(q)} className="inline-flex h-11 flex-none items-center rounded-[14px] border-2 border-green bg-surface px-[18px] text-sm font-bold text-green">Answer</button>}
+        {!q.is_mine && (() => {
+          // One answer per person: once you've answered, the button edits your answer.
+          const mine = answers.find((a) => a.is_mine);
+          return <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="inline-flex h-11 flex-none items-center rounded-[14px] border-2 border-green bg-surface px-[18px] text-sm font-bold text-green">{mine ? "Edit your answer" : "Answer"}</button>;
+        })()}
       </div>
     </article>
   );
 }
 
 export type QuestionActions = {
-  openMenu: (q: Question) => void; openAnswerMenu: (a: Answer) => void; answer: (q: Question) => void; toggleHelpful: (a: Answer) => void;
+  openMenu: (q: Question) => void; openAnswerMenu: (a: Answer) => void; answer: (q: Question) => void; editAnswer: (a: Answer) => void; toggleHelpful: (a: Answer) => void;
   report: (t: { type: "question" | "answer"; id: string }) => void; reported: string[]; sheets: React.ReactNode;
 };
 
@@ -226,7 +230,8 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
   );
 
   return {
-    openMenu: setMenuFor, openAnswerMenu: setAnsMenu, answer: (q) => { setAnswering(q); setAnsText(""); }, toggleHelpful,
+    openMenu: setMenuFor, openAnswerMenu: setAnsMenu, answer: (q) => { setAnswering(q); setAnsText(""); },
+    editAnswer: (a) => { setEditing({ kind: "answer", a }); setEditText(a.body); }, toggleHelpful,
     report: setReporting, reported, sheets,
   };
 }

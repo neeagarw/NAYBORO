@@ -17,7 +17,7 @@ const SECTIONS: LegalSection[] = [
     "You can't use Nayboro if we've removed you before, or if the law doesn't allow you to.",
   ]},
   { title: "Your account", items: [
-    "You sign in with a code sent to your email. Keep access to that email safe; anyone who can read it can sign in as you.",
+    "You sign in with Google or with a code sent to your email. Keep access to that email (and your Google account) safe; anyone who can read it can sign in as you.",
     "Tell us right away if you think someone else has used your account.",
   ]},
   { title: "Community rules", items: [
