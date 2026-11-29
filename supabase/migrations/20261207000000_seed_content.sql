@@ -323,6 +323,12 @@ AS $function$
   limit least(greatest(p_limit, 1), 50);
 $function$;
 
+-- Load pg_trgm in this session first: until its library is loaded, Supabase refuses the function's
+-- "set pg_trgm.word_similarity_threshold" ("permission denied to set parameter").
+set local search_path = public, extensions;
+select word_similarity('a', 'a');
+reset search_path;
+
 create or replace function public.search_questions(p_q text, p_offset integer DEFAULT 0, p_limit integer DEFAULT 20)
  RETURNS TABLE(id uuid, body text, topic text, answer_count bigint, created_at timestamp with time zone, total bigint, author_name text, is_anonymous boolean, author_photo text)
  LANGUAGE plpgsql
