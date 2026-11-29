@@ -117,7 +117,8 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
 
   // Kind chips in a fixed order (then any others), only for kinds that have events.
   const kinds = [...new Set(events.map((e) => e.kind))].sort((a, b) => (EVENT_KIND_ORDER.indexOf(a) + 1 || 99) - (EVENT_KIND_ORDER.indexOf(b) + 1 || 99));
-  const eChips = ["All", "This week", "Free", ...kinds, "Interested"];
+  // What people use most comes first (your saved events too); then the kinds.
+  const eChips = ["All", "This week", "Free", "Interested", ...kinds];
   const eList = events.filter((e) =>
     eChip === "All" || (eChip === "This week" ? isThisWeek(e.starts_at, e.ends_at) : eChip === "Free" ? e.price_label === "Free" : eChip === "Interested" ? liked.includes(e.id) : e.kind === eChip));
   const leaving = useLeavingPanel();

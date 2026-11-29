@@ -172,6 +172,7 @@ export const BlockIcon = () => <svg {...svg} width="20" height="20" viewBox="0 0
  * round "more" button scrolls the row along. Both go away at the end. One pattern for every filter row.
  */
 export function ChipRow({ label, className = "", wrapClass = "", children }: { label?: string; className?: string; wrapClass?: string; children: React.ReactNode }) {
+  // Phones: one row that scrolls sideways. Laptops (lg): the chips wrap onto more rows, so none is hidden.
   // Scrolls sideways; the right edge fades so the next chip peeks (no arrow button), and the selected chip is always
   // scrolled into view (after a reset or when it was picked off-screen).
   const ref = useRef<HTMLDivElement>(null);
@@ -183,9 +184,9 @@ export function ChipRow({ label, className = "", wrapClass = "", children }: { l
   });
   return (
     <div className={`relative ${wrapClass}`}>
-      <div ref={ref} role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row flex gap-2 overflow-x-auto ${className}`}>{children}<span aria-hidden="true" className="w-6 flex-none" /></div>
+      <div ref={ref} role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row flex gap-2 overflow-x-auto lg:flex-wrap lg:gap-y-0 lg:overflow-visible ${className}`}>{children}<span aria-hidden="true" className="w-6 flex-none lg:hidden" /></div>
       {/* The fade is a plain overlay, not a CSS mask: iPhone Safari draws a masked scrolling row as a black bar. */}
-      <span aria-hidden="true" className="chip-fade pointer-events-none absolute inset-y-0 right-0 w-9" />
+      <span aria-hidden="true" className="chip-fade pointer-events-none absolute inset-y-0 right-0 w-9 lg:hidden" />
     </div>
   );
 }

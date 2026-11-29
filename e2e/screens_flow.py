@@ -536,6 +536,13 @@ with sync_playwright() as p:
         side = A.locator("aside").filter(has=A.get_by_role("navigation", name="Main"))
         expect(side).to_be_visible(); expect(side.get_by_role("link", name="Activity")).to_be_visible()
         shot(A, name)
+    # Every filter chip is in view on a laptop (they wrap instead of scrolling); "Interested" comes early
+    A.goto(B + "/explore?tab=events")
+    bar = A.get_by_role("toolbar", name="Filter events")
+    for chip in bar.get_by_role("button").all():
+        box, frame = chip.bounding_box(), bar.bounding_box()
+        assert box["x"] + box["width"] <= frame["x"] + frame["width"] + 1, chip.inner_text()
+    shot(A, "d5_events")
     A.goto(B + "/chats"); A.locator("main:visible a[href^='/chats/']").first.click()
     expect(A.locator("aside").get_by_role("link", name="Chats")).to_have_attribute("aria-current", "page"); shot(A, "d4_chat_thread")
     A.set_viewport_size({"width": 390, "height": 844})
