@@ -147,19 +147,19 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
               {suggestions.map((p) => {
                 const isSent = sent.includes(p.id);
                 return (
-                  <div key={p.id} className="relative flex w-[220px] flex-none snap-start flex-col gap-2 rounded-[20px] border border-line-soft bg-surface p-4">
+                  <div key={p.id} className="relative flex w-[220px] flex-none snap-start flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
                     <button onClick={() => hide(p.id)} aria-label={`Not interested in ${p.display_name}`} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-xl text-muted"><XIcon /></button>
                     <Link href={`/p/${p.id}`} className="flex flex-col gap-2">
                       <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={56} radius={999} />
                       <span className="flex flex-col">
                         <b className="text-[17px]">{p.display_name}</b>
                         {fromLine(p) && <span className="text-[14px] text-muted">{fromLine(p)}</span>}
-                        <span className="line-clamp-2 min-h-10 text-[14px] font-semibold leading-5 text-green">{shareLine(p, verbs)}</span>
+                        <span className="line-clamp-2 text-[14px] font-semibold leading-5 text-green">{shareLine(p, verbs)}</span>
                       </span>
                     </Link>
                     {isSent
-                      ? <span className="mt-1 flex h-11 items-center justify-center rounded-[14px] bg-line-soft text-[15px] font-bold text-muted">Hi sent</span>
-                      : <button onClick={() => setSayHiTo(p)} className="mt-1 flex h-11 items-center justify-center rounded-[14px] bg-green-tint text-[15px] font-bold text-green">Say hi</button>}
+                      ? <span className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-line-soft text-[15px] font-bold text-muted">Hi sent</span>
+                      : <button onClick={() => setSayHiTo(p)} className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-green-tint text-[15px] font-bold text-green">Say hi</button>}
                   </div>
                 );
               })}
