@@ -97,7 +97,7 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
               {hits.map((h) => (
                 <Link key={h.id} href={`/explore/q/${h.id}`} className="flex flex-col gap-1.5 px-4 py-3.5">
                   <span className="flex items-center gap-2 text-[13px] text-muted">
-                    <Avatar id={h.id} anon={h.is_anonymous} name={h.author_name ?? "?"} url={h.author_photo ? photos[h.author_photo] ?? null : null} size={24} radius={999} />
+                    <Avatar id={h.id} anon={h.is_anonymous} name={h.author_name ?? "?"} url={h.author_photo ? photos[h.author_photo] ?? null : null} size={30} radius={999} />
                     <span className="truncate"><b className="font-semibold text-ink">{h.is_anonymous ? "Anonymous" : h.author_name}</b> · {ago(h.created_at)}</span>
                   </span>
                   <span className="text-[16px] font-bold leading-snug">{h.body}</span>

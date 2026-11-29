@@ -26,22 +26,20 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
             <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)} className="underline-offset-2 hover:underline">{e.title}</a>
           </h3>
           <span className="flex items-center gap-1.5 text-[14px] text-muted"><ClockIcon />{time || "Times on the event site"}</span>
-          {place && <span className="flex items-center gap-1.5 text-[14px] text-muted"><PinIcon size={15} />{place}</span>}
+          {place && <span className="flex items-start gap-1.5 text-[14px] text-muted"><span className="mt-0.5 flex-none"><PinIcon size={15} /></span>{place}</span>}
+          <span className="text-[13px] text-muted">Hosted by {e.host_name}</span>
           <span className="flex flex-wrap items-center gap-1.5 pt-1">
-            <Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag>
+            {e.price_label && <Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag>}
             <Tag tone="blue">{e.kind}</Tag>
-            <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)}
-              className="ml-auto inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-green">Event site<ExternalIcon /><span className="sr-only"> (opens the organizer&apos;s page in a new tab)</span></a>
           </span>
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 border-t border-line-soft pt-3">
         <button aria-pressed={on} onClick={onToggle}
           className={`flex h-11 flex-none items-center justify-center rounded-[14px] border-2 border-green px-4 text-[15px] font-bold ${on ? "bg-green text-white" : "bg-surface text-green"}`}>{on ? "Interested" : "I'm interested"}</button>
-        <span className="flex min-w-0 flex-col text-[13px] leading-snug text-muted">
-          <span>{interestLine}</span>
-          <span>Hosted by {e.host_name}</span>
-        </span>
+        <span className="min-w-0 flex-1 text-[13px] leading-snug text-muted">{interestLine}</span>
+        <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)}
+          className="inline-flex min-h-11 flex-none items-center gap-1 text-[14px] font-bold text-green">Event site<ExternalIcon /><span className="sr-only"> (opens the organizer&apos;s page in a new tab)</span></a>
       </div>
     </article>
   );

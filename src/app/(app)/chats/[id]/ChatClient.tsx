@@ -140,7 +140,7 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
         <Avatar id={h.other_id} name={h.display_name} url={photoUrl} size={44} radius={999} />
         <Link href={`/p/${h.other_id}`} className="flex min-w-0 flex-1 flex-col gap-0.5">
           <b className="text-[17px]">{h.display_name}</b>
-          <span className="truncate text-[13px] text-muted">{h.subtitle}</span>
+          <span className="line-clamp-2 text-[13px] leading-snug text-muted">{h.subtitle}</span>
         </Link>
         <button aria-label="More options for this chat" onClick={() => setSheet("more")} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]"><MoreIcon /></button>
       </header>

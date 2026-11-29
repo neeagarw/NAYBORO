@@ -78,15 +78,17 @@ def kind_of(cat):
     sys.exit(f"Unknown event category {cat!r}: add it to KIND")
 
 def price_of(cost, free):
+    """A short price tag: "Free", "$125", "From $19", "Tickets"; empty when the Sheet doesn't say (no tag shown)."""
     c = (cost or "").strip()
     if free == "Yes":
         return "Free"
-    m = re.match(r"(?:From (?:about )?)?(\$[\d,.]+(?: to \$[\d,.]+)?)", c)
-    if m:
-        return ("From " if c.lower().startswith("from") else "") + m.group(1)
-    if c.lower().startswith("ticket") or "ticket" in c.lower():
+    amounts = re.findall(r"\$[\d,]+(?:\.\d\d)?", c)
+    if amounts:
+        one = len(amounts) == 1 and not re.search(r"\bfrom\b", c, re.I)
+        return amounts[0] if one else f"From {amounts[0]}"
+    if "ticket" in c.lower():
         return "Tickets"
-    return "Price on event site"
+    return ""
 
 def time_of(t):
     if isinstance(t, datetime.time):

@@ -29,9 +29,10 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
           {q.is_mine && q.is_anonymous ? <b className="text-[15px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
             <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="text-[15px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
           ) : <b className="text-[15px]">{q.author_name}</b>}
-          <span className="text-[13px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{q.topic}</span>
+          </span>
         </span>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{q.topic}</span>
         <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="-mr-2.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
       </div>
       {detail
