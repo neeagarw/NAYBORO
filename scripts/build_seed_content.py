@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Builds the seed-content import files from the team's spreadsheets (PRD "Phase 0: Design, Feed and Events Data").
+
+  data/seed/Nayboro DFW Seed Questions.xlsx  -> src/data/seed/questions.json
+  data/seed/Nayboro Seed Events.xlsx         -> src/data/seed/events.json
+
+The .xlsx files stay out of git (the repo is public; organizer image links are reference only).
+Admin › Seed content imports these (admin_seed_questions / admin_seed_events). Never hand-edit the JSON: change the
+Sheet, download it as .xlsx into data/seed/, and run  python3 scripts/build_seed_content.py
+"""
+import datetime, json, re, sys
+from collections import OrderedDict, defaultdict
+from pathlib import Path
+import openpyxl
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "src/data/seed"
+
+# The Sheet's 31 topics → the feed's 10 chips (decided Nov 29).
+TOPIC = {
+    "Moving": "Moving & city", "City guide": "Moving & city", "Local": "Moving & city", "Weather": "Moving & city",
+    "Getting around": "Moving & city", "Transport": "Moving & city",
+    "Housing": "Housing & home", "Home": "Housing & home", "Help at home": "Housing & home", "Pets": "Housing & home",
+    "Kids": "Kids & schools", "Schools": "Kids & schools",
+    "Food": "Food & shopping", "Shopping": "Food & shopping",
+    "Health": "Health", "Healthcare": "Health",
+    "Finance": "Money & work", "Money": "Money & work", "Jobs": "Money & work", "Career": "Money & work", "Legal": "Money & work",
+    "India": "India & family", "India from US": "India & family", "Parents": "India & family", "Travel": "India & family",
+    "Religion": "Festivals & temples", "Festivals": "Festivals & temples", "Events": "Festivals & temples",
+    "Outings": "Things to do", "Social": "Things to do", "Sports": "Things to do",
+}
+
+def questions():
+    wb = openpyxl.load_workbook(ROOT / "data/seed/Nayboro DFW Seed Questions.xlsx", read_only=True)
+    rows = []
+    for ws in wb.worksheets:
+        it = ws.iter_rows(values_only=True)
+        head = next(it)
+        for r in it:
+            d = dict(zip(head, r))
+            if not d.get("Title"):
+                continue
+            status = (d.get("Status") or "Answered").strip()
+            open_ = status.lower() != "answered"
+            t = str(d["Topic"]).strip()
+            if t not in TOPIC:
+                sys.exit(f"Unknown topic {t!r} on row #{d['#']}: add it to TOPIC")
+            title, detail = str(d["Title"]).strip(), str(d.get("Detail") or "").strip()
+            if not (10 <= len(title) <= 300) or not detail:
+                sys.exit(f"Row #{d['#']}: every question needs a title (10-300 characters) and a detail")
+            a1 = "" if open_ else str(d.get("Answer 1") or "").strip()
+            a2 = "" if open_ else str(d.get("Answer 2") or "").strip()
+            if not open_ and not a1:
+                sys.exit(f"Row #{d['#']} is Answered but has no Answer 1")
+            rows.append(OrderedDict(key=f"dfw-q-{int(d['#'])}", topic=TOPIC[t], area=str(d.get("Area") or "DFW").strip(),
+                                    title=title, detail=detail[:800], a1=a1[:600], a2=a2[:600]))
+    # Go-live order: take turns across the 10 topics (in Sheet order within each), so every day has a mix.
+    by = defaultdict(list)
+    for r in rows:
+        by[r["topic"]].append(r)
+    order, queues = [], [by[k] for k in sorted(by, key=lambda k: -len(by[k]))]
+    while any(queues):
+        for q in queues:
+            if q:
+                order.append(q.pop(0))
+    return order
+
+# Event categories → the card's tag and the filter chip.
+KIND = [("Temple", "Temple"), ("Community / Dance", "Dance & culture"), ("Community / Arts", "Dance & culture"),
+        ("Community", "Community"), ("New Year", "New Year's Eve"), ("Christmas", "Christmas"), ("Concert", "Concert"),
+        ("Comedy", "Comedy"), ("Sports", "Sports")]
+HOLD = re.compile(r"swap|confirm|add official|needs time|check registration|omits year", re.I)
+
+def kind_of(cat):
+    for prefix, k in KIND:
+        if cat.startswith(prefix):
+            return k
+    sys.exit(f"Unknown event category {cat!r}: add it to KIND")
+
+def price_of(cost, free):
+    c = (cost or "").strip()
+    if free == "Yes":
+        return "Free"
+    m = re.match(r"(?:From (?:about )?)?(\$[\d,.]+(?: to \$[\d,.]+)?)", c)
+    if m:
+        return ("From " if c.lower().startswith("from") else "") + m.group(1)
+    if c.lower().startswith("ticket") or "ticket" in c.lower():
+        return "Tickets"
+    return "Price on event site"
+
+def time_of(t):
+    if isinstance(t, datetime.time):
+        return t.strftime("%I:%M %p").lstrip("0")
+    t = str(t or "").strip()
+    return "" if t.lower() in ("", "not listed", "none") else t
+
+def events():
+    wb = openpyxl.load_workbook(ROOT / "data/seed/Nayboro Seed Events.xlsx", read_only=True, data_only=True)
+    it = wb["Events"].iter_rows(values_only=True)
+    head = next(it)
+    out = []
+    for r in it:
+        d = dict(zip(head, r))
+        if not d.get("Title"):
+            continue
+        note = str(d.get("Verify note") or "").strip()
+        if note.lower() == "none":
+            note = ""
+        free = str(d.get("Free?") or "Check").strip()
+        url = str(d.get("Event link") or "").strip()
+        if url and not url.startswith("https://"):
+            sys.exit(f"{d['Title']}: the link must start with https://")
+        slug = re.sub(r"[^a-z0-9]+", "-", d["Title"].lower()).strip("-")[:50]
+        out.append(OrderedDict(
+            key=f"dfw-e-{slug}-{d['Start date']:%Y%m%d}", title=d["Title"].strip(), kind=kind_of(str(d["Category"])),
+            start=f"{d['Start date']:%Y-%m-%d}", end=f"{(d.get('End date') or d['Start date']):%Y-%m-%d}",
+            time=time_of(d.get("Time")), venue=str(d["Venue"]).strip(), address=str(d.get("Address") or "").strip(),
+            city=str(d["City"]).strip(), price=price_of(d.get("Cost"), free), free=free.lower(),
+            host=str(d["Organizer"]).strip(), url=url, icon=str(d["Image (Nayboro category)"]).replace(".png", "").strip(),
+            description=str(d.get("Description") or "").strip(), note=note,
+            # Spec: check rows marked "Check" or with a note to swap a link or confirm details before publishing.
+            publish=bool(url) and free != "Check" and not HOLD.search(note)))
+    # The organizer's image column is reference only (needs permission): it is never copied.
+    return out
+
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    q, e = questions(), events()
+    (OUT / "questions.json").write_text(json.dumps(q, ensure_ascii=False, indent=0))
+    (OUT / "events.json").write_text(json.dumps(e, ensure_ascii=False, indent=0))
+    icons = {p.stem for p in (ROOT / "public/event-icons").glob("*.png")}
+    missing = {x["icon"] for x in e} - icons
+    if missing:
+        sys.exit(f"Missing icons: {missing}")
+    print(f"{len(q)} questions ({sum(1 for x in q if not x['a1'])} open), {len(e)} events "
+          f"({sum(1 for x in e if x['publish'])} ready, {sum(1 for x in e if not x['publish'])} waiting for a check)")

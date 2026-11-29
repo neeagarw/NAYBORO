@@ -38,8 +38,12 @@ const SECTIONS: LegalSection[] = [
     "You're responsible for your own decisions about who to talk to and meet. Meet in public places, tell a friend, and never send money.",
     "Report and Block are in the ⋯ menu at the top of every profile and chat. If you're in danger, call 911.",
   ]},
+  { title: "Questions and answers", items: [
+    "Answers come from members, including people on the Nayboro team, and share what people know about life in DFW. They can be out of date or not right for your situation, so check official sources before you rely on one, especially for legal, medical, money or immigration matters.",
+  ]},
   { title: "Events and links", items: [
-    "Events are run by other organizers. We list them and link out; we don't host them and aren't responsible for them.",
+    "Events are run by other organizers. Our team lists them from the organizers' public pages and links out; we don't host them, we aren't affiliated with the organizers, and we aren't responsible for them. Times and prices can change: check the organizer's page before you go.",
+    "Links that members post aren't checked by Nayboro. We show you where a link goes before it opens; only continue if you trust it.",
   ]},
   { title: "Ending your account", items: [
     "You can delete your account any time in You › Settings and privacy. That removes your profile and content.",

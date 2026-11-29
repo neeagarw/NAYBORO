@@ -21,7 +21,7 @@ cross join lateral (select id from interests order by md5(p.id::text || id::text
 
 insert into questions (author_id, body, topic, scope, area_id, created_at)
 select ('10000000-0000-0000-0000-' || lpad((1 + g % :n)::text, 12, '0'))::uuid, 'Load test question number ' || g,
-       'Food', (array['near','metro']::question_scope[])[1 + g % 2], (select id from areas where metro = '19100' order by weight desc, id offset (g % 40) limit 1), now() - g * interval '1 minute'
+       'Food & shopping', (array['near','metro']::question_scope[])[1 + g % 2], (select id from areas where metro = '19100' order by weight desc, id offset (g % 40) limit 1), now() - g * interval '1 minute'
 from generate_series(1, 5000) g;
 insert into answers (question_id, author_id, body)
 select q.id, ('10000000-0000-0000-0000-' || lpad((1 + (row_number() over ()) % :n)::text, 12, '0'))::uuid, 'Load test answer'

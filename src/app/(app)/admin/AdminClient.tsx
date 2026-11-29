@@ -18,15 +18,17 @@ export type WaitlistInfo = {
   recent: { email: string; first_name: string | null; hometown: string | null; city: string | null; metro: string | null; created_at: string; invited: number }[];
   beta: string[];
 };
+export type TeamRow = { id: string; display_name: string; email: string; questions: number; answers: number };
+export type WaitingEvent = { id: string; title: string; starts_at: string; url: string; host_name: string; note: string };
 export type AreaRow = { id: number; name: string; state: string; metro_name: string; timezone: string };
 
 const KINDS = EVENT_KINDS;
 const TYPE_LABEL: Record<Report["target_type"], string> = { profile: "Profile", question: "Question", answer: "Answer", message: "Message" };
 
-export function AdminClient({ reports, contact, paused, events, waitlist }: { reports: Report[]; contact: Contact[]; paused: Paused[]; events: EventRow[]; waitlist: WaitlistInfo }) {
+export function AdminClient({ reports, contact, paused, events, waitlist, team, waiting, seededQuestions }: { reports: Report[]; contact: Contact[]; paused: Paused[]; events: EventRow[]; waitlist: WaitlistInfo; team: TeamRow[]; waiting: WaitingEvent[]; seededQuestions: number }) {
   const router = useRouter();
   const [toast, toastNode] = useToast("top");
-  const [tab, setTab] = useState<"reports" | "messages" | "events" | "paused" | "waitlist">("reports");
+  const [tab, setTab] = useState<"reports" | "messages" | "events" | "paused" | "waitlist" | "seed">("reports");
   const [busy, setBusy] = useState(false);
   const openMsgs = contact.filter((c) => !c.handled_at).length;
 
@@ -40,7 +42,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist }: { re
   }
   const sb = () => getClient();
 
-  const tabs: [typeof tab, string][] = [["reports", `Reports · ${reports.length}`], ["messages", `Messages · ${openMsgs}`], ["events", `Events · ${events.length}`], ["paused", `Paused · ${paused.length}`], ["waitlist", `Waitlist · ${waitlist.total}`]];
+  const tabs: [typeof tab, string][] = [["reports", `Reports · ${reports.length}`], ["messages", `Messages · ${openMsgs}`], ["events", `Events · ${events.length}`], ["paused", `Paused · ${paused.length}`], ["waitlist", `Waitlist · ${waitlist.total}`], ["seed", waiting.length ? `Seed content · ${waiting.length} to check` : "Seed content"]];
 
   return (
     <div className="app-frame">
@@ -105,6 +107,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist }: { re
         {tab === "waitlist" && <Waitlist w={waitlist} busy={busy} run={run} />}
 
         {tab === "events" && <Events events={events} busy={busy} run={run} />}
+        {tab === "seed" && <Seed team={team} waiting={waiting} seededQuestions={seededQuestions} busy={busy} run={run} toast={toast} />}
 
         {tab === "paused" && (
           <>
@@ -283,5 +286,77 @@ function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: 
         ))}
       </section>
     </div>
+  );
+}
+
+/** Seed content (PRD Phase 0): mark the real Nayboro Team accounts, import the seeded questions and events, and check
+ *  the events that need it before they go live. */
+function Seed({ team, waiting, seededQuestions, busy, run, toast }: {
+  team: TeamRow[]; waiting: WaitingEvent[]; seededQuestions: number; busy: boolean;
+  run: (fn: () => PromiseLike<{ error: { message?: string } | null }>, done: string) => void; toast: (m: string) => void;
+}) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [importing, setImporting] = useState<string | null>(null);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  async function importKind(kind: "questions" | "events") {
+    setImporting(kind);
+    const res = await fetch("/api/admin/seed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind }) });
+    const j = await res.json().catch(() => ({}));
+    setImporting(null);
+    if (!res.ok) return toast(j.error ?? "Import failed");
+    toast(kind === "questions"
+      ? `Imported ${j.added} questions (${j.skipped} already there). ${j.live_now} live now; the last goes live ${new Date(j.last_goes_live).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.`
+      : `Imported ${j.added} events (${j.skipped} already there). ${j.waiting} wait for a check below.`);
+    router.refresh();
+  }
+  return (
+    <>
+      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
+        <b className="text-[16px]">Nayboro Team accounts</b>
+        <span className="text-[13px] text-muted">Real team members who post the seeded questions and answers (3 to 5). Their profile shows a small &ldquo;Nayboro Team&rdquo; badge; their posts look like anyone&apos;s.</span>
+        {team.map((t) => (
+          <div key={t.id} className="flex items-center justify-between gap-2 border-t border-line-soft pt-2 text-sm">
+            <span className="flex min-w-0 flex-col"><b>{t.display_name}</b><span className="truncate text-xs text-muted">{t.email} · {t.questions} questions · {t.answers} answers</span></span>
+            <AdminBtn disabled={busy} onClick={() => run(() => getClient().rpc("admin_set_team", { p_email: t.email, p_on: false }), `${t.display_name} is no longer on the team`)}>Remove</AdminBtn>
+          </div>
+        ))}
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (email.trim()) run(() => getClient().rpc("admin_set_team", { p_email: email.trim(), p_on: true }), "Added to the team"); setEmail(""); }}>
+          <label htmlFor="teamEmail" className="sr-only">Team member&apos;s email</label>
+          <input id="teamEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their Nayboro sign-in email" className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-ground px-3 text-[15px]" />
+          <AdminBtn disabled={busy || !email.trim()}>Add</AdminBtn>
+        </form>
+        <span className="text-xs text-muted">They need a finished Nayboro account first.</span>
+      </section>
+
+      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
+        <b className="text-[16px]">Seeded questions</b>
+        <span className="text-[13px] text-muted">500 DFW questions (65 left open for neighbors). About 150 go live over the rest of today, then about 20 a day, each with the real time it appears. Team members take turns asking; two other members answer. No alerts are sent.</span>
+        <span className="text-sm">{seededQuestions ? `${seededQuestions} imported.` : "Not imported yet."}</span>
+        <AdminBtn disabled={busy || !!importing || team.length < 3} onClick={() => importKind("questions")}>{importing === "questions" ? "Importing…" : seededQuestions ? "Import any missing" : "Import seeded questions"}</AdminBtn>
+        {team.length < 3 && <span className="text-xs font-semibold text-muted">Add at least 3 team accounts first.</span>}
+      </section>
+
+      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
+        <b className="text-[16px]">Seeded events</b>
+        <span className="text-[13px] text-muted">45 DFW events with Nayboro&apos;s icons. Ones marked &ldquo;Check&rdquo; or with a note to swap a link or confirm details wait below until you publish them.</span>
+        <AdminBtn disabled={busy || !!importing} onClick={() => importKind("events")}>{importing === "events" ? "Importing…" : "Import seeded events"}</AdminBtn>
+      </section>
+
+      {waiting.length > 0 && <h2 className="m-0 mt-2 text-xs font-bold tracking-[1px] text-muted">WAITING FOR A CHECK · {waiting.length}</h2>}
+      {waiting.map((e) => (
+        <article key={e.id} className="flex flex-col gap-2 rounded-[20px] border border-line-soft bg-surface p-4">
+          <b className="text-[15px]">{e.title}</b>
+          <span className="text-xs text-muted">{new Date(e.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" })} · {e.host_name}</span>
+          {e.note && <span className="rounded-xl bg-orange-tint px-3 py-2 text-[13px] text-ink">{e.note}</span>}
+          <label htmlFor={`url-${e.id}`} className="text-xs font-bold">Organizer&apos;s page</label>
+          <input id={`url-${e.id}`} value={urls[e.id] ?? e.url} onChange={(x) => setUrls((u) => ({ ...u, [e.id]: x.target.value }))} placeholder="https://…" className="h-11 rounded-xl border border-line bg-ground px-3 text-[14px]" />
+          <div className="flex gap-2">
+            <AdminBtn disabled={busy} onClick={() => run(() => getClient().rpc("admin_publish_event", { p_id: e.id, p_url: urls[e.id] ?? null }), `${e.title} is live`)}>Checked, publish</AdminBtn>
+            <AdminBtn disabled={busy} onClick={() => run(() => getClient().rpc("admin_delete_event", { p: e.id }), "Removed")}>Remove</AdminBtn>
+          </div>
+        </article>
+      ))}
+    </>
   );
 }

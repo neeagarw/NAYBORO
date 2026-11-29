@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
-import { REPORT_REASONS, PHONE_VERIFICATION_LIVE } from "@/config/app";
+import { REPORT_REASONS, PHONE_VERIFICATION_LIVE, TEAM_LINE } from "@/config/app";
+import { LogoMark } from "@/components/Logo";
 import { Sheet, MenuItem, friendly, useToast, bothLine, BackIcon, MoreIcon, ShieldIcon, ChatIcon, FlagIcon, BlockIcon, XIcon, Avatar } from "@/components/ui";
 import { SayHiSheet, helloStarters } from "@/components/SayHi";
 
 export type Card = {
+  is_team?: boolean;
   id: string; display_name: string; first_name: string; photo_path: string | null; intro: string | null;
   area_name: string; shown_root: string | null; metro_name: string | null; joined: string | null;
   phone_verified: boolean; is_new: boolean; roots_match: string | null;
@@ -73,7 +75,10 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
           {/* Photo, or initials if there is none or it fails to load. */}
           <span role="img" aria-label={photoUrl ? `${c.first_name}'s photo` : c.display_name}><Avatar id={c.id} name={c.display_name} url={photoUrl} size={104} radius={999} /></span>
           <h1 id="name" className="mt-1 font-display text-[26px] font-extrabold leading-none">{c.display_name}</h1>
+          {/* Team members: a small badge and one line, here on the profile only (never on their posts). */}
+          {c.is_team && <span className="inline-flex items-center gap-1.5 rounded-full bg-green-tint px-2.5 py-1 text-[12px] font-bold text-green"><LogoMark size={14} label={null} />Nayboro Team</span>}
           <span className="text-[15px] text-slate">{[c.shown_root && `From ${c.shown_root}`, c.metro_name && `Lives near ${c.metro_name}`].filter(Boolean).join(" · ")}</span>
+          {c.is_team && <p className="m-0 max-w-[300px] text-[14px] leading-snug text-slate">{TEAM_LINE}</p>}
           {c.joined && <span className="text-[13px] text-muted">Joined {c.joined}</span>}
           <div className="flex flex-wrap justify-center gap-1.5">
             {/* "Phone verified" stays hidden until phone sign-in exists (docs/SPEC.md). */}

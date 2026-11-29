@@ -10,7 +10,7 @@ insert into profiles (id, first_name, last_name, area_id, root_level, is_adult, 
  ('22222222-2222-2222-2222-222222222222','Rohit','Gupta',:richardson,'state',true,now()),
  ('33333333-3333-3333-3333-333333333333','Aman','Kumar',:garland,'city',true,now());
 insert into profile_roots values ('11111111-1111-1111-1111-111111111111',1,1),('22222222-2222-2222-2222-222222222222',3,1),('33333333-3333-3333-3333-333333333333',10,1);
-insert into questions (author_id,is_anonymous,body,topic,area_id) values ('22222222-2222-2222-2222-222222222222',true,'Laid off on H-1B last month. How long to find a sponsor?','Immigration',:richardson);
+insert into questions (author_id,is_anonymous,body,topic,area_id) values ('22222222-2222-2222-2222-222222222222',true,'Laid off on H-1B last month. How long to find a sponsor?','Money & work',:richardson);
 insert into events (title,starts_at,place_name,area_id,kind,host_name,url) values ('Cricket',now(),'Holford Park',:garland,'Sports','GWC','https://x'),('Mela',now(),'Frisco',:frisco,'Festival','FCA','https://y');
 insert into auth.users select gen_random_uuid() from generate_series(1,5);
 insert into profiles (id, first_name, is_adult) select id,'X',true from auth.users where id::text not like '1111%' and id::text not like '2222%' and id::text not like '3333%';
@@ -459,3 +459,58 @@ insert into answers (question_id, author_id, body) select qid, pid, 'First answe
 insert into answers (question_id, author_id, body) select qid, pid, 'Second answer' from _one;
 \set ON_ERROR_STOP 1
 select count(*) from answers a join _one o on o.qid = a.question_id and o.pid = a.author_id;
+\echo '69. A seeded question or answer is invisible until its go-live time (expect: 0 | 0 | 0 | 0 | 0):'
+reset role;
+insert into questions (author_id, body, details, topic, scope, created_at, seed_key)
+  values ('22222222-2222-2222-2222-222222222222', 'Zanzibarqueue future question title', 'Some detail here', 'General', 'metro', now() + interval '2 days', 'chk-69');
+insert into answers (question_id, author_id, body, created_at)
+  select id, '33333333-3333-3333-3333-333333333333', 'zanzibar future answer', now() + interval '3 days' from questions where seed_key = 'chk-69';
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select (select count(*) from questions_for_me(null, false, null, 50) where body like 'Zanzibarqueue%'),
+       (select count(*) from question_detail((select id from questions where seed_key = 'chk-69'))),
+       (select count(*) from search_questions('zanzibarqueue')),
+       (select count(*) from answers where body like 'zanzibar future%'),
+       (select count(*) from my_topic_counts() where topic = 'General' and n > 100);
+reset role;
+\echo '70. Members never see unpublished events or the team''s event notes (expect: 0 | 0 | 0):'
+insert into events (title, starts_at, place_name, kind, host_name, url, published, seed_key)
+  values ('Hidden check event', now() + interval '2 days', 'Plano', 'Community', 'Org', 'https://example.org', false, 'chk-70');
+insert into event_notes select id, 'swap the link' from events where seed_key = 'chk-70';
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+select (select count(*) from events_for_me(100) where title = 'Hidden check event'),
+       (select count(*) from events where title = 'Hidden check event'),
+       (select count(*) from event_notes);
+reset role;
+\echo '71. The Nayboro Team badge is on the profile only (expect: t | f):'
+update profiles set is_team = true where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select (profile_card('22222222-2222-2222-2222-222222222222')->>'is_team')::boolean,
+       exists (select 1 from information_schema.columns where table_name = 'public_profiles' and column_name = 'is_team');
+reset role;
+update profiles set is_team = false where id = '22222222-2222-2222-2222-222222222222';
+\echo '72. Links: refused from a brand-new account and to a blocked domain (expect: 2 errors, then 0):'
+update profiles set created_at = now() where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+\set ON_ERROR_STOP 0
+insert into questions (author_id, body, details, topic) values ('22222222-2222-2222-2222-222222222222', 'Where do I find tiffin? see https://example.com/menu', 'detail text', 'General');
+reset role;
+update profiles set created_at = now() - interval '30 days' where id = '22222222-2222-2222-2222-222222222222';
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+insert into questions (author_id, body, details, topic) values ('22222222-2222-2222-2222-222222222222', 'Great deal here: https://bit.ly/xyz ok?', 'detail text', 'General');
+\set ON_ERROR_STOP 1
+reset role;
+select count(*) from questions where body like '%example.com/menu%' or body like '%bit.ly%';
+\echo '73. Only admins can import seed content or mark the team (expect: 3 "not allowed" errors):'
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+\set ON_ERROR_STOP 0
+select admin_seed_questions('[]'::jsonb);
+select admin_seed_events('[]'::jsonb);
+select admin_set_team('someone@example.com', true);
+\set ON_ERROR_STOP 1
+reset role;

@@ -13,7 +13,7 @@ export const APP = {
   /** Bump when the Terms or Privacy policy change in a way people must agree to again (stored per profile). */
   termsVersion: "2026-11-24",
   /** Shown as "Last updated" on the legal pages. */
-  termsUpdated: "November 24, 2026",
+  termsUpdated: "November 29, 2026",
   instagramUrl: "https://www.instagram.com/nayborohq/",
   /** The public site (waitlist now, the app later). The beta links here for "Join the waitlist" and invites. */
   publicUrl: "https://nayboro.com",
@@ -39,6 +39,12 @@ export const UI = {
   resendCodeSeconds: 30,
   hometownResults: 5,
 } as const;
+
+/** Under a Nayboro Team member's name on their profile (only there). */
+export const TEAM_LINE = "Part of the team that runs Nayboro. Happy to help you find your way around DFW.";
+
+/** Event filter chips, in this order (kinds with no events are left out). */
+export const EVENT_KIND_ORDER = ["Temple", "Christmas", "Dance & culture", "Concert", "Comedy", "Sports", "New Year's Eve", "Community"];
 
 /** First lines offered in an empty chat ({first} = their first name). */
 export const CHAT_STARTERS = ["Hi {first}! How long have you been around here?", "Hi! Want to grab chai sometime this week?"];

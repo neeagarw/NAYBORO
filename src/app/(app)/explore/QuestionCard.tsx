@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LinkText } from "@/components/LinkText";
 import { useState } from "react";
 import { getClient } from "@/lib/supabase/client";
 import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon, ChatIcon } from "@/components/ui";
@@ -33,10 +34,29 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
         <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{q.topic}</span>
         <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="-mr-2.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
       </div>
-      <h2 className="m-0 text-[18px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>
-      {q.details && <p className="-mt-1 text-sm leading-normal text-slate">{q.details}</p>}
-      {shown.map((a) => (
-        <div key={a.id} className="flex flex-col gap-1.5 rounded-2xl bg-ground p-3">
+      {detail
+        ? <h2 className="m-0 text-[20px] font-bold leading-[1.3]">{q.body}</h2>
+        : <h2 className="m-0 text-[18px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>}
+      {q.details && <p className="-mt-1 whitespace-pre-wrap text-sm leading-normal text-slate"><LinkText text={q.details} /></p>}
+      {!detail && shown.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} />)}
+      {!detail && <div className="flex items-center justify-between gap-2.5">
+        {answers.length === 0 ? <span className="text-[13px] text-muted">No answers yet</span>
+          : answers.length === 1 || detail ? <span className="text-[13px] text-muted">{detail && answers.length > 1 ? `${answers.length} answers` : ""}</span>
+          : <button onClick={onToggle} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />{expanded ? "Show less" : `See ${rest} more ${rest === 1 ? "answer" : "answers"}`}</button>}
+        {!q.is_mine && (() => {
+          // One answer per person: once you've answered, the button edits your answer.
+          const mine = answers.find((a) => a.is_mine);
+          return <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="inline-flex h-11 flex-none items-center rounded-[14px] border-2 border-green bg-surface px-[18px] text-sm font-bold text-green">{mine ? "Edit your answer" : "Answer"}</button>;
+        })()}
+      </div>}
+    </article>
+  );
+}
+
+/** One answer: in the feed a tinted block inside the question card; on the question page a card of its own. */
+export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos: Record<string, string>; act: QuestionActions; card?: boolean }) {
+  return (
+        <div className={`flex flex-col gap-1.5 ${card ? "rounded-[22px] border border-line-soft bg-surface p-4" : "rounded-2xl bg-ground p-3"}`}>
           <span className="flex items-center gap-2">
             <Link href={a.is_mine ? "/you" : `/p/${a.author_id}`} tabIndex={-1} aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></Link>
             <span className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -46,7 +66,7 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
             <button aria-label={a.is_mine ? "More options for your answer" : `More options for ${a.display_name}'s answer`} onClick={() => act.openAnswerMenu(a)}
               className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
           </span>
-          <span className="whitespace-pre-wrap text-[15px] leading-[1.45]">{a.body}</span>
+          <span className="whitespace-pre-wrap text-[15px] leading-[1.45]"><LinkText text={a.body} /></span>
           <span className="flex items-center gap-3">
             {a.is_mine ? (
               <span className="py-2 text-[13px] font-semibold text-muted">Your answer{a.helpful_count > 0 ? ` · ${a.helpful_count} found it helpful` : ""}</span>
@@ -59,18 +79,6 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
             {act.reported.includes(a.id) && <span className="text-xs text-muted">Reported</span>}
           </span>
         </div>
-      ))}
-      <div className="flex items-center justify-between gap-2.5">
-        {answers.length === 0 ? <span className="text-[13px] text-muted">No answers yet</span>
-          : answers.length === 1 || detail ? <span className="text-[13px] text-muted">{detail && answers.length > 1 ? `${answers.length} answers` : ""}</span>
-          : <button onClick={onToggle} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />{expanded ? "Show less" : `See ${rest} more ${rest === 1 ? "answer" : "answers"}`}</button>}
-        {!q.is_mine && (() => {
-          // One answer per person: once you've answered, the button edits your answer.
-          const mine = answers.find((a) => a.is_mine);
-          return <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="inline-flex h-11 flex-none items-center rounded-[14px] border-2 border-green bg-surface px-[18px] text-sm font-bold text-green">{mine ? "Edit your answer" : "Answer"}</button>;
-        })()}
-      </div>
-    </article>
   );
 }
 

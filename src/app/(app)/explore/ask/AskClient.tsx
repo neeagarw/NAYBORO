@@ -16,6 +16,8 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
   const [toast, toastNode] = useToast();
   const [text, setText] = useState(initialText.slice(0, MAX));
   const [anon, setAnon] = useState(false);
+  // Every question has a title and a description (PRD Phase 0).
+  const [details, setDetails] = useState("");
   const [manual, setManual] = useState<string | null>(null);
   const [discard, setDiscard] = useState(false);
   const [posting, setPosting] = useState(false);
@@ -24,14 +26,14 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
   // The same topics as Explore's chips (one source: the topics table), General included.
   const topic = manual || null;
   const selling = SELLING_PATTERN.test(text);
-  const ready = text.trim().length >= 10 && !selling && !!topic;
+  const ready = text.trim().length >= 10 && details.trim().length >= 10 && !selling && !SELLING_PATTERN.test(details) && !!topic;
   const choices = topics;
 
   async function post() {
     setPosting(true);
     if (!topic) return;
     const body = text.trim(), t = topic;
-    const { error } = await getClient().from("questions").insert({ author_id: userId, body, topic: t, scope: "near", is_anonymous: anon });
+    const { error } = await getClient().from("questions").insert({ author_id: userId, body, details: details.trim(), topic: t, scope: "near", is_anonymous: anon });
     setPosting(false);
     if (error) return toast(friendly(error, "Couldn't post. Please try again."));
     setPosted({ body, topic: t });
@@ -50,6 +52,7 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
           <div className="mt-2 flex w-full flex-col gap-2 rounded-[20px] border border-line-soft bg-surface p-4 text-left">
             <span className="text-[13px] text-muted">{anon ? "Anonymous" : name} · Just now</span>
             <b className="text-[17px] leading-snug">{posted.body}</b>
+            {details.trim() && <span className="text-[14px] text-slate">{details.trim()}</span>}
             <span className={`self-start rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{posted.topic}</span>
           </div>
         </main>
@@ -78,12 +81,19 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
       <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 pt-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="q" className="text-[15px] font-bold">Your question</label>
-          <textarea id="q" maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="What do you want to know? Name a place or a time to get faster answers."
-            className="h-[140px] w-full resize-none rounded-[18px] border-2 border-line bg-surface px-4 py-3 text-[17px] leading-normal outline-none focus:border-green" />
+          <textarea id="q" maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="One line, like a title: Where can I find fresh curry leaves near Irving?"
+            className="h-[96px] w-full resize-none rounded-[18px] border-2 border-line bg-surface px-4 py-3 text-[17px] leading-normal outline-none focus:border-green" />
           <span className="flex justify-between gap-3 text-[13px]">
             <span className={selling ? "font-semibold text-warn" : "text-muted"}>{selling ? "This looks like selling or an ad. Explore is for questions about life here." : ""}</span>
             <span className="flex-none text-muted" aria-live="polite">{text.length} / {MAX}</span>
           </span>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="qd" className="text-[15px] font-bold">Details</label>
+          <textarea id="qd" maxLength={800} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="A little context helps people answer: what you've tried, where you are, when you need it."
+            className="h-[110px] w-full resize-none rounded-[18px] border-2 border-line bg-surface px-4 py-3 text-[16px] leading-normal outline-none focus:border-green" />
+          <span className="text-right text-[13px] text-muted">{details.length} / 800</span>
         </div>
 
         <div className="flex flex-col gap-1">
@@ -115,7 +125,7 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
       <div className="flex flex-col gap-2 bg-ground px-5 pb-6 pt-3">
         <button onClick={post} disabled={!ready || posting} className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">Post question</button>
         <span className="text-center text-[13px] text-muted">
-          {text.trim().length < 10 ? "Write at least 10 characters to post." : !topic ? "Pick a topic to post." : "Be kind, and keep phone numbers and addresses out of questions."}
+          {text.trim().length < 10 ? "Write at least 10 characters to post." : details.trim().length < 10 ? "Add a few words of detail to post." : !topic ? "Pick a topic to post." : "Be kind, and keep phone numbers and addresses out of questions."}
         </span>
       </div>
       {toastNode}

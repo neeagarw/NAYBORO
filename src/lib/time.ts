@@ -37,3 +37,18 @@ export function isThisWeekend(iso: string, tz: string) {
   mon.setDate(sat.getDate() + 2);
   return d >= sat && d < mon;
 }
+
+/** Starts within the next 7 days, or is already running (until its end): the "This week" group. */
+export function isThisWeek(startIso: string, endIso: string | null) {
+  const now = Date.now(), start = new Date(startIso).getTime(), end = endIso ? new Date(endIso).getTime() : start;
+  return start < now + 7 * 86_400_000 && end >= now;
+}
+
+/** The date line: "SAT, DEC 5", or "FRI, DEC 18 TO SUN, DEC 20" when it runs over more than one day. */
+export function eventDateLine(startIso: string, endIso: string | null, tz: string) {
+  const day = (iso: string) => fmtIn(iso, tz, { weekday: "short", month: "short", day: "numeric" }).toUpperCase();
+  const a = day(startIso);
+  if (!endIso) return a;
+  const b = day(endIso);
+  return a === b ? a : `${a} TO ${b}`;
+}

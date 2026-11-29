@@ -42,3 +42,7 @@ next-env.d.ts
 e2e/out/
 !.env.example
 __pycache__/
+
+# The team's seed Sheets (organizer image links are reference only): kept out of the public repo.
+# scripts/build_seed_content.py reads them locally and writes src/data/seed/*.json.
+data/seed/*.xlsx

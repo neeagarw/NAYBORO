@@ -3,22 +3,38 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BackIcon, useToast, TONE_CLASS } from "@/components/ui";
-import { QuestionCard, useQuestionActions, type Question, type Answer } from "../../QuestionCard";
+import { QuestionCard, AnswerItem, useQuestionActions, type Question, type Answer } from "../../QuestionCard";
 
 export function QuestionView({ question, answers: first, photos, tone }: { question: Question; answers: Answer[]; photos: Record<string, string>; tone: string }) {
   const router = useRouter();
   const [answers, setAnswers] = useState(first);
   const [q, setQ] = useState(question);
   const [toast, toastNode] = useToast();
+  const mine = answers.find((a) => a.is_mine);
   const act = useQuestionActions({ setAnswers, toast, onHidden: () => router.push("/explore"), onEdited: setQ });
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-8 pt-4">
-        <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/explore"))}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
-        <h1 className="sr-only">Question</h1>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-6 pt-4">
+        <div className="flex items-center gap-3">
+          <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/explore"))}
+            className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
+          <h1 className="m-0 text-[17px] font-bold">Question</h1>
+        </div>
         <QuestionCard q={q} answers={answers} photos={photos} tone={TONE_CLASS[tone] ?? TONE_CLASS.grey} expanded detail onToggle={() => {}} act={act} />
+        <h2 className="m-0 mt-1 text-xs font-bold tracking-[1px] text-muted">
+          {answers.length === 0 ? "NO ANSWERS YET" : `${answers.length} ${answers.length === 1 ? "ANSWER" : "ANSWERS"}`}
+        </h2>
+        {answers.length === 0 && <p className="m-0 text-[15px] text-muted">{q.is_mine ? "People near you will see your question in the feed." : "Know something about this? Be the first to help."}</p>}
+        {answers.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} card />)}
       </div>
+      {/* Answering is always one tap away; once you've answered, the bar edits your answer (one answer each). */}
+      {!q.is_mine && (
+        <div className="border-t border-line-soft bg-ground px-5 pb-6 pt-3">
+          <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="flex h-14 w-full items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white">
+            {mine ? "Edit your answer" : "Add your answer"}
+          </button>
+        </div>
+      )}
       {act.sheets}
       {toastNode}
     </>

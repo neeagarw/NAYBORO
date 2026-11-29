@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LinkText } from "@/components/LinkText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
@@ -161,7 +162,7 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
                 <button onClick={() => setMsgMenu(m)} aria-haspopup="dialog"
                   className="max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-green px-3.5 py-[11px] text-left text-[15px] leading-[1.45] text-white">{m.body}<span className="sr-only"> (yours, tap to edit or delete)</span></button>
               ) : (
-                <div className="max-w-[78%] self-start whitespace-pre-wrap break-words rounded-[20px_20px_20px_6px] border border-line-soft bg-surface px-3.5 py-[11px] text-[15px] leading-[1.45]">{m.body}</div>
+                <div className="max-w-[78%] self-start whitespace-pre-wrap break-words rounded-[20px_20px_20px_6px] border border-line-soft bg-surface px-3.5 py-[11px] text-[15px] leading-[1.45]"><LinkText text={m.body} /></div>
               )}
               <span className={`px-1.5 pb-1.5 text-[11px] text-muted ${mine ? "self-end" : "self-start"}`}>{time(m.created_at)}{m.edited_at ? " · edited" : ""}</span>
             </div>

@@ -58,23 +58,23 @@ end $$;
 do $$
 declare q uuid;
 begin
-  q := demo_q('d0000000-0000-0000-0000-000000000012', false, 'Groceries', 'Where can I get fresh methi and curry leaves near Garland?', 2, 'metro');
+  q := demo_q('d0000000-0000-0000-0000-000000000012', false, 'Food & shopping', 'Where can I get fresh methi and curry leaves near Garland?', 2, 'metro');
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000010', 'The Indian grocery on Belt Line gets deliveries Tuesday and Friday. Go in the morning.', 6);
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000011', 'The farmers market on Saturdays sometimes has curry leaf plants too.', 2);
-  q := demo_q('d0000000-0000-0000-0000-000000000006', false, 'Immigration', 'OCI renewal: did you go through the outsourcing centre or mail it in? Which was smoother?', 3, 'metro');
+  q := demo_q('d0000000-0000-0000-0000-000000000006', false, 'Money & work', 'OCI renewal: did you go through the outsourcing centre or mail it in? Which was smoother?', 3, 'metro');
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000002', 'Mailed mine last spring. Check the photo size twice, that is what got my first try sent back.', 11);
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000013', 'Mail was fine for us too. Keep copies of everything you send.', 4);
-  q := demo_q('d0000000-0000-0000-0000-000000000013', true, 'Immigration', 'Laid off on H-1B last month. How long did it take others to find a new sponsor?', 4);
+  q := demo_q('d0000000-0000-0000-0000-000000000013', true, 'Money & work', 'Laid off on H-1B last month. How long did it take others to find a new sponsor?', 4);
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000008', 'Took me about seven weeks. Updating LinkedIn and asking former colleagues for referrals helped most.', 15);
-  q := demo_q('d0000000-0000-0000-0000-000000000001', false, 'Schools', 'Which Richardson elementary schools have good ESL support?', 26, 'metro');
-  q := demo_q('d0000000-0000-0000-0000-000000000004', false, 'Travel', 'Anyone flying DFW to Delhi around Dec 20? My parents are travelling alone and would love company.', 5, 'metro');
+  q := demo_q('d0000000-0000-0000-0000-000000000001', false, 'Kids & schools', 'Which Richardson elementary schools have good ESL support?', 26, 'metro');
+  q := demo_q('d0000000-0000-0000-0000-000000000004', false, 'India & family', 'Anyone flying DFW to Delhi around Dec 20? My parents are travelling alone and would love company.', 5, 'metro');
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000003', 'We are on the Dec 21 flight. Happy to help them at the airport if dates work.', 3);
-  q := demo_q('d0000000-0000-0000-0000-000000000011', false, 'Food', 'Any good tiffin service in Plano?', 28, 'metro');
-  q := demo_q('d0000000-0000-0000-0000-000000000008', false, 'Sports', 'Sunday cricket at Holford Park needs 2 more players. Any takers?', 30);
+  q := demo_q('d0000000-0000-0000-0000-000000000011', false, 'Food & shopping', 'Any good tiffin service in Plano?', 28, 'metro');
+  q := demo_q('d0000000-0000-0000-0000-000000000008', false, 'Things to do', 'Sunday cricket at Holford Park needs 2 more players. Any takers?', 30);
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000006', 'Count me in! What time do you start?', 2);
-  q := demo_q('d0000000-0000-0000-0000-000000000016', true, 'Life here', 'First winter here and finding it hard to make friends. How did you meet people?', 32, 'metro');
-  q := demo_q('d0000000-0000-0000-0000-000000000013', false, 'Housing', 'Family-friendly apartments near Firewheel? Moving in January.', 50);
-  q := demo_q('d0000000-0000-0000-0000-000000000009', false, 'Food', 'Where do you get fresh jalebi on weekends?', 75);
+  q := demo_q('d0000000-0000-0000-0000-000000000016', true, 'Moving & city', 'First winter here and finding it hard to make friends. How did you meet people?', 32, 'metro');
+  q := demo_q('d0000000-0000-0000-0000-000000000013', false, 'Housing & home', 'Family-friendly apartments near Firewheel? Moving in January.', 50);
+  q := demo_q('d0000000-0000-0000-0000-000000000009', false, 'Food & shopping', 'Where do you get fresh jalebi on weekends?', 75);
   perform demo_a(q, 'd0000000-0000-0000-0000-000000000004', 'The sweet shop next to the Plano temple makes them fresh on Saturday mornings.', 8);
 end $$;
 

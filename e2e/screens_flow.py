@@ -212,8 +212,15 @@ with sync_playwright() as p:
     cricket = A.locator("article:visible").filter(has_text="Saturday morning cricket meetup")
     expect(cricket).to_contain_text("Be one of the first")            # 3 interested is hidden (rule 4)
     popup = A.locator("article:visible").filter(has_text="Rajasthani food pop-up")
-    expect(popup).to_contain_text(re.compile(r"\d+ (people near you|from Rajasthan) interested"))
-    expect(popup).to_contain_text("Nayboro lists it, the organizer runs it")
+    expect(popup).to_contain_text(re.compile(r"\d+ (near you|from Rajasthan) interested"))
+    expect(popup).to_contain_text("Hosted by DFW Desi Kitchens")
+    # The first trip to an organizer's page explains where it goes and that we aren't affiliated
+    popup.get_by_role("link", name=re.compile("^Event site")).click()
+    panel = A.get_by_role("dialog", name="Opening the organizer's page")
+    expect(panel).to_contain_text("isn't affiliated"); expect(panel).to_contain_text("example.com")
+    panel.get_by_role("button", name="Cancel").click()
+    A.get_by_role("button", name="About these events").first.click()
+    expect(A.get_by_role("dialog")).to_contain_text("Our team picks these DFW events"); A.get_by_role("button", name="Got it").click()
     cricket.get_by_role("button", name=re.compile("I'm interested")).click()
     expect(cricket.get_by_role("button", name=re.compile("Interested"))).to_have_attribute("aria-pressed", "true")
     shot(A, "s08_events")
@@ -248,9 +255,11 @@ with sync_playwright() as p:
     A.goto(B + "/explore/ask")
     A.get_by_label("Your question").fill("Any weekend cricket groups around Garland?")
     expect(A.get_by_text("42 / 300")).to_be_visible()
-    # The asker picks the topic (required): Post waits until one is picked
+    # Every question needs details, and the asker picks the topic (required): Post waits for both
+    expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Add a few words of detail to post.")).to_be_visible()
+    A.get_by_label("Details").fill("We play tape-ball on Sunday mornings and need a regular group.")
     expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Pick a topic to post.")).to_be_visible()
-    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Sports").click()
+    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Things to do").click()
     A.get_by_role("switch", name=re.compile("^Ask anonymously")).click()
     expect(A.get_by_text("Posting as Anonymous")).to_be_visible()
     shot(A, "s09_ask")
@@ -375,7 +384,7 @@ with sync_playwright() as p:
     psql("update notifications set sent_at = now() where sent_at is null")  # ignore alerts to demo people
     A.goto(B + f"/p/{sana}")
     # (Neeraj already said hi to Sana above and she accepted; send fresh activity for the alert test)
-    q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food') returning id")
+    q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food & shopping') returning id")
     A.goto(B + "/explore")
     A.locator("article:visible").filter(has_text="Best place for chai near Plano").get_by_role("button", name="Answer").click()
     A.get_by_label("Answer", exact=True).fill("Try the cafe on 15th Street, great masala chai.")
@@ -408,7 +417,8 @@ with sync_playwright() as p:
     psql(f"insert into questions (author_id, body) select '{me}', 'Filler question number ' || g from generate_series(1,4) g")
     A.goto(B + "/explore/ask")
     A.get_by_label("Your question").fill("Any badminton courts open late in Garland?")
-    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Sports").click()
+    A.get_by_label("Details").fill("Looking for somewhere to play after 9 PM on weekdays.")
+    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Things to do").click()
     A.get_by_role("button", name="Post question").click()
     expect(A.get_by_text("You have asked 5 questions today. Try again tomorrow.")).to_be_visible()
 
@@ -452,6 +462,39 @@ with sync_playwright() as p:
     Bp.goto(B + "/people"); expect(Bp.locator("main:visible")).not_to_contain_text("Arjun")
     Bp.goto(B + "/explore")
     expect(Bp.locator("main:visible")).not_to_contain_text("Count me in! What time do you start?")   # paused person's answer gone
+
+    # ── Seed content (PRD Phase 0): mark 3 real team accounts, import 500 questions (drip) and 45 events ──
+    for n, pid in enumerate(["d0000000-0000-0000-0000-000000000001", "d0000000-0000-0000-0000-000000000004", "d0000000-0000-0000-0000-000000000011"]):
+        psql(f"update auth.users set email = 'team{n}@example.com' where id = '{pid}'")
+    A.goto(B + "/admin"); A.get_by_role("button", name=re.compile(r"^Seed content")).click()
+    expect(A.get_by_role("button", name="Import seeded questions")).to_be_disabled()     # needs 3 team accounts
+    for n in range(3):
+        A.get_by_label("Team member's email").fill(f"team{n}@example.com"); A.get_by_role("button", name="Add", exact=True).click()
+        expect(A.get_by_text(f"team{n}@example.com")).to_be_visible()
+    A.get_by_role("button", name="Import seeded questions").click()
+    expect(A.get_by_text(re.compile(r"Imported 500 questions"))).to_be_visible(timeout=60000)
+    assert psql("select count(*) from questions where seed_key is not null") == "500"
+    live = int(psql("select count(*) from questions where seed_key is not null and created_at <= now()"))
+    assert 1 <= live < 150, live                                                         # a drip, not a dump
+    assert psql("select count(*) from questions where seed_key is not null and created_at < now() - interval '1 minute'") == "0"   # never backdated
+    assert psql("select max(cnt) - min(cnt) <= 1 from (select count(*) cnt from questions where seed_key is not null group by author_id) x") == "t"  # turns
+    assert psql("select count(*) from answers a join questions q on q.id = a.question_id where a.seed_key is not null and a.author_id = q.author_id") == "0"
+    assert psql("select count(*) from notifications n join questions q on q.id = n.ref_id where q.seed_key is not null") == "0"   # no alerts
+    A.get_by_role("button", name="Import seeded questions").or_(A.get_by_role("button", name="Import any missing")).click()
+    expect(A.get_by_text(re.compile(r"Imported 0 questions \(500 already there\)"))).to_be_visible(timeout=60000)
+    A.get_by_role("button", name="Import seeded events").click()
+    expect(A.get_by_text(re.compile(r"Imported 45 events"))).to_be_visible(timeout=30000)
+    waiting = A.locator("article").filter(has_text="Link is a guide; swap for official page").first
+    waiting.get_by_label("Organizer's page").fill("https://www.example.org/official"); waiting.get_by_role("button", name="Checked, publish").click()
+    expect(A.get_by_text(re.compile(r"is live$"))).to_be_visible()
+    # Members see the seeded events with Nayboro's icons; never the team's notes
+    Bp.goto(B + "/explore?tab=events"); ev = Bp.locator("main:visible")
+    expect(ev).to_contain_text("Big D Bhangra Competition"); expect(ev.locator("img[src^='/event-icons/']").first).to_be_visible()
+    expect(ev).not_to_contain_text("swap for official page"); expect(ev).not_to_contain_text("Kartika Maasa")     # waiting for a check
+    # A team member's profile shows the badge; their posts don't
+    Bp.goto(B + "/p/d0000000-0000-0000-0000-000000000004")
+    expect(Bp.get_by_text("Nayboro Team")).to_be_visible(); expect(Bp.get_by_text("Part of the team that runs Nayboro.")).to_be_visible()
+    Bp.goto(B + "/explore"); expect(Bp.locator("main:visible")).not_to_contain_text("Nayboro Team")
 
     # ── Nationwide: someone in Fremont, CA uses "Find my city" ──
     c_ctx = browser.new_context(viewport={"width": 400, "height": 860}, geolocation={"latitude": 37.5485, "longitude": -121.9886}, permissions=["geolocation"])
