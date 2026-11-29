@@ -52,3 +52,12 @@ export function eventDateLine(startIso: string, endIso: string | null, tz: strin
   const b = day(endIso);
   return a === b ? a : `${a} TO ${b}`;
 }
+
+/** Which group an event goes in: starting within the next 7 days ("This week"), already running ("On now"), or later.
+ *  Something that started earlier and runs on (a light show, a month of temple observances) is "On now", so "This
+ *  week" leads with the next things to go to. */
+export function eventGroup(startIso: string, endIso: string | null): "week" | "now" | "later" {
+  const now = Date.now(), start = new Date(startIso).getTime();
+  if (start <= now - 12 * 3_600_000 && (endIso ? new Date(endIso).getTime() : start) >= now) return "now";
+  return start < now + 7 * 86_400_000 ? "week" : "later";
+}

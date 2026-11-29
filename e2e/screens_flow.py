@@ -223,6 +223,13 @@ with sync_playwright() as p:
     expect(A.get_by_role("dialog")).to_contain_text("Our team picks these DFW events"); A.get_by_role("button", name="Got it").click()
     cricket.get_by_role("button", name=re.compile("I'm interested")).click()
     expect(cricket.get_by_role("button", name=re.compile("Interested"))).to_have_attribute("aria-pressed", "true")
+    # Kinds live in one Category menu; the button shows the chosen one
+    bar = A.get_by_role("toolbar", name="Filter events")
+    bar.get_by_role("button", name="Category").click()
+    A.get_by_role("radio", name=re.compile(r"^Sports")).click()
+    expect(bar.get_by_role("button", name="Sports")).to_have_attribute("aria-pressed", "true")
+    expect(A.locator("main:visible")).to_contain_text("Saturday morning cricket meetup"); expect(A.locator("main:visible")).not_to_contain_text("Rajasthani food pop-up")
+    bar.get_by_role("button", name="All", exact=True).click(); expect(bar.get_by_role("button", name="Category")).to_be_visible()
     shot(A, "s08_events")
 
     # ── Search screen: question words, answer words, typos, popular searches, nothing found → "Ask it" ──
@@ -256,9 +263,9 @@ with sync_playwright() as p:
     A.get_by_label("Your question").fill("Any weekend cricket groups around Garland?")
     expect(A.get_by_text("42 / 300")).to_be_visible()
     # Every question needs details, and the asker picks the topic (required): Post waits for both
-    expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Add a few words of detail to post.")).to_be_visible()
+    expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Still needed: details, a topic.")).to_be_visible()
     A.get_by_label("Details").fill("We play tape-ball on Sunday mornings and need a regular group.")
-    expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Pick a topic to post.")).to_be_visible()
+    expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Still needed: a topic.")).to_be_visible()
     A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Things to do").click()
     A.get_by_role("switch", name=re.compile("^Ask anonymously")).click()
     expect(A.get_by_text("Posting as Anonymous")).to_be_visible()

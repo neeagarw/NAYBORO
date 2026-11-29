@@ -212,22 +212,25 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
           <button onClick={() => load(chip, people.length)} className="h-12 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Show more people</button>
         )}
 
-        {/* End of the list: invite last. */}
-        {!more && !loading && (
-          <section aria-label="Invite friends" className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
-            <div className="flex gap-3">
-              <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-orange-tint text-orange-text"><PersonPlusIcon /></span>
-              <span className="flex flex-col gap-0.5">
-                <b className="text-[16px]">{list.length || suggestions.length ? "That's everyone near you so far" : chip === "foryou" ? "No one new to meet right now" : "No one here for this filter yet"}</b>
-                <span className="text-[14px] leading-snug text-muted">People you already chat with are in <Link href="/chats" className="font-semibold text-green underline">Chats</Link>. Nayboro is new in {metro || "your area"}: invite friends from home to grow the list.</span>
-              </span>
-            </div>
-            <div className={`grid gap-2 ${canShare ? "grid-cols-2" : "grid-cols-1"}`}>
-              <button onClick={copyInvite} className="flex h-11 items-center justify-center rounded-[14px] border-2 border-line bg-surface text-[15px] font-bold">Copy link</button>
-              {canShare && <button onClick={shareInvite} className="flex h-11 items-center justify-center rounded-[14px] bg-green text-[15px] font-bold text-white">Share</button>}
-            </div>
-          </section>
-        )}
+        {/* End of the list. Empty: one short line and one clear next step (all people, or events when there's no one
+            new); inviting is always there as the second choice. */}
+        {!more && !loading && (() => {
+          const empty = !list.length && !suggestions.length;
+          const filtered = chip !== "foryou";
+          return (
+            <section aria-label={empty ? "No one here yet" : "Invite friends"} className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
+              <b className="text-[16px]">{!empty ? "That's everyone near you so far" : filtered ? "No one here for this filter yet" : "No one new to meet right now"}</b>
+              <span className="text-[14px] leading-snug text-muted">{empty && !filtered ? "People you already chat with are in Chats." : `Nayboro is new in ${metro || "your area"}. Invite friends from home to grow the list.`}</span>
+              {empty && (filtered
+                ? <button onClick={() => pick("foryou")} className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">See all people</button>
+                : <Link href="/explore?tab=events" className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">Explore local events</Link>)}
+              <div className={`grid gap-2 ${canShare ? "grid-cols-2" : "grid-cols-1"}`}>
+                <button onClick={copyInvite} className="flex h-11 items-center justify-center gap-2 rounded-[14px] border-2 border-line bg-surface text-[15px] font-bold"><PersonPlusIcon />{canShare ? "Copy invite link" : "Invite a friend: copy link"}</button>
+                {canShare && <button onClick={shareInvite} className={`flex h-11 items-center justify-center rounded-[14px] text-[15px] font-bold ${empty ? "border-2 border-line bg-surface" : "bg-green text-white"}`}>Invite a friend</button>}
+              </div>
+            </section>
+          );
+        })()}
       </main>
       {sayHiTo && (
         <SayHiSheet open onClose={() => setSayHiTo(null)} to={sayHiTo.id} first={sayHiTo.display_name.split(" ")[0]} toast={toast}

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getClient } from "@/lib/supabase/client";
-import { useToast, signPhotosClient, TONE_CLASS, PlusIcon, ChipRow, Chip, SearchIcon } from "@/components/ui";
+import { useToast, signPhotosClient, TONE_CLASS, PlusIcon, ChipRow, Chip, SearchIcon, Sheet } from "@/components/ui";
 import { UI } from "@/config/app";
-import { isThisWeek } from "@/lib/time";
+import { isThisWeek, eventGroup } from "@/lib/time";
 import { EventCard, useLeavingPanel } from "./EventCard";
 import { EVENT_KIND_ORDER } from "@/config/app";
 import { RootsCard, type Roots } from "./RootsCard";
@@ -117,10 +117,13 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
 
   // Kind chips in a fixed order (then any others), only for kinds that have events.
   const kinds = [...new Set(events.map((e) => e.kind))].sort((a, b) => (EVENT_KIND_ORDER.indexOf(a) + 1 || 99) - (EVENT_KIND_ORDER.indexOf(b) + 1 || 99));
-  // What people use most comes first (your saved events too); then the kinds.
-  const eChips = ["All", "This week", "Free", "Interested", ...kinds];
+  // Four filters stay in view (your saved events too); the kinds live in one Category menu.
+  const eChips = ["All", "This week", "Free", "Interested"];
+  const [eKind, setEKind] = useState<string | null>(null);
+  const [kindMenu, setKindMenu] = useState(false);
   const eList = events.filter((e) =>
-    eChip === "All" || (eChip === "This week" ? isThisWeek(e.starts_at, e.ends_at) : eChip === "Free" ? e.price_label === "Free" : eChip === "Interested" ? liked.includes(e.id) : e.kind === eChip));
+    (eChip === "All" || (eChip === "This week" ? isThisWeek(e.starts_at, e.ends_at) : eChip === "Free" ? e.price_label === "Free" : eChip === "Interested" ? liked.includes(e.id) : true))
+    && (!eKind || e.kind === eKind));
   const leaving = useLeavingPanel();
 
   function switchTab(t: "q" | "e") {
@@ -168,9 +171,18 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
                   {n}{n === "Unanswered" && unanswered > 0 && <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-[5px] text-xs ${qChip === n ? "bg-surface text-green" : "bg-orange-tint text-orange-text"}`}>{unanswered}</span>}
                 </Chip>
               ))
-            : eChips.map((n) => (
-                <Chip key={n} on={eChip === n} onClick={() => setEChip(n)}>{n === "Interested" && liked.length ? `Interested · ${liked.length}` : n}</Chip>
-              ))}
+            : <>
+                {eChips.map((n) => (
+                  <Chip key={n} on={eChip === n && !(n === "All" && eKind)} onClick={() => { setEChip(n); if (n === "All") setEKind(null); }}>{n === "Interested" && liked.length ? `Interested · ${liked.length}` : n}</Chip>
+                ))}
+                {kinds.length > 0 && (
+                  <button type="button" aria-haspopup="dialog" aria-pressed={!!eKind} onClick={() => setKindMenu(true)} className="group flex h-11 flex-none items-center">
+                    <span className={`inline-flex h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold ${eKind ? "border-green bg-green text-white" : "border-line bg-surface text-ink"}`}>
+                      {eKind ?? "Category"}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                    </span>
+                  </button>
+                )}
+              </>}
         </ChipRow>
       </div>
 
@@ -217,14 +229,15 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
 
         {tab === "e" && (
           <>
-            {["This week", "Coming up"].map((g, gi) => {
-              const part = eList.filter((e) => (g === "This week") === isThisWeek(e.starts_at, e.ends_at));
+            {([["week", "This week"], ["now", "On now"], ["later", "Coming up"]] as const).map(([key, g]) => {
+              const part = eList.filter((e) => eventGroup(e.starts_at, e.ends_at) === key);
               if (!part.length) return null;
+              const first = ["week", "now", "later"].find((k) => eList.some((e) => eventGroup(e.starts_at, e.ends_at) === k)) === key;
               return (
                 <section key={g} className="flex flex-col gap-3.5">
                   <div className="mt-1.5 flex items-center justify-between gap-2">
                     <h2 className="m-0 text-[18px] font-bold">{g}</h2>
-                    {gi === 0 || !eList.some((e) => isThisWeek(e.starts_at, e.ends_at)) ? (
+                    {first ? (
                       <button onClick={leaving.openAbout} className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-muted">
                         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>About these events
                       </button>
@@ -242,12 +255,12 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
             })}
             {eList.length === 0 && (
               <div className="flex flex-col items-center gap-3 px-2.5 py-8 text-center text-sm text-muted">
-                <p>{eChip === "Interested" ? "You haven\u2019t marked any events yet. Tap \u201cI\u2019m interested\u201d on one you like."
+                <p>{eKind ? `No ${eKind} events${eChip === "All" ? "" : " with this filter"} right now.` : eChip === "Interested" ? "You haven\u2019t marked any events yet. Tap \u201cI\u2019m interested\u201d on one you like."
                   : eChip === "This week" ? "Nothing listed for this week yet. New events are added every few days."
                   : eChip === "Free" ? "No free events listed right now."
                   : eChip === "All" ? "No events listed yet. Our team picks local events and adds them here. Know one? Suggest it below."
                   : `No ${eChip.toLowerCase()} events listed right now.`}</p>
-                {eChip !== "All" && <button onClick={() => setEChip("All")} className="flex min-h-11 items-center rounded-[14px] border border-line bg-surface px-4 font-bold text-green">See all events</button>}
+                {(eChip !== "All" || eKind) && <button onClick={() => { setEChip("All"); setEKind(null); }} className="flex min-h-11 items-center rounded-[14px] border border-line bg-surface px-4 font-bold text-green">See all events</button>}
               </div>
             )}
             <div className="flex items-center gap-3 rounded-[18px] bg-green-tint p-3.5 text-[13px] leading-[1.45]">
@@ -259,6 +272,17 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
       </main>
 
       {leaving.panel}
+      <Sheet open={kindMenu} onClose={() => setKindMenu(false)} label="Category" title="Category">
+        <div role="radiogroup" aria-label="Category" className="flex flex-col">
+          {[null, ...kinds].map((k) => (
+            <button key={k ?? "all"} role="radio" aria-checked={eKind === k} onClick={() => { setEKind(k); setKindMenu(false); }}
+              className="flex min-h-12 items-center justify-between border-b border-line-soft text-left text-[16px] last:border-b-0">
+              <span className={eKind === k ? "font-bold text-green" : ""}>{k ?? "All categories"}</span>
+              <span className="text-[13px] text-muted">{events.filter((e) => !k || e.kind === k).length}</span>
+            </button>
+          ))}
+        </div>
+      </Sheet>
       {tab === "q" && qList.length > 0 && (
         <Link href="/explore/ask" aria-label="Ask a question"
           className={`absolute bottom-[92px] right-5 z-[2] lg:bottom-6 flex h-14 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>

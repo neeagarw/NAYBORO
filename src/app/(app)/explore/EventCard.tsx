@@ -15,19 +15,24 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
   const time = e.time_label ?? (e.ends_at && fmtIn(e.ends_at, tz, { day: "numeric" }) !== fmtIn(e.starts_at, tz, { day: "numeric" })
     ? null : [e.starts_at, e.ends_at].filter(Boolean).map((x) => fmtIn(x!, tz, { hour: "numeric", minute: "2-digit" })).join(" to "));
   const place = [e.place_name, e.city].filter(Boolean).join(", ");
+  // "Hosted by" only when it adds something (a temple hosting at its own temple says nothing new).
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const host = norm(e.host_name), venue = norm(e.place_name ?? "");
+  const showHost = !!host && !(venue && (venue.includes(host) || host.includes(venue)));
+  const when = [eventDateLine(e.starts_at, e.ends_at, tz), time || "times on the event site"].join(" · ");
   return (
     <article className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-4">
       <div className="flex gap-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element -- small static icon from /public */}
         <img src={`/event-icons/${e.icon ?? "nayboro-icon-gathering"}.png`} alt="" width={52} height={52} className="h-[52px] w-[52px] flex-none rounded-[14px] bg-green-tint" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-[13px] font-bold tracking-[0.5px] text-green">{eventDateLine(e.starts_at, e.ends_at, tz)}</span>
-          <h3 className="m-0 text-[18px] font-bold leading-[1.3]">
+          {/* Title first and strongest; then one date-and-time line; then where; price always first in the tags. */}
+          <h3 className="m-0 text-[18px] font-extrabold leading-[1.3]">
             <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)} className="underline-offset-2 hover:underline">{e.title}</a>
           </h3>
-          <span className="flex items-center gap-1.5 text-[14px] text-muted"><ClockIcon />{time || "Times on the event site"}</span>
+          <span className="flex items-start gap-1.5 text-[14px] font-semibold text-green"><span className="mt-0.5 flex-none"><ClockIcon /></span>{when}</span>
           {place && <span className="flex items-start gap-1.5 text-[14px] text-muted"><span className="mt-0.5 flex-none"><PinIcon size={15} /></span>{place}</span>}
-          <span className="text-[13px] text-muted">Hosted by {e.host_name}</span>
+          {showHost && <span className="text-[13px] text-muted">Hosted by {e.host_name}</span>}
           <span className="flex flex-wrap items-center gap-1.5 pt-1">
             {e.price_label && <Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag>}
             <Tag tone="blue">{e.kind}</Tag>

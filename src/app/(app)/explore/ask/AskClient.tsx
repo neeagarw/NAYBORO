@@ -28,6 +28,7 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
   const selling = SELLING_PATTERN.test(text);
   const ready = text.trim().length >= 10 && details.trim().length >= 10 && !selling && !SELLING_PATTERN.test(details) && !!topic;
   const choices = topics;
+  const missing = [text.trim().length < 10 && "your question", details.trim().length < 10 && "details", !topic && "a topic"].filter(Boolean) as string[];
 
   async function post() {
     setPosting(true);
@@ -80,7 +81,7 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
 
       <main className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5 pt-2">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="q" className="text-[15px] font-bold">Your question</label>
+          <label htmlFor="q" className="text-[15px] font-bold">Your question <span className="font-normal text-muted">(required, at least 10 characters)</span></label>
           <textarea id="q" maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="One line, like a title: Where can I find fresh curry leaves near Irving?"
             className="h-[96px] w-full resize-none rounded-[18px] border-2 border-line bg-surface px-4 py-3 text-[17px] leading-normal outline-none focus:border-green" />
           <span className="flex justify-between gap-3 text-[13px]">
@@ -90,14 +91,17 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="qd" className="text-[15px] font-bold">Details</label>
+          <label htmlFor="qd" className="text-[15px] font-bold">Details <span className="font-normal text-muted">(required, at least 10 characters)</span></label>
           <textarea id="qd" maxLength={800} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="A little context helps people answer: what you've tried, where you are, when you need it."
             className="h-[110px] w-full resize-none rounded-[18px] border-2 border-line bg-surface px-4 py-3 text-[16px] leading-normal outline-none focus:border-green" />
-          <span className="text-right text-[13px] text-muted">{details.length} / 800</span>
+          <span className="flex justify-between gap-3 text-[13px] text-muted">
+            <span className={details.trim().length > 0 && details.trim().length < 10 ? "font-semibold text-warn" : ""}>{details.trim().length > 0 && details.trim().length < 10 ? `${10 - details.trim().length} more to go` : ""}</span>
+            <span>{details.length} / 800</span>
+          </span>
         </div>
 
         <div className="flex flex-col gap-1">
-          <span id="topicLabel" className="text-[15px] font-bold">Topic <span className="font-normal text-muted">(pick one)</span></span>
+          <span id="topicLabel" className="text-[15px] font-bold">Topic <span className="font-normal text-muted">(required, pick one)</span></span>
           <div role="group" aria-labelledby="topicLabel" className="flex flex-wrap gap-x-2">
             {choices.map((t) => (
               <Chip key={t.name} on={topic === t.name} onClick={() => setManual(topic === t.name ? null : t.name)}>{t.name}</Chip>
@@ -125,7 +129,7 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
       <div className="flex flex-col gap-2 bg-ground px-5 pb-6 pt-3">
         <button onClick={post} disabled={!ready || posting} className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">Post question</button>
         <span className="text-center text-[13px] text-muted">
-          {text.trim().length < 10 ? "Write at least 10 characters to post." : details.trim().length < 10 ? "Add a few words of detail to post." : !topic ? "Pick a topic to post." : "Be kind, and keep phone numbers and addresses out of questions."}
+          {missing.length ? `Still needed: ${missing.join(", ")}.` : "Be kind, and keep phone numbers and addresses out of questions."}
         </span>
       </div>
       {toastNode}
