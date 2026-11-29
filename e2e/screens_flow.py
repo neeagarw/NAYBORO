@@ -210,7 +210,7 @@ with sync_playwright() as p:
     A.get_by_role("tab", name="Events").click()
     expect(A).to_have_url(re.compile(r"tab=events"))
     cricket = A.locator("article:visible").filter(has_text="Saturday morning cricket meetup")
-    expect(cricket).to_contain_text("Be the first to show interest")            # 3 interested is hidden (rule 4)
+    expect(cricket).not_to_contain_text("interested ·"); expect(cricket).not_to_contain_text(re.compile(r"\d+ (near you|from \w+) interested"))            # 3 interested is hidden (rule 4)
     popup = A.locator("article:visible").filter(has_text="Rajasthani food pop-up")
     expect(popup).to_contain_text(re.compile(r"\d+ (near you|from Rajasthan) interested"))
     expect(popup).to_contain_text("Hosted by DFW Desi Kitchens")

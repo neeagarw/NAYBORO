@@ -233,7 +233,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
                     const on = liked.includes(e.id);
                     const n = e.interested_count != null ? e.interested_count + (on && !e.i_am_interested ? 1 : !on && e.i_am_interested ? -1 : 0) : null;
                     // Counts only, never names; never a count below 5.
-                    const line = rootsInterest[e.id] ?? (n != null && n >= 5 ? `${n} near you interested` : "Be the first to show interest");
+                    const line = rootsInterest[e.id] ?? (n != null && n >= 5 ? `${n} near you interested` : "");
                     return <EventCard key={e.id} e={e} tz={tz} on={on} interestLine={line} onToggle={() => toggleInterest(e)} onOpen={leaving.onOpen} />;
                   })}
                 </section>
