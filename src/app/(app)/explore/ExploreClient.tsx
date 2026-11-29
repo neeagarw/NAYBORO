@@ -243,7 +243,7 @@ export function ExploreClient({ initialTab, initialEChip = "All", questions: fir
                 <p>{eChip === "Interested" ? "You haven\u2019t marked any events yet. Tap \u201cI\u2019m interested\u201d on one you like."
                   : eChip === "This weekend" ? "Nothing listed for this weekend yet. New events are added every few days."
                   : eChip === "Free" ? "No free events listed right now."
-                  : eChip === "All" ? "No events listed yet. New ones are added every few days."
+                  : eChip === "All" ? "No events listed yet. Our team picks local events and adds them here. Know one? Suggest it below."
                   : `No ${eChip.toLowerCase()} events listed right now.`}</p>
                 {eChip !== "All" && <button onClick={() => setEChip("All")} className="flex min-h-11 items-center rounded-[14px] border border-line bg-surface px-4 font-bold text-green">See all events</button>}
               </div>

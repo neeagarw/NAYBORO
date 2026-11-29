@@ -63,13 +63,19 @@ export function Avatar({ id, name, url, size = 48, radius = 16, anon = false }: 
 
 function AvatarWithPhoto({ url, style, name, tone }: { url: string; style: React.CSSProperties; name: string; tone: string }) {
   const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
+  // A cached image can finish loading before React hydrates, so onLoad never fires: check once after mount.
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const el = img.current;
+    if (el?.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
+  }, []);
   return (
     <span style={style} className={`relative flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${state === "ok" ? "" : tone}`}>
       {state !== "ok" && initials(name)}
       {state !== "failed" && (
         // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
-        <img src={url} alt="" onLoad={() => setState("ok")} onError={() => setState("failed")}
-          className={`absolute inset-0 h-full w-full object-cover ${state === "ok" ? "opacity-100" : "opacity-0"}`} />
+        <img ref={img} src={url} alt="" onLoad={() => setState("ok")} onError={() => setState("failed")}
+          className={`absolute inset-0 h-full w-full object-cover object-[50%_30%] ${state === "ok" ? "opacity-100" : "opacity-0"}`} />
       )}
     </span>
   );

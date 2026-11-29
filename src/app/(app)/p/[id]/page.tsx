@@ -6,7 +6,7 @@ import { signPhotos } from "@/lib/photos";
 import { getAppConfig } from "@/lib/config";
 import { ProfileClient, type Card } from "./ProfileClient";
 import { shellData } from "@/components/AppShell";
-import { BottomNav, DesktopLayout } from "@/components/BottomNav";
+import { BottomNav } from "@/components/BottomNav";
 
 export const metadata = { title: "Profile" };
 
@@ -35,7 +35,6 @@ async function Profile({ params }: { params: PageProps<"/p/[id]">["params"] }) {
   const { data: myRoot } = await supabase.from("profile_roots").select("places(city, region)").eq("profile_id", auth.user!.id).eq("position", 1).maybeSingle();
   const place = myRoot?.places as unknown as { city: string; region: string } | null;
   return (
-    <DesktopLayout tab="people" badge={shell.badge} me={shell.me}>
     <ProfileClient
       nav={<BottomNav tab="people" badge={shell.badge} me={shell.me} />}
       card={c}
@@ -44,6 +43,5 @@ async function Profile({ params }: { params: PageProps<"/p/[id]">["params"] }) {
       myRegion={place?.region ?? ""}
       verbs={cfg.verbs}
     />
-    </DesktopLayout>
   );
 }

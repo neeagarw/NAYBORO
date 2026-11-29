@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildWaitlistEmail, sendEmail, signingSecret } from "@/lib/email";
+import { emailTypoFix } from "@/lib/email-check";
+import { domainTakesMail } from "@/lib/email-domain";
 import { waitlistStore } from "@/lib/store";
 import { areaById } from "@/lib/places";
 import { sheet, SheetError } from "@/lib/sheet";
@@ -39,6 +41,10 @@ export async function POST(req: NextRequest) {
   if (!EMAIL.test(email) || email.length > 254) return NextResponse.json({ error: "Please check your email address." }, { status: 400 });
   if (b.adult !== true) return NextResponse.json({ error: "Nayboro is for people 18 and older." }, { status: 400 });
   if (typeof b.website === "string" && b.website) return NextResponse.json({ ok: true, refCode: "", city: null, metro: null, people: null }); // bot trap
+  // Mistyped domains ("gmil.com"): the form offers the fix; the person can still say "it's right" (emailChecked).
+  const fix = emailTypoFix(email);
+  if (fix && b.emailChecked !== true) return NextResponse.json({ error: `Did you mean ${fix}?`, suggestion: fix }, { status: 400 });
+  if (!(await domainTakesMail(email))) return NextResponse.json({ error: "That email address can't receive mail. Please check it." }, { status: 400 });
 
   const num = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
   const hometown = typeof b.hometown === "string" ? b.hometown.slice(0, 200) : null;

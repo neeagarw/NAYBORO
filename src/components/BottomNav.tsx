@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui";
-import { Logo } from "@/components/Logo";
 
 export type Tab = "explore" | "people" | "chats" | "you";
 
@@ -39,36 +38,5 @@ export function BottomNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: M
         );
       })}
     </nav>
-  );
-}
-
-/** Laptops and wider: the same four tabs in a sidebar next to the content (like Instagram on desktop). */
-export function SideNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: Me }) {
-  return (
-    <aside className="sticky top-6 hidden w-[220px] flex-none flex-col gap-6 pt-2 lg:flex">
-      <Link href="/explore" aria-label="Nayboro home" className="px-3"><Logo size={34} /></Link>
-      <nav aria-label="Main" className="flex flex-col gap-1">
-        {ITEMS.map(([key, href, label, icon]) => {
-          const on = key === tab;
-          return (
-            <Link key={key} href={href} aria-current={on ? "page" : undefined}
-              className={`relative flex h-12 items-center gap-3.5 rounded-2xl px-3 text-[16px] ${on ? "bg-green-tint font-bold text-green" : "font-semibold text-ink hover:bg-surface"}`}>
-              {key === "you" && me ? <YouMark me={me} /> : <Icon>{icon}</Icon>}{label}
-              {key === "chats" && badge > 0 && <Badge n={badge} className="ml-auto" />}
-            </Link>
-          );
-        })}
-      </nav>
-    </aside>
-  );
-}
-
-/** Puts the screen next to the sidebar on laptops; on phones it's just the screen. */
-export function DesktopLayout({ tab, badge, me, children }: { tab?: Tab; badge: number; me?: Me; children: React.ReactNode }) {
-  return (
-    <div className="lg:mx-auto lg:flex lg:max-w-[860px] lg:items-start lg:gap-6">
-      <SideNav tab={tab} badge={badge} me={me} />
-      <div className="lg:min-w-0 lg:flex-1">{children}</div>
-    </div>
   );
 }

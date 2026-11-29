@@ -67,7 +67,6 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
   return (
     <div className="app-frame">
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-8 pt-4">
-        <h1 className="sr-only">Search questions</h1>
         <div className="flex items-center gap-2.5">
           <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/explore"))}
             className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
@@ -80,6 +79,7 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
               className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted"><XIcon /></button>}
           </form>
         </div>
+        <h1 className="m-0 px-1 text-[15px] font-bold">Search questions around {place}</h1>
 
         {!words && text.trim().length < 2 && popular.length > 0 && (
           <section aria-label="Try searching for" className="flex flex-col gap-1.5 pt-2">
@@ -92,7 +92,7 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
 
         {words && hits.length > 0 && (
           <>
-            <p role="status" className="m-0 text-[14px] text-muted">{total} {total === 1 ? "question" : "questions"} around {place}</p>
+            <p role="status" className="m-0 text-[14px] text-muted">{`${total} ${total === 1 ? "question matches" : "questions match"} \u2018${words}\u2019`}</p>
             <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">
               {hits.map((h) => (
                 <Link key={h.id} href={`/explore/q/${h.id}`} className="flex flex-col gap-1.5 px-4 py-3.5">
@@ -114,9 +114,14 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
           </>
         )}
 
+        {words && hits.length === 0 && busy && (
+          <div role="status" aria-label="Searching" className="flex flex-col gap-2">
+            {[0, 1].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-[20px] bg-line-soft motion-reduce:animate-none" />)}
+          </div>
+        )}
         {words && hits.length === 0 && !busy && (
           <div className="flex flex-col items-center gap-3 px-2 py-10 text-center">
-            <p role="status" className="m-0 text-[16px] text-muted">No answers yet for &lsquo;{words}&rsquo;</p>
+            <p role="status" className="m-0 text-[16px] text-muted">{`No questions about \u2018${words}\u2019 yet. Be the first to ask.`}</p>
             <Link href={askHref} className="flex min-h-12 items-center rounded-[14px] bg-green px-6 text-[16px] font-bold text-white">Ask it</Link>
           </div>
         )}

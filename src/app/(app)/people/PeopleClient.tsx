@@ -57,7 +57,8 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
   const chips: [string, string][] = [["foryou", "For you"]];
   if (newCount) chips.push(["new", "New"]);
   // "Same hometown" lists people who share your city or state (only when 5+ of them, rule 4).
-  if (counts?.region_count) chips.push(["region", "Same hometown"]);
+  // Also when a link asked for it (Explore's roots card, Activity): the link must never land on a missing filter.
+  if (counts?.region_count || chip === "region") chips.push(["region", "Same hometown"]);
   myInterests.slice(0, UI.peopleChips).forEach((i) => chips.push([i, i]));
 
   const suggestions = useMemo(
@@ -91,12 +92,16 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get("chip");
     if (!want || want === "foryou") return;
-    const t = setTimeout(() => { if (chips.some(([k]) => k === want)) pick(want); }, 0);
+    const t = setTimeout(() => { if (want === "region" || chips.some(([k]) => k === want)) pick(want); }, 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
   function pick(next: string) {
     setChip(next);
+    // Keep the filter in the address, so a reload or a shared link opens on it.
+    const u = new URL(window.location.href);
+    if (next === "foryou") u.searchParams.delete("chip"); else u.searchParams.set("chip", next);
+    window.history.replaceState(window.history.state, "", u);
     setPeople([]);
     load(next, 0);
   }
@@ -213,8 +218,8 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
             <div className="flex gap-3">
               <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-orange-tint text-orange-text"><PersonPlusIcon /></span>
               <span className="flex flex-col gap-0.5">
-                <b className="text-[16px]">{list.length || suggestions.length ? "That's everyone near you so far" : "Nobody here yet"}</b>
-                <span className="text-[14px] leading-snug text-muted">Nayboro is new in {metro || "your area"}. Invite friends from home to grow the list.</span>
+                <b className="text-[16px]">{list.length || suggestions.length ? "That's everyone near you so far" : chip === "foryou" ? "No one new to meet right now" : "No one here for this filter yet"}</b>
+                <span className="text-[14px] leading-snug text-muted">People you already chat with are in <Link href="/chats" className="font-semibold text-green underline">Chats</Link>. Nayboro is new in {metro || "your area"}: invite friends from home to grow the list.</span>
               </span>
             </div>
             <div className={`grid gap-2 ${canShare ? "grid-cols-2" : "grid-cols-1"}`}>

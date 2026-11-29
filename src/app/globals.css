@@ -131,10 +131,10 @@ body {
     box-shadow: 0 10px 40px rgba(23, 32, 27, 0.08);
   }
 }
-/* Laptops: a comfortable reading column instead of a phone (the tab screens add a sidebar next to it). */
+/* Laptops: a wide reading column next to the sidebar (the (app) layout), like a desktop feed, not a phone. */
 @media (min-width: 1024px) {
   .app-frame {
-    max-width: 600px;
+    max-width: 720px;
   }
 }
 

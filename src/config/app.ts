@@ -40,6 +40,9 @@ export const UI = {
   hometownResults: 5,
 } as const;
 
+/** First lines offered in an empty chat ({first} = their first name). */
+export const CHAT_STARTERS = ["Hi {first}! How long have you been around here?", "Hi! Want to grab chai sometime this week?"];
+
 export const REPORT_REASONS = {
   profile: ["Fake profile", "Harassment or hate", "Scam or asking for money", "Inappropriate photo or content", "Something else"],
   chat: ["Harassment or hate", "Scam or asking for money", "Inappropriate messages", "Fake profile", "Something else"],

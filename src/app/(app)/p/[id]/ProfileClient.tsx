@@ -70,12 +70,8 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
 
       <main tabIndex={0} aria-label={`${c.display_name}'s profile`} className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 pb-6 pt-1">
         <section aria-labelledby="name" className="flex flex-col items-center gap-2.5 rounded-3xl border border-line-soft bg-surface px-[18px] py-[22px] text-center">
-          {photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- signed URL from private storage
-            <img src={photoUrl} alt={`${c.first_name}'s photo`} className="h-[104px] w-[104px] rounded-full object-cover" />
-          ) : (
-            <Avatar id={c.id} name={c.display_name} size={104} radius={999} />
-          )}
+          {/* Photo, or initials if there is none or it fails to load. */}
+          <span role="img" aria-label={photoUrl ? `${c.first_name}'s photo` : c.display_name}><Avatar id={c.id} name={c.display_name} url={photoUrl} size={104} radius={999} /></span>
           <h1 id="name" className="mt-1 font-display text-[26px] font-extrabold leading-none">{c.display_name}</h1>
           <span className="text-[15px] text-slate">{[c.shown_root && `From ${c.shown_root}`, c.metro_name && `Lives near ${c.metro_name}`].filter(Boolean).join(" · ")}</span>
           {c.joined && <span className="text-[13px] text-muted">Joined {c.joined}</span>}

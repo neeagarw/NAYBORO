@@ -481,6 +481,9 @@ export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userI
             <span className="text-[13px] font-semibold text-green">{picked.length >= MIN_INTERESTS ? `${picked.length} picked. You can change these later.` : `Pick ${MIN_INTERESTS - picked.length} more to continue`}</span>
           </div>
         )}
+        {step === 0 && (!first.trim() || !adult) && (
+          <span className="text-center text-[13px] font-semibold text-muted">{!first.trim() ? "Add your first name to continue." : "Nayboro is for people 18 and older. Tick the box to continue."}</span>
+        )}
         <button onClick={next.onClick} disabled={next.disabled} className="flex h-14 items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white disabled:cursor-not-allowed disabled:bg-line disabled:text-muted">{next.label}</button>
         {step === 0 && (
           <span className="text-center text-[13px] text-muted">

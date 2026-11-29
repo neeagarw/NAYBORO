@@ -1,6 +1,6 @@
 // Loading placeholders shaped like each screen, so nothing flashes blank while data loads. Screens with a
 // title and tab show the real title and the real bottom nav right away; only the content pulses.
-import { BottomNav, DesktopLayout, type Tab } from "@/components/BottomNav";
+import { BottomNav, type Tab } from "@/components/BottomNav";
 import { Logo } from "@/components/Logo";
 
 const Bar = ({ w = "100%", h = 14, r = 8, className = "" }: { w?: string | number; h?: number; r?: number; className?: string }) => (
@@ -98,5 +98,5 @@ export function ScreenSkeleton({ kind = "list", title, tab }: { kind?: "list" | 
       )}
     </div>
   );
-  return tab ? <DesktopLayout tab={tab} badge={0}>{screen}</DesktopLayout> : screen;
+  return screen;
 }

@@ -17,7 +17,7 @@ export function QuestionView({ question, answers: first, photos, tone }: { quest
         <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/explore"))}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
         <h1 className="sr-only">Question</h1>
-        <QuestionCard q={q} answers={answers} photos={photos} tone={TONE_CLASS[tone] ?? TONE_CLASS.grey} expanded onToggle={() => {}} act={act} />
+        <QuestionCard q={q} answers={answers} photos={photos} tone={TONE_CLASS[tone] ?? TONE_CLASS.grey} expanded detail onToggle={() => {}} act={act} />
       </div>
       {act.sheets}
       {toastNode}

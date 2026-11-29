@@ -3,8 +3,6 @@ import { ScreenSkeleton } from "@/components/Skeleton";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { getAppConfig } from "@/lib/config";
-import { shellData } from "@/components/AppShell";
-import { DesktopLayout } from "@/components/BottomNav";
 import { ActivityClient, type Item } from "./ActivityClient";
 
 export const metadata = { title: "Activity" };
@@ -21,14 +19,12 @@ export default function ActivityPage() {
 
 async function Activity() {
   const supabase = await createClient();
-  const [cfg, shell, { data }] = await Promise.all([getAppConfig(), shellData(), supabase.rpc("activity_for_me", { p_limit: 30 })]);
+  const [cfg, { data }] = await Promise.all([getAppConfig(), supabase.rpc("activity_for_me", { p_limit: 30 })]);
   const items = (data ?? []) as Item[];
   const photos = await signPhotos(items.map((i) => i.actor_photo));
   return (
-    <DesktopLayout badge={shell.badge} me={shell.me}>
       <div className="app-frame">
         <ActivityClient items={items} photos={photos} tz={cfg.metro?.timezone ?? "UTC"} metro={cfg.metro?.name ?? "you"} />
       </div>
-    </DesktopLayout>
   );
 }

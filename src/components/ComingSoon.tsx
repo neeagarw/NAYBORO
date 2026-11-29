@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { APP } from "@/config/app";
+import { emailTypoFix } from "@/lib/email-check";
 
 // The public home page until launch (site_mode = 'waitlist'). Design: the two waitlist screens
 // ("Join the waitlist" and "You're on the list").
@@ -216,6 +217,9 @@ function JoinForm({ refCode, onDone, defaultEmail, guessedCity }: { refCode: str
   const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "neha@gmil.com" → offer "neha@gmail.com"; keepEmail = the address the person said is right as typed.
+  const [suggest, setSuggest] = useState<string | null>(null);
+  const [keepEmail, setKeepEmail] = useState<string | null>(null);
 
   useEffect(() => {
     const q = cityText.trim();
@@ -238,14 +242,17 @@ function JoinForm({ refCode, onDone, defaultEmail, guessedCity }: { refCode: str
     if (!EMAIL.test(em) && !adult) return setError("Please check your email address and confirm you're 18 or older.");
     if (!EMAIL.test(em)) return setError("Please check your email address.");
     if (!adult) return setError("Please confirm you're 18 or older.");
-    setBusy(true); setError(null);
+    const fix = keepEmail === em ? null : emailTypoFix(em);
+    if (fix) { setError(null); return setSuggest(fix); }
+    setBusy(true); setError(null); setSuggest(null);
     const named = home.place ? `${home.place.city}, ${home.place.region}` : home.text.trim();
     const res = await fetch("/api/waitlist", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: em, firstName: first.trim() || undefined, hometown: named || null, place_id: home.place?.id ?? null, area_id: city?.id ?? null, ref: refCode, adult, website: trap }),
+      body: JSON.stringify({ email: em, firstName: first.trim() || undefined, hometown: named || null, place_id: home.place?.id ?? null, area_id: city?.id ?? null, ref: refCode, adult, website: trap, emailChecked: keepEmail === em }),
     });
     const json = await res.json().catch(() => ({}));
     setBusy(false);
+    if (!res.ok && json.suggestion) return setSuggest(json.suggestion);
     if (!res.ok) return setError(json.error ?? "Something went wrong. Please try again.");
     onDone({ ...(json as Omit<Done, "email">), email: em });
   }
@@ -322,6 +329,15 @@ function JoinForm({ refCode, onDone, defaultEmail, guessedCity }: { refCode: str
       </label>
 
       {error && <p role="alert" className="m-0 text-[15px] font-semibold text-warn">{error}</p>}
+      {suggest && (
+        <div role="alert" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3.5">
+          <p className="m-0 text-[15px] font-semibold">Did you mean <b>{suggest}</b>?</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => { setEmail(suggest); setSuggest(null); }} className="min-h-11 rounded-xl bg-teal px-4 text-[15px] font-bold text-white">Yes, use {suggest}</button>
+            <button type="button" onClick={() => { setKeepEmail(email.trim()); setSuggest(null); }} className="min-h-11 rounded-xl border-2 border-line px-4 text-[15px] font-bold">No, mine is right</button>
+          </div>
+        </div>
+      )}
       <button disabled={busy} className="flex h-14 items-center justify-center rounded-[16px] bg-teal text-[18px] font-bold text-white disabled:opacity-60 xl:h-[62px] xl:text-[19px] short:h-12 short:xl:h-12 short:text-[17px] short:xl:text-[17px] tiny:h-11 tiny:xl:h-11 tiny:text-[16px] tiny:xl:text-[16px]">
         {busy ? "Joining…" : "Join the waitlist"}
       </button>
@@ -334,6 +350,7 @@ function JoinForm({ refCode, onDone, defaultEmail, guessedCity }: { refCode: str
 
 function HomeField({ home, onChange }: { home: Home; onChange: (h: Home) => void }) {
   const [hits, setHits] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
   const id = useId();
   const text = home.place ? `${home.place.city}, ${home.place.region}` : home.text;
   // A neighbourhood or PIN/ZIP ("Salt Lake", "700091") picks the city it's in: only the city is kept.
@@ -345,10 +362,11 @@ function HomeField({ home, onChange }: { home: Home; onChange: (h: Home) => void
     if (home.place || q.length < 2) return;
     let live = true;
     const t = setTimeout(async () => {
+      setSearching(true);
       const data = await geo<Place>({ kind: "home", q });
-      if (live) setHits(data);
+      if (live) { setHits(data); setSearching(false); }
     }, 150);
-    return () => { live = false; clearTimeout(t); };
+    return () => { live = false; clearTimeout(t); setSearching(false); };
   }, [home.text, home.place]);
 
   const open = !home.place && hits.length > 0;
@@ -358,6 +376,7 @@ function HomeField({ home, onChange }: { home: Home; onChange: (h: Home) => void
         aria-activedescendant={open && keys.active >= 0 ? `${id}-opt-${keys.active}` : undefined}
         placeholder="Town, neighbourhood, PIN or ZIP" value={text} onKeyDown={keys.onKeyDown} onBlur={() => setHits([])}
         onChange={(e) => { onChange({ text: e.target.value, place: null }); if (e.target.value.trim().length < 2) setHits([]); }} />
+      <span role="status" className={`block text-[13px] text-muted ${searching && !open ? "pt-1.5" : "sr-only"}`}>{searching && !open ? "Looking up places…" : ""}</span>
       {open && (
         <div id={`${id}-opts`} role="listbox" aria-label="Places" className={OPTIONS}>
           {hits.map((p, i) => (

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
 import { Avatar, Sheet, MenuItem, friendly, useToast, BackIcon, MoreIcon, ShieldIcon, ArrowIcon } from "@/components/ui";
 import { SafetyTips } from "@/components/SafetyTips";
-import { REPORT_REASONS, UI } from "@/config/app";
+import { REPORT_REASONS, UI, CHAT_STARTERS } from "@/config/app";
 
 export type Header = { other_id: string; display_name: string; first_name: string; photo_path: string | null; subtitle: string; context: string; muted: boolean };
 export type Msg = { id: string; sender_id: string; body: string; created_at: string; edited_at?: string | null };
@@ -167,7 +167,20 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
             </div>
           );
         })}
-        {msgs.length === 0 && <p className="self-center pt-6 text-center text-sm text-muted">You&apos;re connected. Say hello!</p>}
+        {msgs.length === 0 && (
+          // An empty chat: say what connects you and offer an easy first line, instead of a blank screen.
+          <div className="m-auto flex max-w-[320px] flex-col items-center gap-3 py-8 text-center">
+            <Avatar id={h.other_id} name={h.display_name} url={photoUrl} size={64} radius={999} />
+            <p className="m-0 text-[16px] font-bold">You and {h.first_name} are connected</p>
+            {h.context && <p className="m-0 text-sm text-muted">{h.context}</p>}
+            <div className="flex flex-col gap-2">
+              {CHAT_STARTERS.map((x) => x.replace("{first}", h.first_name)).map((t) => (
+                <button key={t} onClick={() => { setText(t); inputRef.current?.focus(); }}
+                  className="min-h-11 rounded-[14px] border border-line bg-surface px-3.5 py-2 text-left text-[14px]">{t}</button>
+              ))}
+            </div>
+          </div>
+        )}
       </main>
 
       <div className="flex items-end gap-2 border-t border-line-soft bg-surface px-3 pb-5 pt-2.5">

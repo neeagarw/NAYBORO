@@ -113,7 +113,10 @@ with sync_playwright() as p:
     # Accept Kavya → opens chat, send a message
     A.locator("section:visible").filter(has_text="Kavya S.").get_by_role("button", name="Accept").click()
     expect(A).to_have_url(re.compile(r"/chats/[0-9a-f-]{36}$"))
-    expect(A.get_by_text("You're connected. Say hello!")).to_be_visible()
+    # The chat opens with Kavya's hi, so you see why you connected
+    kavya_hi = psql("select h.message from hellos h join conversations c on c.hello_id = h.id order by c.created_at desc limit 1")
+    assert kavya_hi, "Kavya's hi has text"
+    expect(A.locator("main:visible").get_by_text(kavya_hi)).to_be_visible()
     A.get_by_label("Message").fill("Hi Kavya! Chai this weekend in Frisco?"); A.keyboard.press("Enter")
     expect(A.locator("main:visible").get_by_text("Hi Kavya! Chai this weekend in Frisco?")).to_be_visible()
     # Your own message: tap → Edit (shows "edited") → Delete with a confirm
@@ -210,7 +213,7 @@ with sync_playwright() as p:
     expect(A.get_by_role("region", name="Try searching for")).to_be_visible()
     box = A.get_by_role("searchbox", name="Search questions around Garland")
     box.press_sequentially("meth")
-    expect(A.get_by_role("status")).to_have_text("1 question around Garland")
+    expect(A.get_by_role("status")).to_have_text("1 question matches ‘meth’")
     expect(A.get_by_role("link", name=re.compile("fresh methi and curry leaves"))).to_be_visible()
     box.fill("belt line"); expect(A.get_by_role("link", name=re.compile("fresh methi and curry leaves"))).to_be_visible()   # only in an answer
     box.fill("crickt"); expect(A.get_by_role("link", name=re.compile("cricket", re.I)).first).to_be_visible()             # typo
@@ -218,7 +221,7 @@ with sync_playwright() as p:
     A.get_by_role("link", name=re.compile("cricket", re.I)).first.click(); expect(A).to_have_url(re.compile(r"/explore/q/[0-9a-f-]{36}$"))
     expect(A.locator("article:visible")).to_have_count(1)
     A.goto(B + "/explore/search"); box = A.get_by_role("searchbox", name="Search questions around Garland")
-    box.fill("idli batter"); expect(A.get_by_text("No answers yet for ‘idli batter’")).to_be_visible()
+    box.fill("idli batter"); expect(A.get_by_text("No questions about ‘idli batter’ yet")).to_be_visible()
     A.get_by_role("link", name="Ask it").click(); expect(A).to_have_url(re.compile(r"/explore/ask\?q=idli"))
     expect(A.get_by_label("Your question")).to_have_value("idli batter")
 
@@ -469,6 +472,17 @@ with sync_playwright() as p:
     shot(C, "s19_bay_area_ask")
     # Sana (Plano) can't see Maya on People either
     Bp.goto(B + "/people"); expect(Bp.locator("main:visible")).not_to_contain_text("Maya")
+
+    # ── Laptop width: one sidebar on every signed-in page (tabs and inner pages), wide content column ──
+    A.set_viewport_size({"width": 1440, "height": 900})
+    for path, name in [("/explore", "d1_explore"), ("/chats", "d2_chats"), ("/you/settings", "d3_settings")]:
+        A.goto(B + path)
+        side = A.locator("aside").filter(has=A.get_by_role("navigation", name="Main"))
+        expect(side).to_be_visible(); expect(side.get_by_role("link", name="Activity")).to_be_visible()
+        shot(A, name)
+    A.goto(B + "/chats"); A.locator("main:visible a[href^='/chats/']").first.click()
+    expect(A.locator("aside").get_by_role("link", name="Chats")).to_have_attribute("aria-current", "page"); shot(A, "d4_chat_thread")
+    A.set_viewport_size({"width": 390, "height": 844})
 
     print("SCREENS: ALL STEPS PASSED")
     print("page errors:", (a_errs + b_errs) or "none")

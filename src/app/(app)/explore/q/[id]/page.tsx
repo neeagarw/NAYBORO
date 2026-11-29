@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { getAppConfig } from "@/lib/config";
 import { shellData } from "@/components/AppShell";
-import { BottomNav, DesktopLayout } from "@/components/BottomNav";
+import { BottomNav } from "@/components/BottomNav";
 import type { Question, Answer } from "../../QuestionCard";
 import { QuestionView } from "./QuestionView";
 
@@ -35,11 +35,9 @@ async function One({ params }: { params: Promise<{ id: string }> }) {
   const question = q as Question;
   const tone = cfg.topics.find((t) => t.name === question.topic)?.tone ?? "grey";
   return (
-    <DesktopLayout tab="explore" badge={shell.badge} me={shell.me}>
       <div className="app-frame">
         <QuestionView question={question} answers={answers} photos={photos} tone={tone} />
         <BottomNav tab="explore" badge={shell.badge} me={shell.me} />
       </div>
-    </DesktopLayout>
   );
 }

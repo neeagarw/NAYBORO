@@ -10,11 +10,14 @@ export type Question = { id: string; body: string; details: string | null; topic
 export type Answer = { id: string; question_id: string; author_id: string; display_name: string; photo_path: string | null; area_name: string; roots_tag: string | null; body: string; helpful_count: number; i_found_helpful: boolean; is_mine: boolean; created_at: string; edited_at?: string | null };
 
 /** A question with its answers. Name and time only: no location and no roots tag on feed cards. */
-export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act }: {
+export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act, detail = false }: {
   q: Question; answers: Answer[]; photos: Record<string, string>; tone: string;
   expanded: boolean; onToggle: () => void; act: QuestionActions;
+  /** On the question's own page every answer shows, with no toggle. */
+  detail?: boolean;
 }) {
-  const shown = expanded ? answers : answers.slice(0, 1);
+  const shown = expanded || detail ? answers : answers.slice(0, 1);
+  const rest = answers.length - 1;
   return (
     <article className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-4">
       <div className="flex items-center gap-2.5">
@@ -59,8 +62,8 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
       ))}
       <div className="flex items-center justify-between gap-2.5">
         {answers.length === 0 ? <span className="text-[13px] text-muted">No answers yet</span>
-          : answers.length === 1 ? <span />
-          : <button onClick={onToggle} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />{expanded ? "Show less" : `See all ${answers.length} answers`}</button>}
+          : answers.length === 1 || detail ? <span className="text-[13px] text-muted">{detail && answers.length > 1 ? `${answers.length} answers` : ""}</span>
+          : <button onClick={onToggle} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />{expanded ? "Show less" : `See ${rest} more ${rest === 1 ? "answer" : "answers"}`}</button>}
         {!q.is_mine && <button onClick={() => act.answer(q)} className="inline-flex h-11 flex-none items-center rounded-[14px] border-2 border-green bg-surface px-[18px] text-sm font-bold text-green">Answer</button>}
       </div>
     </article>

@@ -133,6 +133,10 @@ with sync_playwright() as p:
     # Server-side checks
     assert api_join({"email": "nope", "adult": True})[0] == 400
     assert api_join({"email": "kid@example.com"})[0] == 400
+    # A mistyped domain is refused with a suggestion, unless the person confirms it's right
+    s, j = api_join({"email": "neha@gmil.com", "adult": True}, ip="192.0.2.61")
+    assert s == 400 and j.get("suggestion") == "neha@gmail.com", j
+    assert psql("select count(*) from waitlist where email like 'neha@%'") == "0"
     s, j = api_join({"email": "bot@example.com", "adult": True, "website": "spam.example"})
     assert s == 200 and psql("select count(*) from waitlist where email='bot@example.com'") == "0"
 

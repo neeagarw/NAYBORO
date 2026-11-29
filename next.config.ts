@@ -16,7 +16,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
   },
-  /* config options here */
+  // Short links people try: hellos live in Chats ("New hi"), events are a tab on Explore.
+  async redirects() {
+    return [
+      { source: "/hellos", destination: "/chats", permanent: false },
+      { source: "/events", destination: "/explore?tab=events", permanent: false },
+    ];
+  },
   cacheComponents: true,
   // Switching back to a screen seen in the last 30 s shows it instantly (no loading placeholder).
   // Actions (send, accept, answer…) still refresh at once.

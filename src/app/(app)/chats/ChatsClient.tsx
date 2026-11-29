@@ -9,7 +9,7 @@ import { UI } from "@/config/app";
 import { SafetyTips } from "@/components/SafetyTips";
 
 export type Hello = { id: string; from_id: string; display_name: string; photo_path: string | null; shown_root: string | null; message: string | null; common: string };
-export type Chat = { conversation_id: string; other_id: string; display_name: string; photo_path: string | null; last_body: string | null; last_from_me: boolean; last_at: string; unread: boolean; muted: boolean };
+export type Chat = { conversation_id: string; other_id: string; display_name: string; photo_path: string | null; last_body: string | null; last_from_me: boolean; last_at: string; unread: boolean; muted: boolean; opened?: boolean };
 export type Sent = { id: string; to_id: string; display_name: string; photo_path: string | null };
 
 /** "10:42 AM", "Yesterday", "Mon", "Nov 3". */
@@ -101,7 +101,9 @@ export function ChatsClient({ me, hellos, chats: initialChats, sent, photos: ini
                   {c.last_body ? (
                     <span className={`min-w-0 flex-1 truncate text-[15px] ${c.unread ? "font-semibold text-ink" : "text-muted"}`}>{`${c.last_from_me ? "You: " : ""}${c.last_body}`}</span>
                   ) : (
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-green">New chat · say hello</span>
+                    c.opened
+                      ? <span className="min-w-0 flex-1 truncate text-[15px] text-muted">No messages yet</span>
+                      : <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-green">New chat · say hello</span>
                   )}
                   {c.unread && <span className="h-2.5 w-2.5 flex-none rounded-full bg-orange" aria-label="Unread" />}
                 </span>

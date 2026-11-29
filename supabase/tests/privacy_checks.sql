@@ -420,3 +420,31 @@ select (select edited_at is not null from question_detail((select id from _myq))
        (select body like 'Where is a good park%' from question_detail((select id from _myq))),
        not exists (select 1 from search_questions('park picnic') where is_anonymous and author_photo is not null);
 reset role;
+\echo '66. Activity "new people" counts only people the People screen would show (expect: t):'
+reset role;
+-- Everyone in the check is someone Neeraj already chats with or hid: Activity must not claim they joined.
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select not exists (
+  select 1 from activity_for_me(null, 50) a where a.kind = 'new_people'
+    and a.n > (select count(*) from people_for_me('region', 100, 0) p where p.is_new or true)
+);
+reset role;
+\echo '67. Accepting a hi opens the chat with the hi text, sent by the person who said hi (expect: t):'
+reset role;
+create temporary table _hi as
+  select p.id as from_id from profiles p
+  where p.id <> '11111111-1111-1111-1111-111111111111' and p.onboarded_at is not null and p.suspended_at is null
+    and not is_blocked(p.id, '11111111-1111-1111-1111-111111111111')
+    and not exists (select 1 from hellos h where (h.from_id = p.id and h.to_id = '11111111-1111-1111-1111-111111111111')
+                                              or (h.to_id = p.id and h.from_id = '11111111-1111-1111-1111-111111111111'))
+  limit 1;
+insert into hellos (from_id, to_id, message) select from_id, '11111111-1111-1111-1111-111111111111', 'Hi from check 67!' from _hi;
+grant select on _hi to authenticated;
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+create temporary table _conv as
+  select accept_hello((select id from hellos where message = 'Hi from check 67!')) as id;
+select (select body from messages where conversation_id = (select id from _conv) order by created_at limit 1) = 'Hi from check 67!'
+   and (select sender_id from messages where conversation_id = (select id from _conv) order by created_at limit 1) = (select from_id from _hi);
+reset role;
