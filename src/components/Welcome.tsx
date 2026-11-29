@@ -44,16 +44,16 @@ export function Welcome() {
         <div aria-hidden="true" className="relative mt-3 h-[290px] flex-none overflow-hidden rounded-[30px] bg-green">
           <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-hero-blob" />
           <div className="absolute -bottom-[50px] -left-[30px] h-[140px] w-[140px] rounded-full bg-hero-blob" />
-          <Pill initials="PS" tone="bg-yellow-tint text-yellow-text" name="Priya" route="Jaipur → Richardson" className="left-4 top-[22px]" />
+          <Pill initials="PS" tone="bg-yellow-tint text-yellow-text" name="Priya" route="From Jaipur · Richardson" className="left-4 top-[22px]" />
           <span className="absolute right-4 top-[74px] rotate-[4deg] rounded-full bg-orange px-3.5 py-2 text-[13px] font-bold text-ink">Both from Rajasthan</span>
-          <Pill initials="VB" tone="bg-green-tint text-green" name="Vikram" route="Bikaner → Garland" className="right-4 top-[118px]" />
-          <Pill initials="MP" tone="bg-blue-tint text-blue-text" name="Meera" route="Pune → Plano" className="left-[30px] top-[198px]" />
+          <Pill initials="VB" tone="bg-green-tint text-green" name="Vikram" route="From Bikaner · Garland" className="right-4 top-[118px]" />
+          <Pill initials="MP" tone="bg-blue-tint text-blue-text" name="Meera" route="From Pune · Plano" className="left-[30px] top-[198px]" />
           <span className="absolute right-[22px] top-[222px] -rotate-[4deg] rounded-full bg-orange px-3.5 py-2 text-[13px] font-bold text-ink">Both play tennis</span>
         </div>
 
         <span className="mt-6 inline-flex self-start rounded-full bg-green-tint px-3 py-1.5 text-[13px] font-bold text-green">Now open in {APP.launchMetro}</span>
         <h1 className="mt-3 font-display text-[40px] font-extrabold leading-none tracking-[-1px]">
-          Find <em className="not-italic text-green">your people</em>, wherever you are.
+          Find <em className="not-italic text-green">your people</em> around {APP.launchMetro}.
         </h1>
 
         <ul className="my-5 flex flex-col gap-3">

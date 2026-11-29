@@ -354,11 +354,11 @@ export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userI
                 <label htmlFor="rootSearch" className="text-[13px] font-bold">{roots.length ? "Another place you call home" : "Hometown"}</label>
                 <div className="flex h-[52px] items-center gap-2.5 rounded-2xl border-2 border-line bg-surface px-4 text-muted focus-within:border-green">
                   <PinIcon />
-                  <input id="rootSearch" ref={searchRef} type="text" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="City, area or PIN code" className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none" />
+                  <input id="rootSearch" ref={searchRef} type="text" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="City, area, PIN or ZIP code" className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none" />
                 </div>
                 <div className="flex flex-col gap-0.5 rounded-[18px] border border-line-soft bg-surface p-1.5">
-                  {!query.trim() && <div className="p-3.5 text-sm text-muted">Type a city, a neighbourhood or a PIN code. Pick the place you feel you are from.</div>}
-                  {query.trim() && results && results.length === 0 && <div className="p-3.5 text-sm text-muted">{alreadyHave ? `That's ${alreadyHave}, which is already on your list.` : "No match yet. Try your PIN code or a nearby bigger city."}</div>}
+                  {!query.trim() && <div className="p-3.5 text-sm text-muted">Type a city, a neighbourhood, or a PIN or ZIP code. Pick the place you feel you are from.</div>}
+                  {query.trim() && results && results.length === 0 && <div className="p-3.5 text-sm text-muted">{alreadyHave ? `That's ${alreadyHave}, which is already on your list.` : "No match yet. Try your PIN or ZIP code, or a nearby bigger city."}</div>}
                   {query.trim() && results?.map((p) => (
                     <button key={`${p.id}-${p.via ?? ""}`} onClick={() => { setRoots([...roots, { ...p, via: null }]); setAdding(false); setQuery(""); }} className="flex min-h-[60px] w-full items-center gap-3.5 rounded-[14px] px-3.5 py-2.5 text-left hover:bg-ground">
                       <span className="h-[22px] w-[22px] flex-none rounded-full border-2 border-radio" />

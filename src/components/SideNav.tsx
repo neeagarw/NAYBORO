@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Logo";
+import { TabLink } from "@/components/TabLink";
 import { Avatar, BellIcon } from "@/components/ui";
 import type { Me } from "@/components/BottomNav";
 
@@ -46,7 +47,7 @@ export function SideNav({ me, badge: badge0, fresh: fresh0, admin = false }: { m
         {(admin ? [...ITEMS, ["/admin", "Admin", <path key="a" d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />] as [string, string, React.ReactNode]] : ITEMS).map(([href, label, icon]) => {
           const on = path === href || path.startsWith(href + "/") || owner === href;
           return (
-            <Link key={href} href={href} aria-current={on ? "page" : undefined}
+            <TabLink key={href} href={href} aria-current={on ? "page" : undefined}
               className={`relative flex h-12 items-center gap-3.5 rounded-2xl px-3 text-[16px] ${on ? "bg-green-tint font-bold text-green" : "font-semibold text-ink hover:bg-surface"}`}>
               {href === "/you" ? (me ? <span aria-hidden="true"><Avatar id={me.id} name={me.name} url={me.photo} size={26} radius={999} /></span> : <Icon><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6" /></Icon>)
                 : href === "/activity" ? <span aria-hidden="true" className="flex w-[22px] justify-center"><BellIcon /></span>
@@ -54,7 +55,7 @@ export function SideNav({ me, badge: badge0, fresh: fresh0, admin = false }: { m
               {label}
               {href === "/chats" && badge > 0 && <span className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange px-[5px] text-[11px] font-extrabold text-ink" aria-label={`${badge} new`}>{badge}</span>}
               {href === "/activity" && fresh && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-orange" aria-label="New" />}
-            </Link>
+            </TabLink>
           );
         })}
       </nav>

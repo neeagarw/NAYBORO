@@ -70,12 +70,13 @@ function AvatarWithPhoto({ url, style, name, tone }: { url: string; style: React
     if (el?.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
   }, []);
   return (
-    <span style={style} className={`relative flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${state === "ok" ? "" : tone}`}>
-      {state !== "ok" && initials(name)}
+    // The initials are the loading state, in the same circle; the photo fades in over them (never both visible).
+    <span style={style} className={`relative flex flex-none items-center justify-center overflow-hidden font-display font-extrabold ${tone}`}>
+      <span aria-hidden={state === "ok" || undefined}>{initials(name)}</span>
       {state !== "failed" && (
         // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
         <img ref={img} src={url} alt="" onLoad={() => setState("ok")} onError={() => setState("failed")}
-          className={`absolute inset-0 h-full w-full object-cover object-[50%_30%] ${state === "ok" ? "opacity-100" : "opacity-0"}`} />
+          className={`absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-opacity duration-200 ${state === "ok" ? "opacity-100" : "opacity-0"}`} />
       )}
     </span>
   );
@@ -180,8 +181,10 @@ export function ChipRow({ label, className = "", wrapClass = "", children }: { l
     if (c.left < r.left || c.right > r.right - 24) row.scrollBy({ left: c.left - r.left - (r.width - c.width) / 2, behavior: "smooth" });
   });
   return (
-    <div className={wrapClass}>
-      <div ref={ref} role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row chip-fade flex gap-2 overflow-x-auto ${className}`}>{children}<span aria-hidden="true" className="w-6 flex-none" /></div>
+    <div className={`relative ${wrapClass}`}>
+      <div ref={ref} role={label ? "toolbar" : undefined} aria-label={label} className={`chip-row flex gap-2 overflow-x-auto ${className}`}>{children}<span aria-hidden="true" className="w-6 flex-none" /></div>
+      {/* The fade is a plain overlay, not a CSS mask: iPhone Safari draws a masked scrolling row as a black bar. */}
+      <span aria-hidden="true" className="chip-fade pointer-events-none absolute inset-y-0 right-0 w-9" />
     </div>
   );
 }

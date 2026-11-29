@@ -2,6 +2,7 @@
 
 /* Nayboro design tokens. Source of truth: design/mockups/*.html */
 :root {
+  color-scheme: light; /* the app has one look: iPhone dark mode must not restyle controls */
   --green: #1f6f6b; /* brand teal (token kept as "green" so every screen follows) */
   --green-dark: #175654;
   --green-tint: #e0efec;
@@ -29,6 +30,7 @@
   --photo-dash: #f3c3b4;
   --warn-tint: #fbe9e6;
   --ground: #f3f7f5;
+  --ground-clear: rgb(243 247 245 / 0); /* the ground colour, fully see-through (for fades) */
   --surface: #ffffff;
   --line: #d6e2de;
   --line-soft: #e3ebe8;
@@ -163,13 +165,9 @@ body {
 
 /* Filter rows that scroll sideways (see ChipRow in components/ui.tsx): fade + a round button while there is more. */
 .chip-fade {
-  /* the next chip fades out at the right edge, so the row clearly scrolls */
-  mask-image: linear-gradient(to right, black calc(100% - 36px), transparent);
-  -webkit-mask-image: linear-gradient(to right, black calc(100% - 36px), transparent);
+  /* the next chip fades into the page at the right edge, so the row clearly scrolls. From the ground colour at 0%
+     opacity (never "transparent", which Safari blends through black) to the ground colour. */
+  background: linear-gradient(to right, var(--ground-clear), var(--ground));
 }
 .chip-row { scrollbar-width: none; }
-.chip-row-more {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent calc(100% - 8px));
-  mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent calc(100% - 8px));
-}
 .chip-row::-webkit-scrollbar { display: none; }

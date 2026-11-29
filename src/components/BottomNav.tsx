@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TabLink } from "@/components/TabLink";
 import { Avatar } from "@/components/ui";
 
 export type Tab = "explore" | "people" | "chats" | "you";
@@ -30,11 +30,11 @@ export function BottomNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: M
       {ITEMS.map(([key, href, label, icon]) => {
         const on = key === tab;
         return (
-          <Link key={key} href={href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-1 py-1.5 text-xs ${on ? "font-bold text-green" : "font-semibold text-muted"}`}>
+          <TabLink key={key} href={href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-1 py-1.5 text-xs ${on ? "font-bold text-green" : "font-semibold text-muted"}`}>
             <span className={`flex h-[30px] w-14 items-center justify-center rounded-full ${on ? "bg-green-tint" : ""}`}>{key === "you" && me ? <YouMark me={me} /> : <Icon>{icon}</Icon>}</span>
             {key === "chats" && badge > 0 && <Badge n={badge} className="absolute left-[54%] top-0.5" />}
             {label}
-          </Link>
+          </TabLink>
         );
       })}
     </nav>

@@ -238,7 +238,9 @@ with sync_playwright() as p:
     A.goto(B + "/explore/ask")
     A.get_by_label("Your question").fill("Any weekend cricket groups around Garland?")
     expect(A.get_by_text("42 / 300")).to_be_visible()
-    expect(A.get_by_role("button", name=re.compile("· suggested$"))).to_have_attribute("aria-pressed", "true")
+    # The asker picks the topic (required): Post waits until one is picked
+    expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Pick a topic to post.")).to_be_visible()
+    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Sports").click()
     A.get_by_role("switch", name=re.compile("^Ask anonymously")).click()
     expect(A.get_by_text("Posting as Anonymous")).to_be_visible()
     shot(A, "s09_ask")
@@ -396,6 +398,7 @@ with sync_playwright() as p:
     psql(f"insert into questions (author_id, body) select '{me}', 'Filler question number ' || g from generate_series(1,4) g")
     A.goto(B + "/explore/ask")
     A.get_by_label("Your question").fill("Any badminton courts open late in Garland?")
+    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Sports").click()
     A.get_by_role("button", name="Post question").click()
     expect(A.get_by_text("You have asked 5 questions today. Try again tomorrow.")).to_be_visible()
 
