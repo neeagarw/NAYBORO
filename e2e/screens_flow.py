@@ -215,20 +215,34 @@ with sync_playwright() as p:
     expect(popup).to_contain_text(re.compile(r"\d+ (near you|from Rajasthan) interested"))
     expect(popup).to_contain_text("Hosted by DFW Desi Kitchens")
     # The first trip to an organizer's page explains where it goes and that we aren't affiliated
-    popup.get_by_role("link", name=re.compile("^Event site")).click()
-    panel = A.get_by_role("dialog", name="Opening the organizer's page")
+    popup.get_by_role("link", name=re.compile("^Organizer site")).click()
+    panel = A.get_by_role("dialog", name=re.compile(r"^Opening the organizer.s page"))
     expect(panel).to_contain_text("isn't affiliated"); expect(panel).to_contain_text("example.com")
     panel.get_by_role("button", name="Cancel").click()
     A.get_by_role("button", name="About these events").first.click()
     expect(A.get_by_role("dialog")).to_contain_text("Our team picks these DFW events"); A.get_by_role("button", name="Got it").click()
     cricket.get_by_role("button", name=re.compile("I'm interested")).click()
     expect(cricket.get_by_role("button", name=re.compile("Interested"))).to_have_attribute("aria-pressed", "true")
-    # Kinds live in one Category menu; the button shows the chosen one
+    # Kinds live in one Category menu; the button shows the chosen one. Keyboard only, start to finish:
     bar = A.get_by_role("toolbar", name="Filter events")
-    bar.get_by_role("button", name="Category").click()
-    A.get_by_role("radio", name=re.compile(r"^Sports")).click()
-    expect(bar.get_by_role("button", name="Sports")).to_have_attribute("aria-pressed", "true")
+    cat = bar.get_by_role("button", name="Category"); cat.focus(); A.keyboard.press("Enter")
+    menu = A.get_by_role("dialog")
+    expect(menu.get_by_role("radio", name="All categories")).to_be_focused()         # focus lands on the selected one
+    for _ in range(12): A.keyboard.press("Tab")
+    assert A.evaluate("document.activeElement.closest('[role=dialog]') !== null")     # Tab stays inside
+    A.keyboard.press("Escape"); expect(menu).to_be_hidden(); expect(cat).to_be_focused()   # Escape returns to Category
+    A.keyboard.press("Enter"); sports = menu.get_by_role("radio", name=re.compile(r"^Sports"))
+    for _ in range(12):
+        if A.evaluate("document.activeElement.textContent.startsWith('Sports')"): break
+        A.keyboard.press("Tab")
+    A.keyboard.press("Enter")
+    expect(bar.get_by_role("button", name="Sports")).to_have_attribute("aria-pressed", "true"); expect(bar.get_by_role("button", name="Sports")).to_be_focused()
     expect(A.locator("main:visible")).to_contain_text("Saturday morning cricket meetup"); expect(A.locator("main:visible")).not_to_contain_text("Rajasthani food pop-up")
+    # The choice is in the address: a reload (or a copied link) reopens the same results
+    expect(A).to_have_url(re.compile(r"tab=events&cat=Sports$")); A.reload()
+    expect(A.get_by_role("toolbar", name="Filter events").get_by_role("button", name="Sports")).to_have_attribute("aria-pressed", "true")
+    expect(A.locator("main:visible")).not_to_contain_text("Rajasthani food pop-up")
+    bar = A.get_by_role("toolbar", name="Filter events")
     bar.get_by_role("button", name="All", exact=True).click(); expect(bar.get_by_role("button", name="Category")).to_be_visible()
     shot(A, "s08_events")
 
@@ -498,6 +512,11 @@ with sync_playwright() as p:
     Bp.goto(B + "/explore?tab=events"); ev = Bp.locator("main:visible")
     expect(ev).to_contain_text("Big D Bhangra Competition"); expect(ev.locator("img[src^='/event-icons/']").first).to_be_visible()
     expect(ev).not_to_contain_text("swap for official page"); expect(ev).not_to_contain_text("Kartika Maasa")     # waiting for a check
+    # Links say where they go; a date-only event never shows a made-up midnight-to-midnight time
+    bhangra = ev.locator("article").filter(has_text="Big D Bhangra Competition")
+    expect(bhangra.get_by_role("link", name=re.compile(r"^Tickets"))).to_have_attribute("href", re.compile("eventbrite"))
+    expect(ev).not_to_contain_text("12:00 AM to 11:59 PM")
+    expect(ev.locator("article").filter(has_text="Goodyear Cotton Bowl Classic").first).to_contain_text("Time to be announced")
     # A team member's profile shows the badge; their posts don't
     Bp.goto(B + "/p/d0000000-0000-0000-0000-000000000004")
     expect(Bp.get_by_text("Nayboro Team")).to_be_visible(); expect(Bp.get_by_text("Part of the team that runs Nayboro.")).to_be_visible()

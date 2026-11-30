@@ -83,17 +83,40 @@ function AvatarWithPhoto({ url, style, name, tone }: { url: string; style: React
   );
 }
 
+// A bottom sheet that behaves as a real modal dialog for keyboards and screen readers: focus moves into it when it
+// opens (to the selected option, else the first control), Tab and Shift+Tab stay inside it, and Escape (or closing
+// it any way) puts focus back on whatever opened it.
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 export function Sheet({ open, onClose, title, label, children }: { open: boolean; onClose: () => void; title?: React.ReactNode; label: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const opener = document.activeElement as HTMLElement | null;
+    const el = box.current;
+    const items = () => Array.from(el?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((x) => x.offsetParent !== null);
+    (el?.querySelector<HTMLElement>('[aria-checked="true"], [aria-selected="true"]') ?? items()[0] ?? el)?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); close.current(); return; }
+      if (e.key !== "Tab") return;
+      const list = items();
+      if (!list.length) { e.preventDefault(); return; }
+      const first = list[0], last = list[list.length - 1], at = document.activeElement as HTMLElement | null;
+      if (!el?.contains(at)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener("keydown", k);
-    return () => document.removeEventListener("keydown", k);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener("keydown", k);
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, [open]);
   if (!open) return null;
   return (
     <div className="absolute inset-0 z-20 flex items-end bg-[rgba(23,32,27,.35)]" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={label} className="flex max-h-[88%] w-full flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-6 pt-2.5">
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="flex max-h-[88%] w-full flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-6 pt-2.5 outline-none">
         <div className="mx-auto mb-1 h-[5px] w-10 flex-none rounded bg-line" />
         {title && <h3 className="m-0 font-display text-[22px] font-extrabold">{title}</h3>}
         {children}

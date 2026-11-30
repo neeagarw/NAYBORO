@@ -69,6 +69,26 @@ def questions():
 KIND = [("Temple", "Temple"), ("Community / Dance", "Dance & culture"), ("Community / Arts", "Dance & culture"),
         ("Community", "Community"), ("New Year", "New Year's Eve"), ("Christmas", "Christmas"), ("Concert", "Concert"),
         ("Comedy", "Comedy"), ("Sports", "Sports")]
+# Where a link goes, named honestly on the card: the organizer's own site, a ticket seller, or a local guide.
+TICKET_SITES = ("ticketmaster.com", "eventbrite.com", "axs.com", "seatgeek.com", "livenation.com", "tickets.")
+GUIDE_SITES = ("thescoutguide.com", "mommypoppins.com", "onestowatch.com", "vonbk.com", "bucketlisters.com",
+               "visitdallas.com", "visitfrisco.com", "events.sulekha.com", "culturemap.com", "dfwchild.com")
+
+def link_kind(url, note):
+    host = re.sub(r"^https?://", "", url).split("/")[0].lower()
+    if any(host == g or host.endswith("." + g) or (g.endswith(".") and host.startswith(g)) for g in TICKET_SITES):
+        return "tickets"
+    if any(host == g or host.endswith("." + g) for g in GUIDE_SITES) or re.search(r"\bguide\b|swap", note, re.I):
+        return "guide"
+    return "organizer"
+
+# Corrections the team verified after the Sheet was made (keep them here until the Sheet has them).
+FIXES = {
+    # Live Nation / Ticketmaster: Sat Dec 5, 2026, 8:00 PM, Music Hall at Fair Park.
+    "dfw-e-ali-wong-live-20261205": {"time": "8:00 PM",
+        "url": "https://www.ticketmaster.com/ali-wong-live-dallas-texas-12-05-2026/event/0C00650BA25B587B"},
+}
+
 HOLD = re.compile(r"swap|confirm|add official|needs time|check registration|omits year", re.I)
 
 def kind_of(cat):
@@ -122,6 +142,11 @@ def events():
             description=str(d.get("Description") or "").strip(), note=note,
             # Spec: check rows marked "Check" or with a note to swap a link or confirm details before publishing.
             publish=bool(url) and free != "Check" and not HOLD.search(note)))
+        e = out[-1]
+        e.update(FIXES.get(e["key"], {}))
+        # Only a date in the source: say so plainly (never a made-up 12:00 AM to 11:59 PM).
+        e["time"] = e["time"] or "Time to be announced"
+        e["link"] = link_kind(e["url"], note) if e["url"] else "organizer"
     # The organizer's image column is reference only (needs permission): it is never copied.
     return out
 

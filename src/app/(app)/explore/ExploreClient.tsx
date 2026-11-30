@@ -13,16 +13,17 @@ import { RootsCard, type Roots } from "./RootsCard";
 import { QuestionCard, useQuestionActions, type Question, type Answer } from "./QuestionCard";
 export type { Question, Answer };
 export type Event = { id: string; title: string; starts_at: string; ends_at: string | null; place_name: string; price_label: string; kind: string; host_name: string; url: string; interested_count: number | null; i_am_interested: boolean;
-  time_label: string | null; city: string | null; free: string | null; icon: string | null };
+  time_label: string | null; city: string | null; free: string | null; icon: string | null;
+  link_kind?: "organizer" | "tickets" | "guide"; address?: string | null };
 
 export type TopicCfg = { name: string; tone: string };
 
 // Each list load gets a number; a reply that arrives after a newer request started is ignored.
 let loadSeq = 0;
 
-export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
+export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", initialEKind = null, questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
   /** Topics that have questions for this person: only those get a chip. */
-  chipTopics: string[]; initialTab: "q" | "e"; initialEChip?: string; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
+  chipTopics: string[]; initialTab: "q" | "e"; initialEChip?: string; initialEKind?: string | null; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
   topics: TopicCfg[]; tz: string; unanswered: number; roots: Roots | null; rootsInterest: Record<string, string>;
 }) {
   const toneOf = (name: string) => TONE_CLASS[topics.find((t) => t.name === name)?.tone ?? "grey"];
@@ -119,7 +120,17 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
   const kinds = [...new Set(events.map((e) => e.kind))].sort((a, b) => (EVENT_KIND_ORDER.indexOf(a) + 1 || 99) - (EVENT_KIND_ORDER.indexOf(b) + 1 || 99));
   // Four filters stay in view (your saved events too); the kinds live in one Category menu.
   const eChips = ["All", "This week", "Free", "Interested"];
-  const [eKind, setEKind] = useState<string | null>(null);
+  const [eKind, setEKind] = useState<string | null>(initialEKind);
+  // The filters live in the address, so a reload or a copied link reopens the same results.
+  const eventsUrl = (chip: string, kind: string | null) => {
+    const q = new URLSearchParams({ tab: "events" });
+    if (chip !== "All") q.set("chip", chip);
+    if (kind) q.set("cat", kind);
+    return `/explore?${q}`;
+  };
+  useEffect(() => {
+    if (tab === "e") window.history.replaceState(null, "", eventsUrl(eChip, eKind));
+  }, [tab, eChip, eKind]);
   const [kindMenu, setKindMenu] = useState(false);
   const eList = events.filter((e) =>
     (eChip === "All" || (eChip === "This week" ? isThisWeek(e.starts_at, e.ends_at) : eChip === "Free" ? e.price_label === "Free" : eChip === "Interested" ? liked.includes(e.id) : true))
@@ -129,7 +140,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", qu
   function switchTab(t: "q" | "e") {
     setTab(t);
     // Update the address without a server round trip (no reload flash); Next keeps it in sync.
-    window.history.replaceState(null, "", t === "e" ? "/explore?tab=events" : "/explore");
+    window.history.replaceState(null, "", t === "e" ? eventsUrl(eChip, eKind) : "/explore");
   }
   const act = useQuestionActions({
     setAnswers, toast,
