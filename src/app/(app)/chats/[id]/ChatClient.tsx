@@ -152,19 +152,26 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
 
       <main ref={threadRef} aria-live="polite" className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-4 pb-4 pt-3.5">
         {older && <button onClick={loadOlder} disabled={loadingOlder} className="mb-1 self-center rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold text-green">{loadingOlder ? "Loading…" : "Load earlier messages"}</button>}
-        {msgs.map((m) => {
+        {msgs.map((m, i) => {
           const day = dayBreaks[m.id];
           const mine = m.sender_id === me;
+          // One time per run of messages (same person, within 5 minutes), inside the last bubble of the run.
+          const next = msgs[i + 1];
+          const last = !next || next.sender_id !== m.sender_id || !!dayBreaks[next.id] || new Date(next.created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60_000;
+          const stamp = (
+            <span className={`ml-2 inline-block translate-y-[3px] whitespace-nowrap text-[11px] ${mine ? "text-white/90" : "text-muted"} ${last ? "" : "sr-only"}`}>
+              <span className="sr-only">, </span>{time(m.created_at)}{m.edited_at ? " · edited" : ""}
+            </span>
+          );
           return (
-            <div key={m.id} className="contents">
+            <div key={m.id} className={`contents`}>
               {day && <span className="self-center pb-1 pt-2 text-xs font-semibold text-muted">{day}</span>}
               {mine ? (
                 <button onClick={() => setMsgMenu(m)} aria-haspopup="dialog"
-                  className="max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-green px-3.5 py-[11px] text-left text-[15px] leading-[1.45] text-white">{m.body}<span className="sr-only"> (yours, tap to edit or delete)</span></button>
+                  className={`max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-green px-3.5 py-[9px] text-left text-[15px] leading-[1.45] text-white ${last ? "mb-1.5" : ""}`}>{m.body}{stamp}<span className="sr-only"> (yours, tap to edit or delete)</span></button>
               ) : (
-                <div className="max-w-[78%] self-start whitespace-pre-wrap break-words rounded-[20px_20px_20px_6px] border border-line-soft bg-surface px-3.5 py-[11px] text-[15px] leading-[1.45]"><LinkText text={m.body} /></div>
+                <div className={`max-w-[78%] self-start whitespace-pre-wrap break-words rounded-[20px_20px_20px_6px] border border-line-soft bg-surface px-3.5 py-[9px] text-[15px] leading-[1.45] ${last ? "mb-1.5" : ""}`}><LinkText text={m.body} />{stamp}</div>
               )}
-              <span className={`px-1.5 pb-1.5 text-[11px] text-muted ${mine ? "self-end" : "self-start"}`}>{time(m.created_at)}{m.edited_at ? " · edited" : ""}</span>
             </div>
           );
         })}

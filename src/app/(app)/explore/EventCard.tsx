@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Sheet, Tag, ClockIcon, PinIcon, ExternalIcon, useDismissed } from "@/components/ui";
-import { eventDateLine, fmtIn } from "@/lib/time";
+import { eventDateLine, eventTimeText } from "@/lib/time";
 import type { Event } from "./ExploreClient";
+import { KIND_ICON } from "@/config/app";
 
 /** What a link is, named the same way on the card, for screen readers and in the leaving panel. */
 export const LINK = {
@@ -18,12 +19,7 @@ const domainOf = (url: string) => { try { return new URL(url).hostname.replace(/
 export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
   e: Event; tz: string; on: boolean; interestLine: string; onToggle: () => void; onOpen: (e: Event, ev: React.MouseEvent) => void;
 }) {
-  // A time only when there really is one: a whole-day span (00:00 to 23:59) means the source gave only a date.
-  const clock = (iso: string) => fmtIn(iso, tz, { hour: "2-digit", minute: "2-digit", hour12: false });
-  const dateOnly = clock(e.starts_at) === "00:00" && (!e.ends_at || clock(e.ends_at) === "23:59");
-  const time = e.time_label ?? (dateOnly ? "Time to be announced"
-    : e.ends_at && fmtIn(e.ends_at, tz, { day: "numeric" }) !== fmtIn(e.starts_at, tz, { day: "numeric" }) ? null
-    : [e.starts_at, e.ends_at].filter(Boolean).map((x) => fmtIn(x!, tz, { hour: "numeric", minute: "2-digit" })).join(" to "));
+  const time = eventTimeText(e, tz);
   // The city once: "Addison" not "Addison, Addison"; a venue that already names its city stands alone.
   const v = (e.place_name ?? "").trim(), c = (e.city ?? "").trim();
   const place = !v ? c : !c || v.toLowerCase().includes(c.toLowerCase()) ? v : `${v}, ${c}`;
@@ -34,27 +30,28 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
   const showHost = !!host && !(venue && (venue.includes(host) || host.includes(venue)));
   const when = [eventDateLine(e.starts_at, e.ends_at, tz), time || "times on the event site"].join(" · ");
   return (
-    <article className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-4">
+    <article className="flex flex-col gap-2.5 rounded-[22px] border border-line-soft bg-surface p-4">
       <div className="flex gap-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element -- small static icon from /public */}
-        <img src={`/event-icons/${e.icon ?? "nayboro-icon-gathering"}.png`} alt="" width={52} height={52} className="h-[52px] w-[52px] flex-none rounded-[14px] bg-green-tint" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <img src={`/event-icons/${e.icon ?? KIND_ICON[e.kind] ?? "nayboro-icon-gathering"}.png`} alt="" width={52} height={52} className="h-[52px] w-[52px] flex-none rounded-[14px] bg-green-tint" />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* Title first and strongest; then one date-and-time line; then where; price always first in the tags. */}
-          <h3 className="m-0 text-[18px] font-extrabold leading-[1.3]">
-            <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)} className="underline-offset-2 hover:underline">{e.title}</a>
+          <h3 className="m-0 text-[17px] font-extrabold leading-[1.3]">
+            {e.title}
           </h3>
           <span className="flex items-start gap-1.5 text-[14px] font-semibold text-green"><span className="mt-0.5 flex-none"><ClockIcon /></span>{when}</span>
           {place && <span className="flex items-start gap-1.5 text-[14px] text-muted"><span className="mt-0.5 flex-none"><PinIcon size={15} /></span>{place}</span>}
           {showHost && <span className="text-[13px] text-muted">Hosted by {e.host_name}</span>}
           <span className="flex flex-wrap items-center gap-1.5 pt-1">
-            {e.price_label && <Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag>}
+            {/* A price only when we know one ("Free", "$25", "From $40"); "Tickets" alone is already the link below. */}
+            {e.price_label && e.price_label !== "Tickets" && <Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag>}
             <Tag tone="blue">{e.kind}</Tag>
           </span>
         </div>
       </div>
       {/* Only a real count (5+, rule 4) gets a line; otherwise the row stays clean. */}
       {interestLine && <span className="text-[13px] font-semibold text-slate">{interestLine}</span>}
-      <div className="flex items-center justify-between gap-3 border-t border-line-soft pt-3">
+      <div className="flex items-center justify-between gap-3 lg:pl-[66px]">
         <button aria-pressed={on} onClick={onToggle}
           className={`flex h-11 flex-none items-center justify-center rounded-[14px] border-2 border-green px-4 text-[15px] font-bold ${on ? "bg-green text-white" : "bg-surface text-green"}`}>{on ? "Interested" : "I'm interested"}</button>
         <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)}

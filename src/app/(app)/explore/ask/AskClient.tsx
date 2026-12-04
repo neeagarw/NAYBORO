@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
 import { Chip, friendly, useToast, TONE_CLASS } from "@/components/ui";
@@ -23,6 +23,36 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState<{ body: string; topic: string } | null>(null);
 
+  // The draft survives a refresh or a closed tab (this browser, this account) until it's posted or discarded.
+  const draftKey = `nayboro-ask-draft:${userId}`;
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const d = JSON.parse(localStorage.getItem(draftKey) ?? "null") as { text?: string; details?: string; topic?: string | null; anon?: boolean } | null;
+        if (d && !initialText) {
+          // Never over anything typed before the draft loaded.
+          if (d.text) setText((cur) => (cur ? cur : d.text!.slice(0, MAX)));
+          if (d.details) setDetails((cur) => (cur ? cur : d.details!));
+          if (d.topic && topics.some((x) => x.name === d.topic)) setManual(d.topic);
+          if (d.anon) setAnon(true);
+        }
+      } catch { /* private mode or bad JSON: start empty */ }
+      setRestored(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [draftKey, initialText, topics]);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      // Only what the person wrote: a question prefilled from search ("Ask it") isn't a draft until they change it.
+      const untouched = text === initialText.slice(0, MAX) && !details && !manual && !anon;
+      if (!text.trim() && !details.trim()) localStorage.removeItem(draftKey);
+      else if (!untouched) localStorage.setItem(draftKey, JSON.stringify({ text, details, topic: manual, anon }));
+    } catch { /* storage full or blocked */ }
+  }, [restored, draftKey, text, details, manual, anon, initialText]);
+  const clearDraft = () => { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } };
+
   // The same topics as Explore's chips (one source: the topics table), General included.
   const topic = manual || null;
   const selling = SELLING_PATTERN.test(text);
@@ -37,6 +67,7 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
     const { error } = await getClient().from("questions").insert({ author_id: userId, body, details: details.trim(), topic: t, scope: "near", is_anonymous: anon });
     setPosting(false);
     if (error) return toast(friendly(error, "Couldn't post. Please try again."));
+    clearDraft();
     setPosted({ body, topic: t });
   }
 
@@ -67,15 +98,15 @@ export function AskClient({ userId, name, area, topics, initialText = "" }: { us
   return (
     <div className="app-frame">
       <div className="grid grid-cols-[auto_1fr_auto] items-center px-5 pb-2 pt-4">
-        <button onClick={() => (text.trim() ? setDiscard(true) : router.push("/explore"))} className="min-h-11 pr-3 text-[16px] font-semibold">Cancel</button>
+        <button onClick={() => (text.trim() || details.trim() ? setDiscard(true) : router.push("/explore"))} className="min-h-11 w-[72px] text-left text-[16px] font-semibold">Cancel</button>
         <h1 className="m-0 text-center text-[17px] font-bold">Ask a question</h1>
-        <span className="w-[64px]" />
+        <span aria-hidden="true" className="w-[72px]" />
       </div>
       {discard && (
         <div className="mx-5 mb-2 flex items-center gap-2 rounded-2xl bg-orange-tint py-2 pl-3.5 pr-2 text-sm font-semibold text-orange-ink">
           <span className="flex-1">Discard this question?</span>
           <button onClick={() => setDiscard(false)} className="h-11 rounded-[14px] bg-white px-4 text-sm font-bold text-green">Keep</button>
-          <button onClick={() => router.push("/explore")} className="h-11 rounded-[14px] bg-orange px-4 text-sm font-bold text-ink">Discard</button>
+          <button onClick={() => { clearDraft(); router.push("/explore"); }} className="h-11 rounded-[14px] bg-orange px-4 text-sm font-bold text-ink">Discard</button>
         </div>
       )}
 

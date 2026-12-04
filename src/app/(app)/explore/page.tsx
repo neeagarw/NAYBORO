@@ -46,11 +46,11 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
   const photos = await signPhotos([...answers.map((a) => a.photo_path), ...((qs ?? []) as Question[]).map((q) => q.author_photo), ...(roots?.faces ?? []).map((f) => f.photo)]);
 
   return (
-    <AppShell tab="explore" title="Explore" compact>
+    <AppShell tab="explore" title="Explore" compact wide>
       <ExploreClient
         key={listKey(questions, (q) => `${q.id}:${q.answer_count}`)}
         initialTab={tab === "events" ? "e" : "q"}
-        initialEChip={["This week", "Free", "Interested"].includes(String(chip)) ? String(chip) : "All"}
+        initialEChip={chip === "This week" ? "Next 7 days" : ["Next 7 days", "Free", "Interested"].includes(String(chip)) ? String(chip) : "All"}
         initialEKind={typeof cat === "string" && eventList.some((e) => e.kind === cat) ? cat : null}
         questions={questions}
         answers={answers}
@@ -60,6 +60,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
         topics={cfg.topics}
         chipTopics={chipTopics.map((t) => t.name)}
         tz={cfg.metro?.timezone ?? "UTC"}
+        metro={cfg.metro?.name ?? ""}
         unanswered={unanswered ?? 0}
         roots={roots}
       />

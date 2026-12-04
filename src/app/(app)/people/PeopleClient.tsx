@@ -35,7 +35,9 @@ const fromLine = (p: Person) => (p.shown_root ? `From ${p.shown_root}` : null);
 
 const noSubscribe = () => () => {};
 
-export function PeopleClient({ initial, hellos, counts, area, metro, myInterests, photos: initialPhotos, verbs, inviteBase }: {
+export function PeopleClient({ initial, hellos, counts, area, metro, myInterests, photos: initialPhotos, verbs, inviteBase, chatCount = 0 }: {
+  /** How many chats you have: when People is empty, "Open Chats" is the next step. */
+  chatCount?: number;
   initial: Person[]; hellos: Hello[]; counts: Counts | null; area: string; metro: string; myInterests: string[]; photos: Record<string, string>; verbs: Verbs;
   /** Where invites point (the public site when this is the private beta); empty = this site. */
   inviteBase: string;
@@ -199,7 +201,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
           </div>
         )}
         {loading && (
-          <div role="status" aria-label="Loading people" className="overflow-hidden rounded-[20px] border border-line-soft bg-surface">
+          <div role="status" aria-label="Loading people" className="late overflow-hidden rounded-[20px] border border-line-soft bg-surface">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex items-center gap-3 border-t border-line-soft px-4 py-3 first:border-t-0">
                 <span className="h-11 w-11 flex-none animate-pulse rounded-full bg-line-soft motion-reduce:animate-none" />
@@ -219,15 +221,20 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
           const filtered = chip !== "foryou";
           return (
             <section aria-label={empty ? "No one here yet" : "Invite friends"} className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
-              <b className="text-[16px]">{!empty ? "That's everyone near you so far" : filtered ? "No one here for this filter yet" : "No one new to meet right now"}</b>
-              <span className="text-[14px] leading-snug text-muted">{empty && !filtered ? "People you already chat with are in Chats." : `Nayboro is new in ${metro || "your area"}. Invite friends from home to grow the list.`}</span>
-              {empty && (filtered
-                ? <button onClick={() => pick("foryou")} className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">See all people</button>
-                : <Link href="/explore?tab=events" className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">Explore local events</Link>)}
+              <b className="text-[16px]">{!empty ? "That's everyone near you so far" : filtered ? "No one here for this filter yet" : chatCount ? "You've met everyone here so far" : "No matches near you yet"}</b>
+              <span className="text-[14px] leading-snug text-muted">
+                {empty && !filtered && chatCount ? "People you already chat with don't show here. Your conversations are in Chats."
+                  : empty && !filtered ? `Nayboro is new in ${metro || "your area"}. Invite friends from home, or add interests so we can match you with more people.`
+                  : `Nayboro is new in ${metro || "your area"}. Invite friends from home to grow the list.`}
+              </span>
+              {/* The first button is always the next step that can lead to a person. */}
+              {empty && filtered && <button onClick={() => pick("foryou")} className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">See all people</button>}
+              {empty && !filtered && chatCount > 0 && <Link href="/chats" className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">Open Chats</Link>}
               <div className={`grid gap-2 ${canShare ? "grid-cols-2" : "grid-cols-1"}`}>
-                <button onClick={copyInvite} className="flex h-11 items-center justify-center gap-2 rounded-[14px] border-2 border-line bg-surface text-[15px] font-bold"><PersonPlusIcon />{canShare ? "Copy invite link" : "Invite a friend: copy link"}</button>
-                {canShare && <button onClick={shareInvite} className={`flex h-11 items-center justify-center rounded-[14px] text-[15px] font-bold ${empty ? "border-2 border-line bg-surface" : "bg-green text-white"}`}>Invite a friend</button>}
+                <button onClick={copyInvite} className={`flex h-11 items-center justify-center gap-2 rounded-[14px] text-[15px] font-bold ${empty && !filtered && !chatCount && !canShare ? "bg-green text-white" : "border-2 border-line bg-surface"}`}><PersonPlusIcon />{canShare ? "Copy invite link" : "Invite a friend: copy link"}</button>
+                {canShare && <button onClick={shareInvite} className={`flex h-11 items-center justify-center rounded-[14px] text-[15px] font-bold ${empty && (filtered || chatCount) ? "border-2 border-line bg-surface" : "bg-green text-white"}`}>Invite a friend</button>}
               </div>
+              {empty && !filtered && !chatCount && <Link href="/you/edit" className="flex min-h-11 items-center justify-center text-[15px] font-bold text-green">Add interests</Link>}
             </section>
           );
         })()}

@@ -96,7 +96,8 @@ export function Sheet({ open, onClose, title, label, children }: { open: boolean
     const opener = document.activeElement as HTMLElement | null;
     const el = box.current;
     const items = () => Array.from(el?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((x) => x.offsetParent !== null);
-    (el?.querySelector<HTMLElement>('[aria-checked="true"], [aria-selected="true"]') ?? items()[0] ?? el)?.focus();
+    // Start on the selected option, else the first thing to act on (the close button only when it's all there is).
+    (el?.querySelector<HTMLElement>('[aria-checked="true"], [aria-selected="true"]') ?? items().find((x) => !x.dataset.close) ?? items()[0] ?? el)?.focus();
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); close.current(); return; }
       if (e.key !== "Tab") return;
@@ -115,10 +116,16 @@ export function Sheet({ open, onClose, title, label, children }: { open: boolean
   }, [open]);
   if (!open) return null;
   return (
-    <div className="absolute inset-0 z-20 flex items-end bg-[rgba(23,32,27,.35)]" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="flex max-h-[88%] w-full flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-6 pt-2.5 outline-none">
-        <div className="mx-auto mb-1 h-[5px] w-10 flex-none rounded bg-line" />
-        {title && <h3 className="m-0 font-display text-[22px] font-extrabold">{title}</h3>}
+    // Phones: a sheet from the bottom. Laptops: a centred dialog. Both close with ✕, Escape or a tap outside.
+    <div className="absolute inset-0 z-20 flex items-end bg-[rgba(23,32,27,.35)] lg:fixed lg:items-center lg:justify-center lg:p-6" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="flex max-h-[88%] w-full flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-6 pt-2.5 outline-none lg:max-h-[80vh] lg:max-w-[480px] lg:rounded-[28px] lg:pt-5 lg:shadow-[0_20px_60px_rgba(23,32,27,.25)]">
+        <div className="mx-auto mb-1 h-[5px] w-10 flex-none rounded bg-line lg:hidden" />
+        <div className="flex items-start justify-between gap-3">
+          {title ? <h3 className="m-0 font-display text-[22px] font-extrabold">{title}</h3> : <span />}
+          <button type="button" data-close="1" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted hover:bg-ground">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
         {children}
       </div>
     </div>

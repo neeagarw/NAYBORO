@@ -37,17 +37,20 @@ export const shellData = cache(async () => {
 });
 
 /** Header (logo + bell, then title) + body, scrolling together, + bottom nav with the Chats badge. */
-export async function AppShell({ tab, title, sub, head, children, overlay, compact }: {
+export async function AppShell({ tab, title, sub, head, children, overlay, compact, wide }: {
   tab: Tab; title: string; sub?: React.ReactNode; head?: React.ReactNode; children: React.ReactNode; overlay?: React.ReactNode;
   /** No visible title (Explore): the logo row is enough; the title stays for screen readers. */
   compact?: boolean;
+  /** Laptops: a wider frame (Explore, for two columns of events). */
+  wide?: boolean;
 }) {
   const { badge, fresh, me } = await shellData();
 
   const header = (
       <div className="flex flex-col gap-2.5 px-5 pb-2 pt-3">
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/explore" aria-label="Nayboro home" className="lg:invisible"><Logo size={30} /></Link>
+        {/* Laptops have the sidebar (logo, and Activity with its dot): one way in, so this row is phones only. */}
+        <div className="flex items-center justify-between gap-3 lg:hidden">
+          <Link href="/explore" aria-label="Nayboro home"><Logo size={30} /></Link>
           <Bell fresh={fresh} />
         </div>
         {compact ? <h1 className="sr-only">{title}</h1> : (
@@ -61,7 +64,7 @@ export async function AppShell({ tab, title, sub, head, children, overlay, compa
   );
 
   return (
-    <div className="app-frame">
+    <div className={wide ? "app-frame wide" : "app-frame"}>
       {/* Like Instagram: everything scrolls; the top bar slides back when you scroll up. Only the bottom nav is fixed. */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <ScrollHeader>{header}</ScrollHeader>

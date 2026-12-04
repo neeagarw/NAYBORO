@@ -55,7 +55,7 @@ function Nav() {
 export function ScreenSkeleton({ kind = "list", title, tab }: { kind?: "list" | "feed" | "profile" | "chat" | "form"; title?: string; tab?: Tab }) {
   const nav = tab ? <BottomNav tab={tab} badge={0} /> : <Nav />;
   const screen = (
-    <div className="app-frame" aria-busy="true" aria-label="Loading">
+    <div className="app-frame skeleton-late" aria-busy="true" aria-label="Loading">
       {kind === "list" && (
         <>
           <Header tabs title={title} />

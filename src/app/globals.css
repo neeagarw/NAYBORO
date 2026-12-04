@@ -136,7 +136,11 @@ body {
 /* Laptops: a wide reading column next to the sidebar (the (app) layout), like a desktop feed, not a phone. */
 @media (min-width: 1024px) {
   .app-frame {
-    max-width: 720px;
+    max-width: 760px;
+  }
+  /* Explore's events: two columns of cards. */
+  .app-frame.wide {
+    max-width: 1000px;
   }
 }
 
@@ -171,3 +175,21 @@ body {
 }
 .chip-row { scrollbar-width: none; }
 .chip-row::-webkit-scrollbar { display: none; }
+
+/* Loading placeholders wait 300 ms before showing, so a quick page change shows no grey flash. */
+.skeleton-late > *,
+.late {
+  opacity: 0;
+  animation: skeleton-in 0.15s ease-out 0.3s forwards;
+}
+@keyframes skeleton-in {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-late > *,
+  .late {
+    animation-duration: 0s;
+  }
+}

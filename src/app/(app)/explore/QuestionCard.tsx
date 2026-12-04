@@ -59,11 +59,14 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
   return (
         <div className={`flex flex-col gap-1.5 ${card ? "rounded-[22px] border border-line-soft bg-surface p-4" : "rounded-2xl bg-ground p-3"}`}>
           <span className="flex items-center gap-2">
-            <Link href={a.is_mine ? "/you" : `/p/${a.author_id}`} tabIndex={-1} aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></Link>
-            <span className="flex min-w-0 flex-1 flex-col leading-tight">
-              <Link href={a.is_mine ? "/you" : `/p/${a.author_id}`} className="text-[14px] font-bold underline-offset-2 hover:underline">{a.is_mine ? "You" : a.display_name}</Link>
-              <span className="text-[12px] text-muted">{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
-            </span>
+            {/* One link per person: the photo and name together, named once for screen readers. */}
+            <Link href={a.is_mine ? "/you" : `/p/${a.author_id}`} className="group flex min-w-0 flex-1 items-center gap-2">
+              <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="text-[14px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>
+                <span className="text-[12px] text-muted"><span className="sr-only">, </span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
+              </span>
+            </Link>
             <button aria-label={a.is_mine ? "More options for your answer" : `More options for ${a.display_name}'s answer`} onClick={() => act.openAnswerMenu(a)}
               className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
           </span>

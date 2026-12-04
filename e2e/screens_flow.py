@@ -206,6 +206,11 @@ with sync_playwright() as p:
     A.get_by_role("button", name="All", exact=True).click()
     expect(A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?")).to_contain_text("Try the home kitchen")
 
+    # Explore: Questions | Events is a real tab list: one Tab stop, arrow keys switch, each tab owns its panel
+    qtab = A.get_by_role("tab", name="Questions"); qtab.focus(); A.keyboard.press("ArrowRight")
+    expect(A.get_by_role("tab", name="Events")).to_be_focused(); expect(A.get_by_role("tab", name="Events")).to_have_attribute("aria-selected", "true")
+    expect(A.get_by_role("tabpanel", name="Events")).to_be_visible(); expect(qtab).to_have_attribute("tabindex", "-1")
+    A.keyboard.press("ArrowLeft"); expect(qtab).to_be_focused(); expect(A.get_by_role("tabpanel", name="Questions")).to_be_visible()
     # Explore: events
     A.get_by_role("tab", name="Events").click()
     expect(A).to_have_url(re.compile(r"tab=events"))
@@ -272,8 +277,8 @@ with sync_playwright() as p:
     msg.click(); A.keyboard.type("Test validation only do not send", delay=40)
     expect(msg).to_have_value("Test validation only do not send")
 
-    # Ask an anonymous question
-    A.goto(B + "/explore/ask")
+    # Ask an anonymous question (the typing test above left a draft: it comes back, then we replace it)
+    A.goto(B + "/explore/ask"); expect(A.get_by_label("Your question")).to_have_value("Test hi there friends")
     A.get_by_label("Your question").fill("Any weekend cricket groups around Garland?")
     expect(A.get_by_text("42 / 300")).to_be_visible()
     # Every question needs details, and the asker picks the topic (required): Post waits for both
@@ -283,11 +288,18 @@ with sync_playwright() as p:
     A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Things to do").click()
     A.get_by_role("switch", name=re.compile("^Ask anonymously")).click()
     expect(A.get_by_text("Posting as Anonymous")).to_be_visible()
+    # The draft survives a refresh: text, details, topic and anonymity come back together
+    A.wait_for_timeout(300); A.reload()
+    expect(A.get_by_label("Your question")).to_have_value("Any weekend cricket groups around Garland?")
+    expect(A.get_by_label("Details")).to_have_value("We play tape-ball on Sunday mornings and need a regular group.")
+    expect(A.get_by_text("Posting as Anonymous")).to_be_visible(); expect(A.get_by_role("button", name="Post question")).to_be_enabled()
     shot(A, "s09_ask")
     A.get_by_role("button", name="Post question").click()
     expect(A.get_by_role("heading", name="Your question is live")).to_be_visible(); shot(A, "s09b_posted")
     A.get_by_role("link", name="Back to Explore").click(); expect(A).to_have_url(re.compile(r"/explore$"))
     expect(A.locator("article:visible").first).to_contain_text("You (anonymous)")
+    A.goto(B + "/explore/ask"); expect(A.get_by_label("Your question")).to_have_value("")      # posting cleared the draft
+    A.goto(B + "/explore")
     # Your own question: ⋯ → Edit question (shows "edited"); the title opens the question page
     A.locator("article:visible").first.get_by_role("button", name="More options for this question").click()
     A.get_by_role("button", name="Edit question").click()
@@ -359,6 +371,12 @@ with sync_playwright() as p:
     shot(A, "s10d_activity")
     A.get_by_role("button", name="Mark all read").click(); expect(A.get_by_role("region", name="New")).to_have_count(0)
     A.goto(B + "/explore"); expect(A.get_by_role("link", name="Activity", exact=True)).to_be_visible()
+    # What screen readers get (the accessibility tree) keeps words apart: no "Profile60%", "Helpful ·0", "K.answered"
+    for path in ["/you", "/activity", "/explore", "/explore?tab=events", "/p/d0000000-0000-0000-0000-000000000002"]:
+        A.goto(B + path); A.wait_for_load_state("networkidle")
+        tree = A.locator("body").aria_snapshot()
+        bad = re.findall(r"Profile\d|Helpful ·\d|[a-z]\.(?:answered|accepted|asked)|Joined[A-Z]|around[A-Z]|[a-z](?:Lives|From|Joined)\b", tree)
+        assert not bad, (path, bad)
 
     # Report Arjun
     A.goto(B + "/p/d0000000-0000-0000-0000-000000000006")
@@ -472,7 +490,7 @@ with sync_playwright() as p:
     A.get_by_label("Starts").fill("2026-12-12T19:00")
     A.get_by_label("Place").fill("Plano Event Center")
     A.get_by_label("City").fill("Plano"); A.get_by_role("option", name=re.compile(r"^Plano, TX")).click()
-    A.get_by_label("Kind").select_option("Festival"); A.get_by_label("Price").fill("$20")
+    A.get_by_label("Category").select_option("Dance & culture"); A.get_by_label("Price").fill("$20")
     A.get_by_label("Organiser").fill("DFW Garba Collective"); A.get_by_label("Link to details").fill("https://example.com/garba")
     shot(A, "s15_admin_event")
     A.get_by_role("button", name="Add event").click(); expect(A.get_by_text("Event added")).to_be_visible()
@@ -561,6 +579,7 @@ with sync_playwright() as p:
         A.goto(B + path)
         side = A.locator("aside").filter(has=A.get_by_role("navigation", name="Main"))
         expect(side).to_be_visible(); expect(side.get_by_role("link", name="Activity")).to_be_visible()
+        expect(A.get_by_role("link", name=re.compile(r"^Activity")).filter(visible=True)).to_have_count(1)   # the sidebar only, no second bell
         shot(A, name)
     # Every filter chip is in view on a laptop (they wrap instead of scrolling); "Interested" comes early
     A.goto(B + "/explore?tab=events")
@@ -568,6 +587,13 @@ with sync_playwright() as p:
     for chip in bar.get_by_role("button").all():
         box, frame = chip.bounding_box(), bar.bounding_box()
         assert box["x"] + box["width"] <= frame["x"] + frame["width"] + 1, chip.inner_text()
+    expect(A.get_by_role("heading", name=re.compile(r"^Events near"))).to_be_visible()
+    cards = A.locator("main:visible article")
+    assert abs(cards.nth(0).bounding_box()["y"] - cards.nth(1).bounding_box()["y"]) < 2   # two columns of events
+    bar.get_by_role("button", name="Category").click(); dlg = A.get_by_role("dialog")
+    db, vw = dlg.bounding_box(), A.viewport_size
+    assert abs((db["x"] + db["width"] / 2) - vw["width"] / 2) < 4 and db["y"] + db["height"] < vw["height"] - 20, db   # centred, not a bottom sheet
+    dlg.get_by_role("button", name="Close").click(); expect(dlg).to_be_hidden()
     shot(A, "d5_events")
     A.goto(B + "/chats"); A.locator("main:visible a[href^='/chats/']").first.click()
     expect(A.locator("aside").get_by_role("link", name="Chats")).to_have_attribute("aria-current", "page"); shot(A, "d4_chat_thread")

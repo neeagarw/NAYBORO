@@ -27,6 +27,14 @@ export function QuestionView({ question, answers: first, photos, tone }: { quest
         {answers.length === 0 && <p className="m-0 text-[15px] text-muted">{q.is_mine ? "People near you will see your question in the feed." : "Know something about this? Be the first to help."}</p>}
         {answers.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} card />)}
       </div>
+      {/* Your own question: say why there's no answer button, and what happens next. */}
+      {q.is_mine && (
+        <div className="border-t border-line-soft bg-ground px-5 pb-6 pt-3">
+          <p className="m-0 rounded-[18px] bg-green-tint px-4 py-3.5 text-[15px] leading-normal">
+            <b>You asked this.</b> Neighbors&apos; answers will show here, and we&apos;ll let you know in Activity when someone answers. Use ⋯ to edit or delete it.
+          </p>
+        </div>
+      )}
       {/* Answering is always one tap away; once you've answered, the bar edits your answer (one answer each). */}
       {!q.is_mine && (
         <div className="border-t border-line-soft bg-ground px-5 pb-6 pt-3">

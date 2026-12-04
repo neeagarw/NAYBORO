@@ -29,7 +29,7 @@ export const UI = {
   helloMax: 200,
   /** Show the "Invite friends from home" card while the metro has fewer people than this. */
   inviteBelow: 10,
-  peopleChips: 3,            // interest chips on People
+  peopleChips: 12,           // interest chips on People (all of yours; the row scrolls)
   questionsPage: 20,
   chatsPage: 50,
   messagesPage: 50,
@@ -68,7 +68,14 @@ export const SAFETY_TIPS: [string, string][] = [
 export const SELLING_PATTERN = /\b(for sale|selling|buy my|dm for price|discount code|promo code|whatsapp me|earn \$|work from home)\b/i;
 
 /** Event categories offered in Admin (events can still have any kind). */
-export const EVENT_KINDS = ["Sports", "Food", "Family", "Festival", "Culture", "Community"] as const;
+/** The one category list: Explore's Category menu and Admin's add-event form both use it. */
+export const EVENT_KINDS = EVENT_KIND_ORDER;
+/** Nayboro's own icon for each category, for events added without one (public/event-icons/). */
+export const KIND_ICON: Record<string, string> = {
+  Temple: "nayboro-icon-temple", Christmas: "nayboro-icon-christmas-lights", "Dance & culture": "nayboro-icon-dance",
+  Concert: "nayboro-icon-concert", Comedy: "nayboro-icon-comedy", Sports: "nayboro-icon-sports",
+  "New Year's Eve": "nayboro-icon-nye", Community: "nayboro-icon-gathering",
+};
 
 /** Turn on once phone sign-in exists, so the badge means something. */
 export const PHONE_VERIFICATION_LIVE = false;

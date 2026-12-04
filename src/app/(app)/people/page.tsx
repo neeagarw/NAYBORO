@@ -24,13 +24,14 @@ export default function PeoplePage() {
 async function People() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const [cfg, { data: people }, { data: hellos }, { data: counts }, { data: mine }, { data: areaRow }] = await Promise.all([
+  const [cfg, { data: people }, { data: hellos }, { data: counts }, { data: mine }, { data: areaRow }, { count: chatCount }] = await Promise.all([
     getAppConfig(),
     supabase.rpc("people_for_me", { p_limit: UI.peoplePage, p_offset: 0 }),
     supabase.rpc("inbox_hellos"),
     supabase.rpc("my_root_counts").maybeSingle(),
     supabase.from("profile_interests").select("interests(label, sort)").eq("profile_id", user!.id),
     supabase.rpc("me_area").maybeSingle(),
+    supabase.from("conversation_members").select("conversation_id", { count: "exact", head: true }).eq("profile_id", user!.id),
   ]);
 
   const photos = await signPhotos([...((people ?? []) as Person[]).map((p) => p.photo_path), ...((hellos ?? []) as Hello[]).map((h) => h.photo_path)]);
@@ -56,6 +57,7 @@ async function People() {
         photos={photos}
         verbs={cfg.verbs}
         inviteBase={isBetaSite() ? publicSiteUrl() : ""}
+        chatCount={chatCount ?? 0}
       />
     </AppShell>
   );

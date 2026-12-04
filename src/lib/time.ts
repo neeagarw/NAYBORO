@@ -38,10 +38,29 @@ export function isThisWeekend(iso: string, tz: string) {
   return d >= sat && d < mon;
 }
 
-/** Starts within the next 7 days, or is already running (until its end): the "This week" group. */
-export function isThisWeek(startIso: string, endIso: string | null) {
-  const now = Date.now(), start = new Date(startIso).getTime(), end = endIso ? new Date(endIso).getTime() : start;
-  return start < now + 7 * 86_400_000 && end >= now;
+/** Midnight in the metro's time zone, `days` from today (0 = the start of today). */
+export function localMidnight(tz: string, days = 0, from = new Date()) {
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(from);
+  const [y, m, d] = ymd.split("-").map(Number);
+  const next = new Date(Date.UTC(y, m - 1, d + days));
+  return new Date(localToUtcIso(next.toISOString().slice(0, 10) + "T00:00", tz)).getTime();
+}
+
+/** "Next 7 days": starts before midnight seven days from today (metro time) and hasn't ended yet.
+ *  On Friday, Dec 4 that is through Thursday, Dec 10; an event starting Dec 11 is "Coming up". */
+export function isNext7Days(startIso: string, endIso: string | null, tz: string, now = new Date()) {
+  const start = new Date(startIso).getTime(), end = endIso ? new Date(endIso).getTime() : start;
+  return start < localMidnight(tz, 7, now) && end >= now.getTime();
+}
+
+/** The time line on an event, the same in Explore and Admin: the team's label, else the real clock time,
+ *  "Time to be announced" for a date-only listing (stored 00:00 to 23:59), or null for a multi-day span. */
+export function eventTimeText(e: { starts_at: string; ends_at: string | null; time_label?: string | null }, tz: string) {
+  if (e.time_label) return e.time_label;
+  const clock = (iso: string) => fmtIn(iso, tz, { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (clock(e.starts_at) === "00:00" && (!e.ends_at || clock(e.ends_at) === "23:59")) return "Time to be announced";
+  if (e.ends_at && fmtIn(e.ends_at, tz, { day: "numeric" }) !== fmtIn(e.starts_at, tz, { day: "numeric" })) return null;
+  return [e.starts_at, e.ends_at].filter(Boolean).map((x) => fmtIn(x!, tz, { hour: "numeric", minute: "2-digit" })).join(" to ");
 }
 
 /** The date line: "SAT, DEC 5", or "FRI, DEC 18 TO SUN, DEC 20" when it runs over more than one day. */
@@ -53,11 +72,11 @@ export function eventDateLine(startIso: string, endIso: string | null, tz: strin
   return a === b ? a : `${a} TO ${b}`;
 }
 
-/** Which group an event goes in: starting within the next 7 days ("This week"), already running ("On now"), or later.
- *  Something that started earlier and runs on (a light show, a month of temple observances) is "On now", so "This
- *  week" leads with the next things to go to. */
-export function eventGroup(startIso: string, endIso: string | null): "week" | "now" | "later" {
-  const now = Date.now(), start = new Date(startIso).getTime();
-  if (start <= now - 12 * 3_600_000 && (endIso ? new Date(endIso).getTime() : start) >= now) return "now";
-  return start < now + 7 * 86_400_000 ? "week" : "later";
+/** Which group an event goes in: starting in the next 7 days, already running ("On now"), or later.
+ *  Something that started earlier and runs on (a light show, a month of temple observances) is "On now", so
+ *  "Next 7 days" leads with the next things to go to. */
+export function eventGroup(startIso: string, endIso: string | null, tz: string, now = new Date()): "week" | "now" | "later" {
+  const start = new Date(startIso).getTime();
+  if (start <= now.getTime() - 12 * 3_600_000 && (endIso ? new Date(endIso).getTime() : start) >= now.getTime()) return "now";
+  return start < localMidnight(tz, 7, now) ? "week" : "later";
 }

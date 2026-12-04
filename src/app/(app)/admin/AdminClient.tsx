@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { getClient } from "@/lib/supabase/client";
 import { BackIcon, Tag, ago, friendly, useToast } from "@/components/ui";
 import { EVENT_KINDS } from "@/config/app";
-import { fmtIn, localToUtcIso } from "@/lib/time";
+import { emailTypoFix } from "@/lib/email-check";
+import { localToUtcIso, eventDateLine, eventTimeText } from "@/lib/time";
 
 export type Report = { target_type: "profile" | "question" | "answer" | "message"; target_id: string; report_count: number; reasons: string[]; first_reported: string; owner_id: string | null; owner_name: string | null; owner_suspended: boolean; content: string | null; hidden: boolean | null };
-export type Contact = { id: string; topic: string; body: string; reply_email: string; name: string | null; created_at: string; handled_at: string | null };
+export type Contact = { id: string; topic: string; body: string; reply_email: string; name: string | null; account_email: string | null; created_at: string; handled_at: string | null };
 export type Paused = { id: string; name: string; suspended_at: string };
-export type EventRow = { id: string; title: string; starts_at: string; place_name: string; price_label: string; kind: string; host_name: string; url: string; timezone: string };
+export type EventRow = { id: string; title: string; starts_at: string; ends_at: string | null; time_label: string | null; published: boolean; ended: boolean; place_name: string; city: string | null; price_label: string; kind: string; host_name: string; url: string; timezone: string };
 export type WaitlistInfo = {
   mode: "waitlist" | "open"; total: number; last_7_days: number;
   by_metro: { metro: string; n: number }[];
@@ -93,7 +94,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
             {contact.length === 0 && <Empty text="No messages yet." />}
             {contact.map((c) => (
               <article key={c.id} className={`flex flex-col gap-2 rounded-[20px] border border-line-soft p-4 ${c.handled_at ? "bg-ground" : "bg-surface"}`}>
-                <div className="flex flex-wrap items-center gap-2"><Tag tone={c.topic === "safety" ? "orange" : "green"}>{c.topic}</Tag><span className="text-xs text-muted">From {c.name ?? "someone signed out"} · {ago(c.created_at)} · reply address they typed: {c.reply_email}</span>{c.handled_at && <Tag tone="plain">Done</Tag>}</div>
+                <div className="flex flex-wrap items-center gap-2"><Tag tone={c.topic === "safety" ? "orange" : "green"}>{c.topic}</Tag><span className="text-xs text-muted">{c.name ? <>Sent by <b className="text-ink">{c.name}</b>{c.account_email && ` (signed in as ${c.account_email})`}</> : "Sent while signed out"} · {ago(c.created_at)} · replies go to {c.reply_email}{c.account_email && c.account_email !== c.reply_email ? " (a different address they typed)" : ""}</span>{c.handled_at && <Tag tone="plain">Done</Tag>}</div>
                 <p className="m-0 whitespace-pre-wrap text-sm leading-normal">{c.body}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <a href={`mailto:${c.reply_email}?subject=${encodeURIComponent("Re: your message to Nayboro")}`} className="inline-flex h-10 items-center rounded-xl bg-green-tint px-3.5 text-sm font-bold text-green">Reply to {c.reply_email}</a>
@@ -127,7 +128,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
 }
 
 function Events({ events, busy, run }: { events: EventRow[]; busy: boolean; run: (fn: () => PromiseLike<{ error: { message?: string } | null }>, done: string) => void }) {
-  const empty = { title: "", start: "", end: "", place: "", price: "Free", kind: "Sports", host: "", url: "" };
+  const empty = { title: "", start: "", end: "", place: "", price: "Free", kind: "Community", host: "", url: "" };
   const [city, setCity] = useState<AreaRow | null>(null);
   const [cityQ, setCityQ] = useState("");
   const [cityHits, setCityHits] = useState<AreaRow[]>([]);
@@ -177,22 +178,36 @@ function Events({ events, busy, run }: { events: EventRow[]; busy: boolean; run:
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-[13px] font-bold">Kind<select className={input} value={f.kind} onChange={set("kind")}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
+          <label className="text-[13px] font-bold">Category<select className={input} value={f.kind} onChange={set("kind")}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
           <label className="text-[13px] font-bold">Price<input className={input} value={f.price} onChange={set("price")} placeholder="Free" /></label>
         </div>
         <label className="text-[13px] font-bold">Organiser<input className={input} value={f.host} onChange={set("host")} placeholder="Who runs it" /></label>
         <label className="text-[13px] font-bold">Link to details<input className={input} value={f.url} onChange={set("url")} placeholder="https://..." /></label>
         <button disabled={!ready || busy} className="h-12 rounded-2xl bg-green text-base font-bold text-white disabled:bg-line disabled:text-muted">Add event</button>
       </form>
-      {events.map((e) => (
-        <div key={e.id} className="flex items-center justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <b className="truncate">{e.title}</b>
-            <span className="text-xs text-muted">{fmtIn(e.starts_at, e.timezone, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {e.place_name}</span>
-          </span>
-          <AdminBtn warn disabled={busy} onClick={() => confirm(`Delete "${e.title}"?`) && run(() => getClient().rpc("admin_delete_event", { p: e.id }), "Event deleted")}>Delete</AdminBtn>
-        </div>
-      ))}
+      {(() => {
+        // The same date and time Explore shows, and each event's state, so the counts add up.
+        const state = (e: EventRow) => !e.published ? "Waiting for a check" : e.ended ? "Ended" : "Showing";
+        const n = (s: string) => events.filter((e) => state(e) === s).length;
+        return (
+          <>
+            <p className="m-0 text-[13px] text-muted"><b className="text-ink">{events.length} events</b> · {n("Showing")} showing in Explore · {n("Ended")} ended (hidden) · {n("Waiting for a check")} waiting for a check</p>
+            {events.map((e) => {
+              const st = state(e);
+              return (
+                <div key={e.id} className={`flex items-center justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-4 ${st === "Ended" ? "opacity-60" : ""}`}>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <b className="truncate">{e.title}</b>
+                    <span className="text-xs text-muted">{[eventDateLine(e.starts_at, e.ends_at, e.timezone), eventTimeText(e, e.timezone), e.place_name].filter(Boolean).join(" · ")}</span>
+                    <span><Tag tone={st === "Showing" ? "green" : st === "Ended" ? "plain" : "orange"}>{st}</Tag> <span className="text-xs text-muted">{e.kind}</span></span>
+                  </span>
+                  <AdminBtn warn disabled={busy} onClick={() => confirm(`Delete "${e.title}"?`) && run(() => getClient().rpc("admin_delete_event", { p: e.id }), "Event deleted")}>Delete</AdminBtn>
+                </div>
+              );
+            })}
+          </>
+        );
+      })()}
     </>
   );
 }
@@ -276,12 +291,15 @@ function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: 
         {w.recent.slice(0, 100).map((r) => (
           <div key={r.email} className="flex items-start justify-between gap-2 rounded-xl border border-line-soft bg-surface px-3 py-2">
             <span className="flex min-w-0 flex-col">
-              <b className="truncate text-sm">{r.first_name ? `${r.first_name} · ` : ""}{r.email}</b>
+              <b className="truncate text-sm">{r.first_name ? `${r.first_name} · ` : ""}{r.email}{emailTypoFix(r.email) && <> <Tag tone="orange">Possible typo</Tag></>}</b>
               <span className="text-xs text-muted">{[r.city ?? r.metro, r.hometown && `from ${r.hometown}`, r.invited ? `${r.invited} invited` : null, ago(r.created_at)].filter(Boolean).join(" · ")}</span>
             </span>
-            {beta.has(r.email) ? <Tag tone="green">Beta</Tag> : (
-              <button disabled={busy} onClick={() => run(() => sb().rpc("admin_add_beta", { p_email: r.email }), "Beta tester added")} className="min-h-11 flex-none text-sm font-bold text-green">Let in</button>
-            )}
+            <span className="flex flex-none items-center gap-3">
+              {beta.has(r.email) ? <Tag tone="green">Beta</Tag> : (
+                <button disabled={busy} onClick={() => run(() => sb().rpc("admin_add_beta", { p_email: r.email }), "Beta tester added")} className="min-h-11 text-sm font-bold text-green">Let in</button>
+              )}
+              <button disabled={busy} aria-label={`Remove ${r.email} from the waitlist`} onClick={() => confirm(`Remove ${r.email} from the waitlist? This can't be undone.`) && run(() => sb().rpc("admin_remove_waitlist", { p_email: r.email }), "Removed from the waitlist")} className="min-h-11 text-sm font-bold text-warn">Remove</button>
+            </span>
           </div>
         ))}
       </section>

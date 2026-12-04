@@ -24,7 +24,7 @@ async function Admin() {
     supabase.rpc("admin_reports"),
     supabase.rpc("admin_contact_messages"),
     supabase.rpc("admin_suspended"),
-    supabase.from("events").select("id, title, starts_at, place_name, price_label, kind, host_name, url, areas(metros(timezone))").order("starts_at", { ascending: false }).limit(100),
+    supabase.from("events").select("id, title, starts_at, ends_at, time_label, published, place_name, city, price_label, kind, host_name, url, areas(metros(timezone))").order("starts_at").limit(200),
     supabase.rpc("admin_waitlist"),
     supabase.rpc("admin_team"),
     supabase.from("events").select("id, title, starts_at, url, host_name, event_notes(verify_note)").eq("published", false).order("starts_at"),
@@ -40,7 +40,13 @@ async function Admin() {
       waiting={(waiting ?? []).map((e) => ({ id: e.id, title: e.title, starts_at: e.starts_at, url: e.url, host_name: e.host_name,
         note: (e.event_notes as unknown as { verify_note: string } | null)?.verify_note ?? "" })) as WaitingEvent[]}
       seededQuestions={seeded ?? 0}
-      events={(events ?? []).map((e) => ({ ...e, timezone: (e.areas as unknown as { metros: { timezone: string } } | null)?.metros.timezone ?? "UTC" })) as EventRow[]}
+      // "Ended" uses the same rule as Explore (events_for_me): past its end, or 3 hours after a start with no end.
+      events={(events ?? []).map((e) => ({ ...e, ended: hasEnded(e.starts_at, e.ends_at), timezone: (e.areas as unknown as { metros: { timezone: string } } | null)?.metros.timezone ?? "UTC" })) as EventRow[]}
     />
   );
+}
+
+/** Same rule as Explore (events_for_me): past its end, or 3 hours after a start with no end. */
+function hasEnded(start: string, end: string | null) {
+  return new Date(end ?? start).getTime() + (end ? 0 : 3 * 3_600_000) < Date.now();
 }
