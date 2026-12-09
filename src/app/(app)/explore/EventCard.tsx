@@ -29,8 +29,10 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
   const host = norm(e.host_name), venue = norm(e.place_name ?? "");
   const showHost = !!host && !(venue && (venue.includes(host) || host.includes(venue)));
   const when = [eventDateLine(e.starts_at, e.ends_at, tz), time || "times on the event site"].join(" · ");
+  // PRD: tapping an event opens the organizer's page. The card's one link stretches over the whole card, so a tap
+  // anywhere opens it while keyboards and screen readers meet a single link; "I'm interested" sits above it.
   return (
-    <article className="flex flex-col gap-2.5 rounded-[22px] border border-line-soft bg-surface p-4">
+    <article className="relative flex flex-col gap-2.5 rounded-[22px] border border-line-soft bg-surface p-4 hover:border-line">
       <div className="flex gap-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element -- small static icon from /public */}
         <img src={`/event-icons/${e.icon ?? KIND_ICON[e.kind] ?? "nayboro-icon-gathering"}.png`} alt="" width={52} height={52} className="h-[52px] w-[52px] flex-none rounded-[14px] bg-green-tint" />
@@ -52,10 +54,10 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
       {/* Only a real count (5+, rule 4) gets a line; otherwise the row stays clean. */}
       {interestLine && <span className="text-[13px] font-semibold text-slate">{interestLine}</span>}
       <div className="flex items-center justify-between gap-3 lg:pl-[66px]">
-        <button aria-pressed={on} onClick={onToggle}
+        <button aria-pressed={on} onClick={onToggle} style={{ position: "relative", zIndex: 1 }}
           className={`flex h-11 flex-none items-center justify-center rounded-[14px] border-2 border-green px-4 text-[15px] font-bold ${on ? "bg-green text-white" : "bg-surface text-green"}`}>{on ? "Interested" : "I'm interested"}</button>
         <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)}
-          className="inline-flex min-h-11 flex-none items-center gap-1 text-[14px] font-bold text-green">{link.label}<ExternalIcon /><span className="sr-only"> ({link.sr})</span></a>
+          className="inline-flex min-h-11 flex-none items-center gap-1 text-[14px] font-bold text-green after:absolute after:inset-0 after:rounded-[22px] after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-green">{link.label}<ExternalIcon /><span className="sr-only"> ({link.sr})</span></a>
       </div>
     </article>
   );

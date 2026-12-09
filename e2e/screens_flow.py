@@ -219,8 +219,10 @@ with sync_playwright() as p:
     popup = A.locator("article:visible").filter(has_text="Rajasthani food pop-up")
     expect(popup).to_contain_text(re.compile(r"\d+ (near you|from Rajasthan) interested"))
     expect(popup).to_contain_text("Hosted by DFW Desi Kitchens")
+    # Tapping anywhere on the card opens the event (PRD), yet it is one link for keyboards and screen readers
+    expect(popup.get_by_role("link")).to_have_count(1)
     # The first trip to an organizer's page explains where it goes and that we aren't affiliated
-    popup.get_by_role("link", name=re.compile("^Organizer site")).click()
+    popup.click(position={"x": 160, "y": 28})   # on the title, not on the link itself
     panel = A.get_by_role("dialog", name=re.compile(r"^Opening the organizer.s page"))
     expect(panel).to_contain_text("isn't affiliated"); expect(panel).to_contain_text("example.com")
     panel.get_by_role("button", name="Cancel").click()
@@ -528,11 +530,12 @@ with sync_playwright() as p:
     expect(A.get_by_text(re.compile(r"is live$"))).to_be_visible()
     # Members see the seeded events with Nayboro's icons; never the team's notes
     Bp.goto(B + "/explore?tab=events"); ev = Bp.locator("main:visible")
-    expect(ev).to_contain_text("Big D Bhangra Competition"); expect(ev.locator("img[src^='/event-icons/']").first).to_be_visible()
+    # (seeded events have real dates: check ones that run into January so the test doesn't age out)
+    expect(ev).to_contain_text("ICE! at Gaylord Texan"); expect(ev.locator("img[src^='/event-icons/']").first).to_be_visible()
     expect(ev).not_to_contain_text("swap for official page"); expect(ev).not_to_contain_text("Kartika Maasa")     # waiting for a check
     # Links say where they go; a date-only event never shows a made-up midnight-to-midnight time
-    bhangra = ev.locator("article").filter(has_text="Big D Bhangra Competition")
-    expect(bhangra.get_by_role("link", name=re.compile(r"^Tickets"))).to_have_attribute("href", re.compile("eventbrite"))
+    ice = ev.locator("article").filter(has_text="ICE! at Gaylord Texan")
+    expect(ice.get_by_role("link", name=re.compile(r"^Tickets"))).to_have_attribute("href", re.compile("gaylordtexan"))
     expect(ev).not_to_contain_text("12:00 AM to 11:59 PM")
     expect(ev.locator("article").filter(has_text="Goodyear Cotton Bowl Classic").first).to_contain_text("Time to be announced")
     # A team member's profile shows the badge; their posts don't
