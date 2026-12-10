@@ -26,7 +26,7 @@ const Badge = ({ n, className }: { n: number; className: string }) => (
 /** The four tabs at the bottom (phones and tablets). Plain markup (no data), so loading screens can show it too. */
 export function BottomNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: Me }) {
   return (
-    <nav aria-label="Main" className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-5 pt-2 lg:hidden">
+    <nav aria-label="Main" className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-5 pt-2">
       {ITEMS.map(([key, href, label, icon]) => {
         const on = key === tab;
         return (

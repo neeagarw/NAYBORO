@@ -46,7 +46,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
   const photos = await signPhotos([...answers.map((a) => a.photo_path), ...((qs ?? []) as Question[]).map((q) => q.author_photo), ...(roots?.faces ?? []).map((f) => f.photo)]);
 
   return (
-    <AppShell tab="explore" title="Explore" compact wide>
+    <AppShell tab="explore" title="Explore" compact>
       <ExploreClient
         key={listKey(questions, (q) => `${q.id}:${q.answer_count}`)}
         initialTab={tab === "events" ? "e" : "q"}

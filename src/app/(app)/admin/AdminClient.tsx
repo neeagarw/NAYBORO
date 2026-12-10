@@ -356,6 +356,14 @@ function Seed({ team, waiting, seed, busy, run, toast }: {
           : "Not imported yet."}</span>
         <AdminBtn disabled={busy || !!importing || team.length < 3} onClick={() => importKind("questions")}>{importing === "questions" ? "Importing…" : seed?.questions ? "Import any missing" : "Import seeded questions"}</AdminBtn>
         {team.length < 3 && <span className="text-xs font-semibold text-muted">Add at least 3 team accounts first.</span>}
+        {/* Someone joined the team after the import: hand them a fair share of the questions that aren't live yet. */}
+        {!!seed && seed.questions > seed.live && team.length >= 3 && (
+          <div className="flex flex-col gap-1.5 rounded-2xl bg-green-tint p-3">
+            <span className="text-sm">Added someone to the team after the import? Share the upcoming questions so everyone posts about the same number.</span>
+            <AdminBtn disabled={busy} onClick={() => run(() => getClient().rpc("admin_share_seed"), "Upcoming questions shared with the whole team")}>Share upcoming questions with the whole team</AdminBtn>
+            <span className="text-xs text-muted">Only the {seed.questions - seed.live} not live yet move. Live posts keep their author.</span>
+          </div>
+        )}
       </section>
 
       <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">

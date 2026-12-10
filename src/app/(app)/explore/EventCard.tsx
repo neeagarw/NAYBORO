@@ -53,7 +53,7 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
       </div>
       {/* Only a real count (5+, rule 4) gets a line; otherwise the row stays clean. */}
       {interestLine && <span className="text-[13px] font-semibold text-slate">{interestLine}</span>}
-      <div className="flex items-center justify-between gap-3 lg:pl-[66px]">
+      <div className="flex items-center justify-between gap-3">
         <button aria-pressed={on} onClick={onToggle} style={{ position: "relative", zIndex: 1 }}
           className={`flex h-11 flex-none items-center justify-center rounded-[14px] border-2 border-green px-4 text-[15px] font-bold ${on ? "bg-green text-white" : "bg-surface text-green"}`}>{on ? "Interested" : "I'm interested"}</button>
         <a href={e.url} target="_blank" rel="noopener noreferrer" onClick={(ev) => onOpen(e, ev)}

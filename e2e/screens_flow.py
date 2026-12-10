@@ -525,6 +525,20 @@ with sync_playwright() as p:
     expect(A.get_by_text(re.compile(r"500 imported"))).to_be_visible(); expect(A.get_by_text("Not imported yet.")).to_have_count(0)   # admins see the real count
     A.get_by_role("button", name="Import any missing").click()
     expect(A.get_by_text(re.compile(r"Imported 0 questions \(500 already there\)"))).to_be_visible(timeout=60000)
+    # Two more join the team after the import: the questions not live yet are shared so everyone posts
+    before = psql("select string_agg(id::text || author_id::text, ',' order by id) from questions where seed_key is not null and created_at <= now()")
+    for n, pid in [(3, "d0000000-0000-0000-0000-000000000012"), (4, "d0000000-0000-0000-0000-000000000013")]:
+        psql(f"update auth.users set email = 'team{n}@example.com' where id = '{pid}'")
+        A.get_by_label("Team member's email").fill(f"team{n}@example.com"); A.get_by_role("button", name="Add", exact=True).click()
+        expect(A.get_by_text(f"team{n}@example.com")).to_be_visible()
+    A.reload(); A.get_by_role("button", name=re.compile(r"^Seed content")).click()
+    A.get_by_role("button", name="Share upcoming questions with the whole team").click()
+    expect(A.get_by_text("Upcoming questions shared with the whole team")).to_be_visible(timeout=30000)
+    assert psql("select string_agg(id::text || author_id::text, ',' order by id) from questions where seed_key is not null and created_at <= now()") == before   # live posts keep their author
+    assert psql("select max(c) - min(c) <= 1 from (select count(*) c from questions q join profiles p on p.id = q.author_id and p.is_team where q.seed_key is not null group by q.author_id) x") == "t", "uneven"
+    assert psql("select count(distinct author_id) from questions where seed_key is not null") == "5"
+    assert psql("select count(*) from answers a join questions q on q.id = a.question_id where a.seed_key is not null and a.author_id = q.author_id") == "0"   # never answer your own
+    assert psql("select count(*) from (select question_id, author_id from answers where seed_key is not null group by 1, 2 having count(*) > 1) x") == "0"   # one answer each
     A.get_by_role("button", name="Import seeded events").click()
     expect(A.get_by_text(re.compile(r"Imported 45 events"))).to_be_visible(timeout=30000)
     waiting = A.locator("article").filter(has_text="Link is a guide; swap for official page").first
@@ -584,30 +598,17 @@ with sync_playwright() as p:
     # Sana (Plano) can't see Maya on People either
     Bp.goto(B + "/people"); expect(Bp.locator("main:visible")).not_to_contain_text("Maya")
 
-    # ── Laptop width: one sidebar on every signed-in page (tabs and inner pages), wide content column ──
+    # ── Laptop width: the phone app framed in the middle (design, Dec 9): bottom tabs and bell, no sidebar ──
     A.set_viewport_size({"width": 1440, "height": 900})
-    for path, name in [("/explore", "d1_explore"), ("/chats", "d2_chats"), ("/you/settings", "d3_settings")]:
+    for path, name in [("/explore", "d1_explore"), ("/chats", "d2_chats"), ("/people", "d3_people")]:
         A.goto(B + path)
-        side = A.locator("aside").filter(has=A.get_by_role("navigation", name="Main"))
-        expect(side).to_be_visible(); expect(side.get_by_role("link", name="Activity")).to_be_visible()
-        expect(A.get_by_role("link", name=re.compile(r"^Activity")).filter(visible=True)).to_have_count(1)   # the sidebar only, no second bell
+        frame = A.locator(".app-frame:visible").first.bounding_box()
+        assert 430 <= frame["width"] <= 441 and abs(frame["x"] + frame["width"] / 2 - 720) < 2, frame   # 440 px, centred
+        expect(A.locator("aside")).to_have_count(0)
+        expect(A.get_by_role("navigation", name="Main").filter(visible=True)).to_be_visible()
+        expect(A.get_by_role("link", name=re.compile(r"^Activity")).filter(visible=True)).to_have_count(1)    # the bell
         shot(A, name)
-    # Every filter chip is in view on a laptop (they wrap instead of scrolling); "Interested" comes early
-    A.goto(B + "/explore?tab=events")
-    bar = A.get_by_role("toolbar", name="Filter events")
-    for chip in bar.get_by_role("button").all():
-        box, frame = chip.bounding_box(), bar.bounding_box()
-        assert box["x"] + box["width"] <= frame["x"] + frame["width"] + 1, chip.inner_text()
-    expect(A.get_by_role("heading", name=re.compile(r"^Events near"))).to_be_visible()
-    cards = A.locator("main:visible article")
-    assert abs(cards.nth(0).bounding_box()["y"] - cards.nth(1).bounding_box()["y"]) < 2   # two columns of events
-    bar.get_by_role("button", name="Category").click(); dlg = A.get_by_role("dialog")
-    db, vw = dlg.bounding_box(), A.viewport_size
-    assert abs((db["x"] + db["width"] / 2) - vw["width"] / 2) < 4 and db["y"] + db["height"] < vw["height"] - 20, db   # centred, not a bottom sheet
-    dlg.get_by_role("button", name="Close").click(); expect(dlg).to_be_hidden()
-    shot(A, "d5_events")
-    A.goto(B + "/chats"); A.locator("main:visible a[href^='/chats/']").first.click()
-    expect(A.locator("aside").get_by_role("link", name="Chats")).to_have_attribute("aria-current", "page"); shot(A, "d4_chat_thread")
+    A.goto(B + "/explore?tab=events"); shot(A, "d5_events")
     A.set_viewport_size({"width": 390, "height": 844})
 
     print("SCREENS: ALL STEPS PASSED")

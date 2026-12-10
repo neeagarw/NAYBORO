@@ -168,7 +168,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     <>
       <div className="flex flex-col gap-3 px-5 pb-2">
         {/* Questions | Events (segmented switch) */}
-        <div role="tablist" aria-label="Explore" className="grid grid-cols-2 rounded-[16px] bg-line-soft p-1 lg:mx-auto lg:w-full lg:max-w-[720px]"
+        <div role="tablist" aria-label="Explore" className="grid grid-cols-2 rounded-[16px] bg-line-soft p-1"
           onKeyDown={(ev) => {
             // Arrow keys move between the two tabs (one Tab stop for the whole list), Home/End jump to the ends.
             const to = ev.key === "ArrowRight" || ev.key === "End" ? "e" : ev.key === "ArrowLeft" || ev.key === "Home" ? "q" : null;
@@ -184,16 +184,16 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
           ))}
         </div>
         {tab === "q" && (
-          <div className="flex gap-2.5 lg:mx-auto lg:w-full lg:max-w-[720px]">
+          <div className="flex gap-2.5">
             <Link href="/explore/search" className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-[16px] border border-line bg-surface px-4 text-[16px] text-muted">
               <SearchIcon />Search questions
             </Link>
             {/* Laptops: asking sits next to searching (phones keep the floating Ask button). */}
-            <Link href="/explore/ask" className="hidden h-12 flex-none items-center gap-1.5 rounded-[16px] bg-green px-4 text-[15px] font-bold text-white lg:flex"><PlusIcon />Ask a question</Link>
+            <Link href="/explore/ask" className="hidden h-12 flex-none items-center gap-1.5 rounded-[16px] bg-green px-4 text-[15px] font-bold text-white"><PlusIcon />Ask a question</Link>
           </div>
         )}
-        {tab === "e" && metro && <h2 className="m-0 text-[20px] font-extrabold lg:mt-1">Events near {metro}</h2>}
-        <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass={`-mx-5 ${tab === "q" ? "lg:mx-auto lg:w-full lg:max-w-[720px]" : ""}`} className="px-5">
+        {tab === "e" && metro && <h2 className="m-0 text-[20px] font-extrabold">Events near {metro}</h2>}
+        <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass={`-mx-5 ${tab === "q" ? "" : ""}`} className="px-5">
           {tab === "q"
             ? ["All", "Unanswered", ...topics.map((t) => t.name).filter((n) => chipTopics.includes(n) || n === qChip)].map((n) => (
                 <Chip key={n} on={qChip === n} onClick={() => pickChip(n)}>
@@ -215,7 +215,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
         </ChipRow>
       </div>
 
-      <main ref={mainRef} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className={`flex flex-1 flex-col gap-3.5 px-5 pb-[132px] pt-1.5 lg:pb-10 ${tab === "q" ? "lg:mx-auto lg:w-full lg:max-w-[760px]" : ""}`}>
+      <main ref={mainRef} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className={`flex flex-1 flex-col gap-3.5 px-5 pb-[132px] pt-1.5 ${tab === "q" ? "" : ""}`}>
         {tab === "q" && (
           <>
             {roots && qChip === "All" && <RootsCard roots={roots} photos={firstPhotos} />}
@@ -272,7 +272,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
                       </button>
                     ) : null}
                   </div>
-                  <div className="grid gap-3.5 lg:grid-cols-2">
+                  <div className="grid gap-3.5">
                   {part.map((e) => {
                     const on = liked.includes(e.id);
                     const n = e.interested_count != null ? e.interested_count + (on && !e.i_am_interested ? 1 : !on && e.i_am_interested ? -1 : 0) : null;
@@ -316,7 +316,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
       </Sheet>
       {tab === "q" && qList.length > 0 && (
         <Link href="/explore/ask" aria-label="Ask a question"
-          className={`absolute bottom-[92px] right-5 z-[2] flex lg:hidden h-14 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
+          className={`absolute bottom-[92px] right-5 z-[2] flex h-14 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
           <PlusIcon /><span className={compactAsk ? "sr-only" : "whitespace-nowrap"}>Ask</span>
         </Link>
       )}

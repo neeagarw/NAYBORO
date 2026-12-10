@@ -24,7 +24,7 @@ function Header({ tabs, title }: { tabs?: boolean; title?: string }) {
   if (title) return (
     <div className="flex flex-col gap-2.5 px-5 pb-2 pt-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="lg:invisible"><Logo size={30} /></span>
+        <span ><Logo size={30} /></span>
         <Bar w={44} h={44} r={999} />
       </div>
       <div className="flex flex-col gap-1.5">
@@ -46,7 +46,7 @@ function Header({ tabs, title }: { tabs?: boolean; title?: string }) {
 
 function Nav() {
   return (
-    <div className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-5 pt-3 lg:hidden">
+    <div className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-5 pt-3">
       {[0, 1, 2, 3].map((i) => <div key={i} className="flex flex-col items-center gap-1.5"><Bar w={24} h={22} r={6} /><Bar w={44} h={10} /></div>)}
     </div>
   );

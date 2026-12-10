@@ -122,27 +122,17 @@ body {
   background: var(--ground);
   overflow: hidden;
 }
-/* Tablets and half-screen windows (600–1023 px): use the width, full height, no phone-in-a-frame.
-   (A 440 px framed phone here left a third of the screen empty and squeezed every card.) */
+/* Computers and tablets (600 px and up): the phone app in a rounded frame in the middle of the screen
+   (design, Dec 9). Phones fill the screen. */
 @media (min-width: 600px) {
-  .app-frame {
-    max-width: 720px;
+  body {
+    padding: 24px 0;
   }
-}
-@media (min-width: 760px) and (max-width: 1023px) {
   .app-frame {
-    border-left: 1px solid var(--line-soft);
-    border-right: 1px solid var(--line-soft);
-  }
-}
-/* Laptops: a wide reading column next to the sidebar (the (app) layout), like a desktop feed, not a phone. */
-@media (min-width: 1024px) {
-  .app-frame {
-    max-width: 760px;
-  }
-  /* Explore's events: two columns of cards. */
-  .app-frame.wide {
-    max-width: 1000px;
+    height: calc(100dvh - 48px);
+    border-radius: 32px;
+    border: 1px solid var(--line-soft);
+    box-shadow: 0 10px 40px rgba(23, 32, 27, 0.08);
   }
 }
 
