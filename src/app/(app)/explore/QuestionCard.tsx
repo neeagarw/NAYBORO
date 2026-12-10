@@ -11,14 +11,17 @@ export type Question = { id: string; body: string; details: string | null; topic
 export type Answer = { id: string; question_id: string; author_id: string; display_name: string; photo_path: string | null; area_name: string; roots_tag: string | null; body: string; helpful_count: number; i_found_helpful: boolean; is_mine: boolean; created_at: string; edited_at?: string | null };
 
 /** A question with its answers. Name and time only: no location and no roots tag on feed cards. */
-export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act, detail = false }: {
+export function QuestionCard({ q, answers, photos, tone, act, detail = false }: {
   q: Question; answers: Answer[]; photos: Record<string, string>; tone: string;
-  expanded: boolean; onToggle: () => void; act: QuestionActions;
+  /** No longer used: the feed shows one answer and links to the question page for the rest. */
+  expanded?: boolean; onToggle?: () => void; act: QuestionActions;
   /** On the question's own page every answer shows, with no toggle. */
   detail?: boolean;
 }) {
-  const shown = expanded || detail ? answers : answers.slice(0, 1);
-  const rest = answers.length - 1;
+  // Feed: one short answer preview per question, so a busy question never buries the next one (feedback, Dec 10).
+  // "See all N answers" opens the question page, where every answer shows in full.
+  // Your own answer is the preview when you have one, so you see it right after posting.
+  const shown = detail ? answers : [answers.find((a) => a.is_mine) ?? answers[0]].filter(Boolean);
   return (
     <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-4" : "gap-2.5 p-3.5"}`}>
       <div className="flex items-center gap-2.5">
@@ -44,7 +47,7 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
       {!detail && <div className="flex items-center justify-between gap-2.5">
         {answers.length === 0 ? <span className="text-[13px] text-muted">No answers yet</span>
           : answers.length === 1 || detail ? <span className="text-[13px] text-muted">{detail && answers.length > 1 ? `${answers.length} answers` : ""}</span>
-          : <button onClick={onToggle} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />{expanded ? "Show less" : `See ${rest} more ${rest === 1 ? "answer" : "answers"}`}</button>}
+          : <Link href={`/explore/q/${q.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />See all {answers.length} answers</Link>}
         {!q.is_mine && (() => {
           // One answer per person: once you've answered, the button edits your answer.
           const mine = answers.find((a) => a.is_mine);
@@ -71,7 +74,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
             <button aria-label={a.is_mine ? "More options for your answer" : `More options for ${a.display_name}'s answer`} onClick={() => act.openAnswerMenu(a)}
               className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
           </span>
-          <span className={`whitespace-pre-wrap leading-[1.45] ${card ? "text-[15px]" : "text-[14px]"}`}><LinkText text={a.body} /></span>
+          <span className={`whitespace-pre-wrap leading-[1.45] ${card ? "text-[15px]" : "line-clamp-3 text-[14px]"}`}><LinkText text={a.body} /></span>
           <span className="flex items-center gap-3">
             {a.is_mine ? (
               <span className="py-2 text-[13px] font-semibold text-muted">Your answer{a.helpful_count > 0 ? ` · ${a.helpful_count} found it helpful` : ""}</span>

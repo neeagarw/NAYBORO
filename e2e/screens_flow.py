@@ -369,6 +369,13 @@ with sync_playwright() as p:
     assert psql(f"select a.name from profiles p join areas a on a.id = p.area_id where p.id = '{uid('neeraj@example.com')}'") == "Frisco"
     psql(f"update profiles set area_id = {area0} where id = '{uid('neeraj@example.com')}'")
 
+    # ── Explore feed: one answer preview per question; "See all N answers" opens the question page ──
+    A.goto(B + "/explore")
+    busy = A.locator("main:visible article").filter(has=A.get_by_role("link", name=re.compile(r"^See all \d+ answers"))).first
+    expect(busy.get_by_role("button", name=re.compile(r"^Helpful"))).to_have_count(1)
+    busy.get_by_role("link", name=re.compile(r"^See all \d+ answers")).click()
+    expect(A).to_have_url(re.compile(r"/explore/q/")); expect(A.get_by_role("heading", name=re.compile(r"^\d+ ANSWERS$", re.I))).to_be_visible()
+    A.goto(B + "/explore")
     # ── Explore: "Your roots, nearby" (a safe count, no distances) → See them opens People on that filter ──
     A.goto(B + "/explore")
     card = A.get_by_role("region", name="Your roots, nearby")

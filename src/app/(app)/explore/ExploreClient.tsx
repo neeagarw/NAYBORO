@@ -55,7 +55,6 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
   const [qChip, setQChip] = useState("All");
   const [loadFailed, setLoadFailed] = useState(false);
   const [eChip, setEChip] = useState(initialEChip);
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [liked, setLiked] = useState<string[]>(events.filter((e) => e.i_am_interested).map((e) => e.id));
 
   const byQ = useMemo(() => {
@@ -155,7 +154,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     setAnswers, toast,
     onHidden: (q) => setQuestions((list) => list.filter((x) => x.id !== q.id)),
     onEdited: (q) => setQuestions((list) => list.map((x) => (x.id === q.id ? q : x))),
-    onAnswered: (qid) => { setOpen((o) => ({ ...o, [qid]: true })); refreshUnanswered(); },
+    onAnswered: () => { refreshUnanswered(); },
   });
   async function toggleInterest(e: Event) {
     const on = liked.includes(e.id);
@@ -244,8 +243,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
               </div>
             )}
             {qList.map((q) => (
-              <QuestionCard key={q.id} q={q} answers={byQ[q.id] ?? []} photos={photos} tone={toneOf(q.topic)}
-                expanded={!!open[q.id]} onToggle={() => setOpen((o) => ({ ...o, [q.id]: !o[q.id] }))} act={act} />
+              <QuestionCard key={q.id} q={q} answers={byQ[q.id] ?? []} photos={photos} tone={toneOf(q.topic)} act={act} />
             ))}
             {loadingQs && (
               <div role="status" aria-label="Loading questions" className="late flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-[18px]">
