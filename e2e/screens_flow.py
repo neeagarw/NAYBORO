@@ -230,6 +230,14 @@ with sync_playwright() as p:
     expect(A.get_by_role("dialog")).to_contain_text("Our team picks these DFW events"); A.get_by_role("button", name="Got it").click()
     cricket.get_by_role("button", name=re.compile("I'm interested")).click()
     expect(cricket.get_by_role("button", name=re.compile("Interested"))).to_have_attribute("aria-pressed", "true")
+    # "Near me" (it replaced "Free"): cities close to Garland stay (Richardson), farther ones go (Frisco, Irving)
+    bar = A.get_by_role("toolbar", name="Filter events")
+    bar.get_by_role("button", name="Near me").click()
+    expect(A.locator("main:visible")).to_contain_text("Rajasthani food pop-up")
+    expect(A.locator("main:visible")).not_to_contain_text("Winter Mela"); expect(A.locator("main:visible")).not_to_contain_text("Newcomers potluck")
+    expect(A.locator("main:visible")).not_to_contain_text(re.compile(r"\d\s?(km|mi|miles)\b"))   # never a distance
+    expect(A).to_have_url(re.compile(r"chip=Near\+me")); expect(bar.get_by_role("button", name="Free")).to_have_count(0)
+    bar.get_by_role("button", name="All", exact=True).click()
     # Kinds live in one Category menu; the button shows the chosen one. Keyboard only, start to finish:
     bar = A.get_by_role("toolbar", name="Filter events")
     cat = bar.get_by_role("button", name="Category"); cat.focus(); A.keyboard.press("Enter")

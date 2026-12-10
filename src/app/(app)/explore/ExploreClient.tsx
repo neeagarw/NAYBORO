@@ -14,7 +14,9 @@ import { QuestionCard, useQuestionActions, type Question, type Answer } from "./
 export type { Question, Answer };
 export type Event = { id: string; title: string; starts_at: string; ends_at: string | null; place_name: string; price_label: string; kind: string; host_name: string; url: string; interested_count: number | null; i_am_interested: boolean;
   time_label: string | null; city: string | null; free: string | null; icon: string | null;
-  link_kind?: "organizer" | "tickets" | "guide"; address?: string | null };
+  link_kind?: "organizer" | "tickets" | "guide"; address?: string | null;
+  /** Within your metro's "near" distance of your city (true/false only; no distance leaves the database). */
+  near_me?: boolean };
 
 export type TopicCfg = { name: string; tone: string };
 
@@ -119,7 +121,8 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
   // Kind chips in a fixed order (then any others), only for kinds that have events.
   const kinds = [...new Set(events.map((e) => e.kind))].sort((a, b) => (EVENT_KIND_ORDER.indexOf(a) + 1 || 99) - (EVENT_KIND_ORDER.indexOf(b) + 1 || 99));
   // Four filters stay in view (your saved events too); the kinds live in one Category menu.
-  const eChips = ["All", "Next 7 days", "Free", "Interested"];
+  // "Near me" (design, Dec 10; it replaced "Free"): events in cities close to yours, worked out in the database.
+  const eChips = ["All", "Near me", "Next 7 days", "Interested"];
   // "Dec 4–10": the days "Next 7 days" covers, in the metro's time zone.
   const weekRange = (() => {
     const d = (n: number) => new Date(localMidnight(tz, n) + 12 * 3_600_000).toISOString();
@@ -139,7 +142,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
   }, [tab, eChip, eKind]);
   const [kindMenu, setKindMenu] = useState(false);
   const eList = events.filter((e) =>
-    (eChip === "All" || (eChip === "Next 7 days" ? isNext7Days(e.starts_at, e.ends_at, tz) : eChip === "Free" ? e.price_label === "Free" : eChip === "Interested" ? liked.includes(e.id) : true))
+    (eChip === "All" || (eChip === "Next 7 days" ? isNext7Days(e.starts_at, e.ends_at, tz) : eChip === "Near me" ? !!e.near_me : eChip === "Interested" ? liked.includes(e.id) : true))
     && (!eKind || e.kind === eKind));
   const leaving = useLeavingPanel();
 
@@ -288,7 +291,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
               <div className="flex flex-col items-center gap-3 px-2.5 py-8 text-center text-sm text-muted">
                 <p>{eKind ? `No ${eKind} events${eChip === "All" ? "" : " with this filter"} right now.` : eChip === "Interested" ? "You haven\u2019t marked any events yet. Tap \u201cI\u2019m interested\u201d on one you like."
                   : eChip === "Next 7 days" ? "Nothing listed for the next 7 days yet. New events are added every few days."
-                  : eChip === "Free" ? "No free events listed right now."
+                  : eChip === "Near me" ? `Nothing listed close to you right now. Try All to see events across ${metro || "your area"}.`
                   : eChip === "All" ? "No events listed yet. Our team picks local events and adds them here. Know one? Suggest it below."
                   : `No ${eChip.toLowerCase()} events listed right now.`}</p>
                 {(eChip !== "All" || eKind) && <button onClick={() => { setEChip("All"); setEKind(null); }} className="flex min-h-11 items-center rounded-[14px] border border-line bg-surface px-4 font-bold text-green">See all events</button>}
