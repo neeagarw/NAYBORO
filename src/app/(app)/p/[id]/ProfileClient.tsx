@@ -71,7 +71,9 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
       </div>
 
       <main tabIndex={0} aria-label={`${c.display_name}'s profile`} className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 pb-6 pt-1">
-        <section aria-labelledby="name" className="flex flex-col items-center gap-2.5 rounded-3xl border border-line-soft bg-surface px-[18px] py-[22px] text-center">
+        {/* Team members (design, Dec 9): a plain header on the page, the team line, then About. No "Joined" or
+            "New here", no in-common tiles or interests: they're here to help, not to be matched. */}
+        <section aria-labelledby="name" className={`flex flex-col items-center gap-2.5 text-center ${c.is_team ? "px-2 pb-1 pt-2" : "rounded-3xl border border-line-soft bg-surface px-[18px] py-[22px]"}`}>
           {/* Photo, or initials if there is none or it fails to load. */}
           <span role="img" aria-label={photoUrl ? `${c.first_name}'s photo` : c.display_name}><Avatar id={c.id} name={c.display_name} url={photoUrl} size={104} radius={999} /></span>
           <h1 id="name" className="mt-1 font-display text-[26px] font-extrabold leading-none">{c.display_name}</h1>
@@ -79,15 +81,15 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
           {c.is_team && <span className="inline-flex items-center gap-1.5 rounded-full bg-green-tint px-2.5 py-1 text-[12px] font-bold text-green"><LogoMark size={14} label={null} />Nayboro Team</span>}
           <span className="text-[15px] text-slate">{[c.shown_root && `From ${c.shown_root}`, c.metro_name && `Lives near ${c.metro_name}`].filter(Boolean).join(" · ")}</span>
           {c.is_team && <p className="m-0 max-w-[300px] text-[14px] leading-snug text-slate">{TEAM_LINE}</p>}
-          {c.joined && <span className="text-[13px] text-muted">Joined {c.joined}</span>}
+          {c.joined && !c.is_team && <span className="text-[13px] text-muted">Joined {c.joined}</span>}
           <div className="flex flex-wrap justify-center gap-1.5">
             {/* "Phone verified" stays hidden until phone sign-in exists (docs/SPEC.md). */}
             {PHONE_VERIFICATION_LIVE && c.phone_verified && <span className="inline-flex items-center gap-1 rounded-full bg-green-tint px-2.5 py-[5px] text-xs font-bold text-green"><ShieldIcon size={14} />Phone verified</span>}
-            {c.is_new && <span className="rounded-full bg-ground px-2.5 py-[5px] text-xs font-bold text-muted">New here</span>}
+            {c.is_new && !c.is_team && <span className="rounded-full bg-ground px-2.5 py-[5px] text-xs font-bold text-muted">New here</span>}
           </div>
         </section>
 
-        {(tiles.length > 0 || c.shared_event) && (
+        {!c.is_team && (tiles.length > 0 || c.shared_event) && (
           <section aria-label="What you have in common" className="flex flex-col gap-2.5 rounded-3xl bg-green-tint p-4">
             <span className="text-xs font-bold tracking-[1px] text-green">YOU HAVE IN COMMON</span>
             {tiles.length > 0 && (
@@ -118,7 +120,7 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
             <p className="mt-2 text-[15px] leading-[1.55]">{c.intro}</p>
           </section>
         )}
-        {c.interests.length > 0 && (
+        {!c.is_team && c.interests.length > 0 && (
           <section className="rounded-3xl border border-line-soft bg-surface p-[18px]">
             <span className="text-xs font-bold tracking-[1px] text-muted">INTO</span>
             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -130,7 +132,7 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
             {c.shared_interests.length > 0 && <p className="m-0 mt-2.5 text-[13px] text-muted"><span className="font-semibold text-green">Teal with a tick</span> = you&apos;re into it too.</p>}
           </section>
         )}
-        {c.languages.length > 0 && (
+        {!c.is_team && c.languages.length > 0 && (
           <section className="rounded-3xl border border-line-soft bg-surface p-[18px]">
             <span className="text-xs font-bold tracking-[1px] text-muted">SPEAKS</span>
             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -141,12 +143,12 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
       </main>
 
       <div className="flex flex-col gap-1.5 border-t border-line-soft bg-surface px-5 pb-3 pt-3">
-        {state === "none" && <button onClick={() => setSheet("hi")} className="flex h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white"><ChatIcon />Say hi to {c.first_name}</button>}
+        {state === "none" && <button onClick={() => setSheet("hi")} className="flex h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white">{!c.is_team && <ChatIcon />}{c.is_team ? "Say hi" : <>Say hi to {c.first_name}</>}</button>}
         {state === "sent" && <button aria-disabled="true" className="flex h-14 w-full cursor-default items-center justify-center gap-2 rounded-[18px] bg-line-soft text-[17px] font-bold text-muted"><ChatIcon />Hi sent</button>}
         {state === "received" && <button onClick={accept} disabled={busy} className="flex h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white"><ChatIcon />{c.first_name} said hi. Accept</button>}
         {state === "connected" && <Link href={`/chats/${conv}`} className="flex h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white"><ChatIcon />Open chat</Link>}
         <span className="text-center text-xs text-muted">
-          {state === "none" && `Chat opens only if ${c.first_name} accepts.`}
+          {state === "none" && !c.is_team && `Chat opens only if ${c.first_name} accepts.`}
           {state === "sent" && `We'll let you know when ${c.first_name} replies.`}
           {state === "received" && "Accepting opens a chat for both of you."}
           {state === "connected" && "You're connected."}

@@ -543,6 +543,12 @@ with sync_playwright() as p:
     # A team member's profile shows the badge; their posts don't
     Bp.goto(B + "/p/d0000000-0000-0000-0000-000000000004")
     expect(Bp.get_by_text("Nayboro Team")).to_be_visible(); expect(Bp.get_by_text("Part of the team that runs Nayboro.")).to_be_visible()
+    # Team profile layout (design, Dec 9): no Joined / New here / in-common / interests; a plain "Say hi"
+    expect(Bp.get_by_text(re.compile(r"^Joined "))).to_have_count(0); expect(Bp.get_by_text("New here")).to_have_count(0)
+    expect(Bp.get_by_label("What you have in common")).to_have_count(0); expect(Bp.get_by_text("INTO", exact=True)).to_have_count(0)
+    expect(Bp.get_by_role("button", name="Say hi", exact=True)).to_be_visible()
+    expect(Bp.get_by_role("button", name="More options", exact=False)).to_be_visible()   # block and report stay one tap away
+    shot(Bp, "s20_team_profile")
     Bp.goto(B + "/explore"); expect(Bp.locator("main:visible")).not_to_contain_text("Nayboro Team")
 
     # ── Nationwide: someone in Fremont, CA uses "Find my city" ──
