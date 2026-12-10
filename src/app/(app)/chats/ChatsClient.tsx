@@ -65,28 +65,28 @@ export function ChatsClient({ me, hellos, chats: initialChats, sent, photos: ini
 
   const waiting = hellos.filter((h) => !gone.includes(h.id));
   return (
-    <main className="flex flex-1 flex-col gap-3.5 px-5 pb-5 pt-1.5">
+    <main className="flex flex-1 flex-col gap-3 px-4 pb-5 pt-1.5">
       {waiting.length > 0 && <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">NEW HI · {waiting.length}</h2>}
       {waiting.map((h) => (
-        <section key={h.id} aria-label={`${h.display_name} said hi`} className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
+        <section key={h.id} aria-label={`${h.display_name} said hi`} className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
           <Link href={`/p/${h.from_id}`} className="flex items-start gap-3">
             <Avatar id={h.from_id} name={h.display_name} url={h.photo_path ? photos[h.photo_path] : null} size={48} radius={999} />
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-[16px]"><b>{h.display_name}</b>{h.shown_root && <span className="text-[14px] text-muted"> · From {h.shown_root}</span>}</span>
-              {h.message ? <span className="text-[15px] leading-[1.4]">&ldquo;{h.message}&rdquo;</span> : <span className="text-[14px] text-green">{h.common}</span>}
+              <span className="text-[15px]"><b>{h.display_name}</b>{h.shown_root && <span className="text-[13px] text-muted"> · From {h.shown_root}</span>}</span>
+              {h.message ? <span className="text-[14px] leading-[1.4]">&ldquo;{h.message}&rdquo;</span> : <span className="text-[13px] text-green">{h.common}</span>}
             </span>
           </Link>
           {/* "Not now" is silent: the sender is never told. */}
           <div className="grid grid-cols-2 gap-2.5">
-            <button onClick={() => notNow(h)} className="h-11 rounded-[14px] border-2 border-line bg-surface text-[15px] font-bold">Not now</button>
-            <button onClick={() => accept(h)} className="h-11 rounded-[14px] bg-green text-[15px] font-bold text-white">Accept</button>
+            <button onClick={() => notNow(h)} className="h-11 rounded-[14px] border-2 border-line bg-surface text-[14px] font-bold">Not now</button>
+            <button onClick={() => accept(h)} className="h-11 rounded-[14px] bg-green text-[14px] font-bold text-white">Accept</button>
           </div>
         </section>
       ))}
 
       <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">MESSAGES</h2>
       {chats.length === 0 && (
-        <div className="rounded-[20px] border border-line-soft bg-surface p-4 text-sm leading-normal text-muted">
+        <div className="rounded-[20px] border border-line-soft bg-surface p-3.5 text-sm leading-normal text-muted">
           No chats yet. Say hi to someone on <Link href="/people" className="font-bold text-green">People</Link>. A chat opens when they accept.
         </div>
       )}
@@ -96,14 +96,14 @@ export function ChatsClient({ me, hellos, chats: initialChats, sent, photos: ini
             <Link key={c.conversation_id} href={`/chats/${c.conversation_id}`} className="flex items-center gap-3 px-4 py-3">
               <Avatar id={c.other_id} name={c.display_name} url={c.photo_path ? photos[c.photo_path] : null} size={48} radius={999} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex items-center justify-between gap-2.5"><b className="text-[16px]">{c.display_name}</b>{<span className={`text-[13px] ${c.unread ? "font-semibold text-green" : "text-muted"}`}>{when(c.last_at)}</span>}</span>
+                <span className="flex items-center justify-between gap-2.5"><b className="text-[15px]">{c.display_name}</b>{<span className={`text-[12px] ${c.unread ? "font-semibold text-green" : "text-muted"}`}>{when(c.last_at)}</span>}</span>
                 <span className="flex items-center gap-2">
                   {c.last_body ? (
-                    <span className={`min-w-0 flex-1 truncate text-[15px] ${c.unread ? "font-semibold text-ink" : "text-muted"}`}>{`${c.last_from_me ? "You: " : ""}${c.last_body}`}</span>
+                    <span className={`min-w-0 flex-1 truncate text-[14px] ${c.unread ? "font-semibold text-ink" : "text-muted"}`}>{`${c.last_from_me ? "You: " : ""}${c.last_body}`}</span>
                   ) : (
                     c.opened
-                      ? <span className="min-w-0 flex-1 truncate text-[15px] text-muted">No messages yet</span>
-                      : <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-green">New chat · say hello</span>
+                      ? <span className="min-w-0 flex-1 truncate text-[14px] text-muted">No messages yet</span>
+                      : <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-green">New chat · say hello</span>
                   )}
                   {c.unread && <span className="h-2.5 w-2.5 flex-none rounded-full bg-orange" aria-label="Unread" />}
                 </span>
@@ -113,7 +113,7 @@ export function ChatsClient({ me, hellos, chats: initialChats, sent, photos: ini
         </div>
       )}
 
-      {more && <button onClick={loadMore} className="h-12 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Show older chats</button>}
+      {more && <button onClick={loadMore} className="h-11 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Show older chats</button>}
 
       {sent.length > 0 && <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">WAITING FOR A REPLY</h2>}
       {sent.length > 0 && (
@@ -121,13 +121,13 @@ export function ChatsClient({ me, hellos, chats: initialChats, sent, photos: ini
           {sent.map((s) => (
             <Link key={s.id} href={`/p/${s.to_id}`} className="flex items-center gap-3 px-4 py-3">
               <Avatar id={s.to_id} name={s.display_name} url={s.photo_path ? photos[s.photo_path] : null} size={44} radius={999} />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5"><b className="text-[16px]">{s.display_name}</b><span className="truncate text-[14px] text-muted">Hi sent. The chat opens if they accept.</span></span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5"><b className="text-[15px]">{s.display_name}</b><span className="truncate text-[13px] text-muted">Hi sent. The chat opens if they accept.</span></span>
             </Link>
           ))}
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-1 text-[13px] leading-[1.45] text-muted">
+      <div className="flex items-center gap-2 px-1 text-[12px] leading-[1.45] text-muted">
         <span className="text-green"><ShieldIcon size={16} /></span>
         <span className="flex-1">Keep personal details private until you trust someone.</span>
         <button onClick={() => setTips(true)} className="min-h-11 whitespace-nowrap font-bold text-green">Safety tips</button>

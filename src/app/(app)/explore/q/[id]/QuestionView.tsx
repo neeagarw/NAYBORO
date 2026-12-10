@@ -14,31 +14,31 @@ export function QuestionView({ question, answers: first, photos, tone }: { quest
   const act = useQuestionActions({ setAnswers, toast, onHidden: () => router.push("/explore"), onEdited: setQ });
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-6 pt-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 pt-4">
         <div className="flex items-center gap-3">
           <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/explore"))}
             className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
-          <h1 className="m-0 text-[17px] font-bold">Question</h1>
+          <h1 className="m-0 text-[16px] font-bold">Question</h1>
         </div>
         <QuestionCard q={q} answers={answers} photos={photos} tone={TONE_CLASS[tone] ?? TONE_CLASS.grey} expanded detail onToggle={() => {}} act={act} />
         <h2 className="m-0 mt-1 text-xs font-bold tracking-[1px] text-muted">
           {answers.length === 0 ? "NO ANSWERS YET" : `${answers.length} ${answers.length === 1 ? "ANSWER" : "ANSWERS"}`}
         </h2>
-        {answers.length === 0 && <p className="m-0 text-[15px] text-muted">{q.is_mine ? "People near you will see your question in the feed." : "Know something about this? Be the first to help."}</p>}
+        {answers.length === 0 && <p className="m-0 text-[14px] text-muted">{q.is_mine ? "People near you will see your question in the feed." : "Know something about this? Be the first to help."}</p>}
         {answers.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} card />)}
       </div>
       {/* Your own question: say why there's no answer button, and what happens next. */}
       {q.is_mine && (
-        <div className="border-t border-line-soft bg-ground px-5 pb-6 pt-3">
-          <p className="m-0 rounded-[18px] bg-green-tint px-4 py-3.5 text-[15px] leading-normal">
+        <div className="border-t border-line-soft bg-ground px-4 pb-6 pt-3">
+          <p className="m-0 rounded-[18px] bg-green-tint px-4 py-3.5 text-[14px] leading-normal">
             <b>You asked this.</b> Neighbors&apos; answers will show here, and we&apos;ll let you know in Activity when someone answers. Use ⋯ to edit or delete it.
           </p>
         </div>
       )}
       {/* Answering is always one tap away; once you've answered, the bar edits your answer (one answer each). */}
       {!q.is_mine && (
-        <div className="border-t border-line-soft bg-ground px-5 pb-6 pt-3">
-          <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="flex h-14 w-full items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white">
+        <div className="border-t border-line-soft bg-ground px-4 pb-6 pt-3">
+          <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="flex h-12 w-full items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white">
             {mine ? "Edit your answer" : "Add your answer"}
           </button>
         </div>

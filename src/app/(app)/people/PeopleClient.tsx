@@ -133,7 +133,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
 
   return (
     <>
-      <ChipRow label="Filter people" wrapClass="-mt-1" className="px-5 pb-1">
+      <ChipRow label="Filter people" wrapClass="-mt-1" className="px-4 pb-1">
         {/* Two ways to look: For you / New change the order; the rest narrow the list. A divider keeps them apart. */}
         {chips.map(([k, label], n) => (
           <span key={k} className="contents">
@@ -143,38 +143,38 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
         ))}
       </ChipRow>
 
-      <main className="flex flex-1 flex-col gap-3.5 px-5 pb-6 pt-1.5">
+      <main className="flex flex-1 flex-col gap-3 px-4 pb-6 pt-1.5">
         {chip === "foryou" && suggestions.length > 0 && (
           <section aria-label="Suggested for you" className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
               <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">SUGGESTED FOR YOU</h2>
-              {suggestions.length > 1 && <span className="text-[13px] text-muted">Swipe for more</span>}
+              {suggestions.length > 1 && <span className="text-[12px] text-muted">Swipe for more</span>}
             </div>
-            <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-1.5 pt-0.5">
+            <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-4 pb-1.5 pt-0.5">
               {suggestions.map((p) => {
                 const isSent = sent.includes(p.id);
                 return (
-                  <div key={p.id} className="relative flex w-[220px] flex-none snap-start flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
+                  <div key={p.id} className="relative flex w-[220px] flex-none snap-start flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
                     <button onClick={() => hide(p.id)} aria-label={`Not interested in ${p.display_name}`} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-xl text-muted"><XIcon /></button>
                     <Link href={`/p/${p.id}`} className="flex flex-col gap-2">
                       <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={56} radius={999} />
                       <span className="flex flex-col">
-                        <b className="text-[17px]">{p.display_name}</b>
-                        {fromLine(p) && <span className="text-[14px] text-muted">{fromLine(p)}</span>}
-                        <span className="line-clamp-2 text-[14px] font-semibold leading-5 text-green">{shareLine(p, verbs)}</span>
+                        <b className="text-[16px]">{p.display_name}</b>
+                        {fromLine(p) && <span className="text-[13px] text-muted">{fromLine(p)}</span>}
+                        <span className="line-clamp-2 text-[13px] font-semibold leading-5 text-green">{shareLine(p, verbs)}</span>
                       </span>
                     </Link>
                     {isSent
-                      ? <span className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-line-soft text-[15px] font-bold text-muted">Hi sent</span>
-                      : <button onClick={() => setSayHiTo(p)} className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-green-tint text-[15px] font-bold text-green">Say hi</button>}
+                      ? <span className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-line-soft text-[14px] font-bold text-muted">Hi sent</span>
+                      : <button onClick={() => setSayHiTo(p)} className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-green-tint text-[14px] font-bold text-green">Say hi</button>}
                   </div>
                 );
               })}
             </div>
             {lastHidden && (
               <div className="flex items-center justify-between rounded-[14px] border border-dashed border-dash bg-surface py-1 pl-3 pr-1.5">
-                <span className="text-[13px] text-muted">Hidden. We&apos;ll suggest fewer like that.</span>
-                <button onClick={undo} className="min-h-11 px-2.5 text-[13px] font-bold text-green">Undo</button>
+                <span className="text-[12px] text-muted">Hidden. We&apos;ll suggest fewer like that.</span>
+                <button onClick={undo} className="min-h-11 px-2.5 text-[12px] font-bold text-green">Undo</button>
               </div>
             )}
           </section>
@@ -183,7 +183,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
         {(list.length > 0 || loading) && (
           <div className="flex items-center justify-between">
             <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">{title}</h2>
-            <span className="text-[13px] text-muted">Newest first</span>
+            <span className="text-[12px] text-muted">Newest first</span>
           </div>
         )}
         {list.length > 0 && (
@@ -192,8 +192,8 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
               <Link key={p.id} href={`/p/${p.id}`} className="flex items-center gap-3 px-4 py-3">
                 <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={44} radius={999} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <b className="text-[16px]">{p.display_name}</b>
-                  <span className="text-[14px] text-muted">{[fromLine(p), joinedLine(p.joined_at)].filter(Boolean).join(" · ")}</span>
+                  <b className="text-[15px]">{p.display_name}</b>
+                  <span className="text-[13px] text-muted">{[fromLine(p), joinedLine(p.joined_at)].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span className="text-muted"><ChevronIcon /></span>
               </Link>
@@ -211,7 +211,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
           </div>
         )}
         {more && !loading && (
-          <button onClick={() => load(chip, people.length)} className="h-12 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Show more people</button>
+          <button onClick={() => load(chip, people.length)} className="h-11 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Show more people</button>
         )}
 
         {/* End of the list. Empty: one short line and one clear next step (all people, or events when there's no one
@@ -220,21 +220,21 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
           const empty = !list.length && !suggestions.length;
           const filtered = chip !== "foryou";
           return (
-            <section aria-label={empty ? "No one here yet" : "Invite friends"} className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
-              <b className="text-[16px]">{!empty ? "That's everyone near you so far" : filtered ? "No one here for this filter yet" : chatCount ? "You've met everyone here so far" : "No matches near you yet"}</b>
-              <span className="text-[14px] leading-snug text-muted">
+            <section aria-label={empty ? "No one here yet" : "Invite friends"} className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
+              <b className="text-[15px]">{!empty ? "That's everyone near you so far" : filtered ? "No one here for this filter yet" : chatCount ? "You've met everyone here so far" : "No matches near you yet"}</b>
+              <span className="text-[13px] leading-snug text-muted">
                 {empty && !filtered && chatCount ? "People you already chat with don't show here. Your conversations are in Chats."
                   : empty && !filtered ? `Nayboro is new in ${metro || "your area"}. Invite friends from home, or add interests so we can match you with more people.`
                   : `Nayboro is new in ${metro || "your area"}. Invite friends from home to grow the list.`}
               </span>
               {/* The first button is always the next step that can lead to a person. */}
-              {empty && filtered && <button onClick={() => pick("foryou")} className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">See all people</button>}
-              {empty && !filtered && chatCount > 0 && <Link href="/chats" className="flex h-12 items-center justify-center rounded-[14px] bg-green text-[16px] font-bold text-white">Open Chats</Link>}
+              {empty && filtered && <button onClick={() => pick("foryou")} className="flex h-11 items-center justify-center rounded-[14px] bg-green text-[15px] font-bold text-white">See all people</button>}
+              {empty && !filtered && chatCount > 0 && <Link href="/chats" className="flex h-11 items-center justify-center rounded-[14px] bg-green text-[15px] font-bold text-white">Open Chats</Link>}
               <div className={`grid gap-2 ${canShare ? "grid-cols-2" : "grid-cols-1"}`}>
-                <button onClick={copyInvite} className={`flex h-11 items-center justify-center gap-2 rounded-[14px] text-[15px] font-bold ${empty && !filtered && !chatCount && !canShare ? "bg-green text-white" : "border-2 border-line bg-surface"}`}><PersonPlusIcon />{canShare ? "Copy invite link" : "Invite a friend: copy link"}</button>
-                {canShare && <button onClick={shareInvite} className={`flex h-11 items-center justify-center rounded-[14px] text-[15px] font-bold ${empty && (filtered || chatCount) ? "border-2 border-line bg-surface" : "bg-green text-white"}`}>Invite a friend</button>}
+                <button onClick={copyInvite} className={`flex h-11 items-center justify-center gap-2 rounded-[14px] text-[14px] font-bold ${empty && !filtered && !chatCount && !canShare ? "bg-green text-white" : "border-2 border-line bg-surface"}`}><PersonPlusIcon />{canShare ? "Copy invite link" : "Invite a friend: copy link"}</button>
+                {canShare && <button onClick={shareInvite} className={`flex h-11 items-center justify-center rounded-[14px] text-[14px] font-bold ${empty && (filtered || chatCount) ? "border-2 border-line bg-surface" : "bg-green text-white"}`}>Invite a friend</button>}
               </div>
-              {empty && !filtered && !chatCount && <Link href="/you/edit" className="flex min-h-11 items-center justify-center text-[15px] font-bold text-green">Add interests</Link>}
+              {empty && !filtered && !chatCount && <Link href="/you/edit" className="flex min-h-11 items-center justify-center text-[14px] font-bold text-green">Add interests</Link>}
             </section>
           );
         })()}

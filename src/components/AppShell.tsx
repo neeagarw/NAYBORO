@@ -46,7 +46,7 @@ export async function AppShell({ tab, title, sub, head, children, overlay, compa
   const { badge, fresh, me } = await shellData();
 
   const header = (
-      <div className="flex flex-col gap-2.5 px-5 pb-2 pt-3">
+      <div className="flex flex-col gap-2.5 px-4 pb-2 pt-3">
         {/* Laptops have the sidebar (logo, and Activity with its dot): one way in, so this row is phones only. */}
         <div className="flex items-center justify-between gap-3">
           <Link href="/explore" aria-label="Nayboro home"><Logo size={30} /></Link>
@@ -54,8 +54,8 @@ export async function AppShell({ tab, title, sub, head, children, overlay, compa
         </div>
         {compact ? <h1 className="sr-only">{title}</h1> : (
           <div className="min-w-0">
-            <h1 className="m-0 font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.3px]">{title}</h1>
-            {sub && <span className="text-[15px] text-muted">{sub}</span>}
+            <h1 className="m-0 font-display text-[22px] font-extrabold leading-[1.1] tracking-[-0.3px]">{title}</h1>
+            {sub && <span className="text-[14px] text-muted">{sub}</span>}
           </div>
         )}
         {head}

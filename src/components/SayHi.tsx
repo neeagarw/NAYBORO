@@ -36,19 +36,19 @@ export function SayHiSheet({ open, onClose, to, first, starters, onSent, toast }
   }
   return (
     <Sheet open={open} onClose={onClose} label={`Say hi to ${first}`} title={`Say hi to ${first}`}>
-      <span className="text-[14px] text-muted">A chat opens if {first} accepts. Add a note if you like.</span>
+      <span className="text-[13px] text-muted">A chat opens if {first} accepts. Add a note if you like.</span>
       <div className="flex flex-col gap-2">
         {starters.map((s) => (
           <button key={s} aria-pressed={text === s} onClick={() => setText(text === s ? "" : s)}
-            className={`min-h-12 rounded-[14px] border-2 px-3.5 py-2.5 text-left text-[15px] ${text === s ? "border-green bg-green-tint" : "border-line-soft bg-ground"}`}>{s}</button>
+            className={`min-h-12 rounded-[14px] border-2 px-3.5 py-2.5 text-left text-[14px] ${text === s ? "border-green bg-green-tint" : "border-line-soft bg-ground"}`}>{s}</button>
         ))}
       </div>
-      <label htmlFor="hiText" className="text-[14px] font-bold">Your note <span className="font-normal text-muted">(optional)</span></label>
+      <label htmlFor="hiText" className="text-[13px] font-bold">Your note <span className="font-normal text-muted">(optional)</span></label>
       <textarea id="hiText" maxLength={UI.helloMax} aria-describedby="hiCount" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a short hello"
         className="-mt-1 min-h-[84px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base outline-none focus:border-green" />
       <span id="hiCount" aria-live="polite" className={`-mt-1 self-end text-xs ${text.length >= UI.helloMax ? "font-bold text-warn" : "text-muted"}`}>{text.length}/{UI.helloMax}</span>
-      <button onClick={send} disabled={busy} className="h-14 rounded-[18px] bg-green text-base font-bold text-white disabled:bg-line disabled:text-muted">Send hi</button>
-      <button onClick={onClose} className="h-12 text-[15px] font-bold text-green">Cancel</button>
+      <button onClick={send} disabled={busy} className="h-12 rounded-[18px] bg-green text-base font-bold text-white disabled:bg-line disabled:text-muted">Send hi</button>
+      <button onClick={onClose} className="h-11 text-[14px] font-bold text-green">Cancel</button>
     </Sheet>
   );
 }

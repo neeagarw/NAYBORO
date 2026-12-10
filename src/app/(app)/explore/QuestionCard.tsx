@@ -28,15 +28,15 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
   const hiddenCount = answers.length - shown.length;
   const mine = answers.find((a) => a.is_mine);
   return (
-    <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-4" : "gap-2.5 p-3.5"}`}>
+    <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-3.5" : "gap-2.5 p-3.5"}`}>
       <div className="flex items-center gap-2.5">
         {q.is_anonymous
           ? <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-line-soft text-slate"><MaskIcon size={16} /></span>
           : <Avatar id={q.author_id ?? q.id} name={q.author_name} url={q.author_photo ? photos[q.author_photo] ?? null : null} size={32} radius={999} />}
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          {q.is_mine && q.is_anonymous ? <b className="text-[14px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
-            <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="text-[14px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
-          ) : <b className="text-[14px]">{q.author_name}</b>}
+          {q.is_mine && q.is_anonymous ? <b className="text-[13px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
+            <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="text-[13px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
+          ) : <b className="text-[13px]">{q.author_name}</b>}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{q.topic}</span>
           </span>
@@ -44,19 +44,19 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
         <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="-mr-2.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
       </div>
       {detail
-        ? <h2 className="m-0 text-[20px] font-bold leading-[1.3]">{q.body}</h2>
-        : <h2 className="m-0 text-[16px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>}
+        ? <h2 className="m-0 text-[18px] font-bold leading-[1.3]">{q.body}</h2>
+        : <h2 className="m-0 text-[15px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>}
       {/* Feed: two lines of details (the rest is on the question page); question page: all of it. */}
-      {q.details && <p className={`-mt-1 whitespace-pre-wrap leading-normal text-slate ${detail ? "text-sm" : "line-clamp-2 text-[13px]"}`}><LinkText text={q.details} /></p>}
+      {q.details && <p className={`-mt-1 whitespace-pre-wrap leading-normal text-slate ${detail ? "text-sm" : "line-clamp-2 text-[12px]"}`}><LinkText text={q.details} /></p>}
       {!detail && answers.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-line-soft pt-2.5">
           {shown.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} />)}
           {(hiddenCount > 0 || more > 0) && (
             <span className="flex items-center gap-4 pl-9">
-              {hiddenCount > 0 && <button onClick={() => setMore((m) => m + 3)} className="-my-3 inline-flex min-h-11 items-center text-[13px] font-bold text-slate">
+              {hiddenCount > 0 && <button onClick={() => setMore((m) => m + 3)} className="-my-3 inline-flex min-h-11 items-center text-[12px] font-bold text-slate">
                 View {Math.min(3, hiddenCount) === hiddenCount ? (hiddenCount === 1 ? "1 more answer" : `${hiddenCount} more answers`) : `more answers (${hiddenCount})`}
               </button>}
-              {more > 0 && <button onClick={() => setMore(0)} className="-my-3 inline-flex min-h-11 items-center text-[13px] font-bold text-muted">Hide answers</button>}
+              {more > 0 && <button onClick={() => setMore(0)} className="-my-3 inline-flex min-h-11 items-center text-[12px] font-bold text-muted">Hide answers</button>}
             </span>
           )}
         </div>
@@ -64,11 +64,11 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
       {/* Like Facebook's "Write a comment…": one tap opens the answer box (or your answer, to edit it). */}
       {!detail && !q.is_mine && (
         <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))}
-          className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[14px] text-muted hover:bg-line-soft">
+          className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[13px] text-muted hover:bg-line-soft">
           {mine ? "Edit your answer…" : answers.length ? "Write an answer…" : "Be the first to answer…"}
         </button>
       )}
-      {!detail && q.is_mine && answers.length === 0 && <span className="text-[13px] text-muted">No answers yet. We&apos;ll let you know in Activity.</span>}
+      {!detail && q.is_mine && answers.length === 0 && <span className="text-[12px] text-muted">No answers yet. We&apos;ll let you know in Activity.</span>}
     </article>
   );
 }
@@ -83,9 +83,9 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
       className={card ? "-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted" : "-my-3 flex h-11 min-w-11 items-center justify-center text-muted"}><MoreIcon /></button>
   );
   const helpful = a.is_mine
-    ? <span className={card ? "py-2 text-[13px] font-semibold text-muted" : "font-semibold"}>{card ? "Your answer" : "Yours"}{a.helpful_count > 0 ? ` · ${a.helpful_count} found it helpful` : ""}</span>
+    ? <span className={card ? "py-2 text-[12px] font-semibold text-muted" : "font-semibold"}>{card ? "Your answer" : "Yours"}{a.helpful_count > 0 ? ` · ${a.helpful_count} found it helpful` : ""}</span>
     : <button aria-pressed={a.i_found_helpful} onClick={() => act.toggleHelpful(a)} aria-label={`Helpful, ${a.helpful_count}`}
-        className={card ? `-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold ${a.i_found_helpful ? "text-green" : "text-slate"}`
+        className={card ? `-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[12px] font-semibold ${a.i_found_helpful ? "text-green" : "text-slate"}`
           : `-my-3 inline-flex min-h-11 items-center gap-1 font-bold ${a.i_found_helpful ? "text-green" : "text-slate"}`}>
         {card && <ThumbIcon size={16} />}Helpful{a.helpful_count > 0 ? ` · ${a.helpful_count}` : ""}
       </button>;
@@ -97,11 +97,11 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
         <span aria-hidden="true" className="mt-0.5 flex-none"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="self-start rounded-[18px] bg-ground px-3 py-2">
-            <Link href={href} className="text-[13px] font-bold underline-offset-2 hover:underline">{a.is_mine ? "You" : a.display_name}</Link>
-            <p className={`m-0 whitespace-pre-wrap text-[14px] leading-[1.4] ${long && !open ? "line-clamp-4" : ""}`}><LinkText text={a.body} /></p>
-            {long && <button onClick={() => setOpen((o) => !o)} className="-my-2 inline-flex min-h-11 items-center text-[13px] font-bold text-slate">{open ? "See less" : "See more"}</button>}
+            <Link href={href} className="text-[12px] font-bold underline-offset-2 hover:underline">{a.is_mine ? "You" : a.display_name}</Link>
+            <p className={`m-0 whitespace-pre-wrap text-[13px] leading-[1.4] ${long && !open ? "line-clamp-4" : ""}`}><LinkText text={a.body} /></p>
+            {long && <button onClick={() => setOpen((o) => !o)} className="-my-2 inline-flex min-h-11 items-center text-[12px] font-bold text-slate">{open ? "See less" : "See more"}</button>}
           </div>
-          <span className="flex items-center gap-3.5 pl-3 text-[12px] text-muted">
+          <span className="flex items-center gap-3 pl-3 text-[12px] text-muted">
             <span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
             {helpful}
             {act.reported.includes(a.id) && <span>Reported</span>}
@@ -112,19 +112,19 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
     );
   }
   return (
-        <div className="flex flex-col gap-1.5 rounded-[22px] border border-line-soft bg-surface p-4">
+        <div className="flex flex-col gap-1.5 rounded-[22px] border border-line-soft bg-surface p-3.5">
           <span className="flex items-center gap-2">
             {/* One link per person: the photo and name together, named once for screen readers. */}
             <Link href={href} className="group flex min-w-0 flex-1 items-center gap-2">
               <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="text-[14px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>
+                <span className="text-[13px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>
                 <span className="text-[12px] text-muted"><span className="sr-only">, </span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
               </span>
             </Link>
             {menu}
           </span>
-          <span className="whitespace-pre-wrap text-[15px] leading-[1.45]"><LinkText text={a.body} /></span>
+          <span className="whitespace-pre-wrap text-[14px] leading-[1.45]"><LinkText text={a.body} /></span>
           <span className="flex items-center gap-3">
             {helpful}
             {act.reported.includes(a.id) && <span className="text-xs text-muted">Reported</span>}
@@ -263,12 +263,12 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
         <textarea id="editText" maxLength={editing?.kind === "question" ? 300 : 600} value={editText} onChange={(e) => setEditText(e.target.value)}
           className="min-h-[120px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />
         <span className="text-xs text-muted">{editing?.kind === "question" && editText.trim().length < 10 ? "Write at least 10 characters." : "People will see that it was edited."}</span>
-        <button onClick={saveEdit} disabled={editText.trim().length < (editing?.kind === "question" ? 10 : 3)} className="h-14 rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">Save</button>
+        <button onClick={saveEdit} disabled={editText.trim().length < (editing?.kind === "question" ? 10 : 3)} className="h-12 rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">Save</button>
         <button onClick={() => setEditing(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       <Sheet open={!!confirmDel} onClose={() => setConfirmDel(null)} label="Delete" title={confirmDel?.kind === "question" ? "Delete this question?" : "Delete this answer?"}>
-        <span className="text-[15px] text-muted">{confirmDel?.kind === "question" ? "Its answers are deleted too. This can't be undone." : "This can't be undone."}</span>
-        <button onClick={doDelete} className="h-14 rounded-[18px] bg-warn text-[17px] font-bold text-white">Delete</button>
+        <span className="text-[14px] text-muted">{confirmDel?.kind === "question" ? "Its answers are deleted too. This can't be undone." : "This can't be undone."}</span>
+        <button onClick={doDelete} className="h-12 rounded-[18px] bg-warn text-[16px] font-bold text-white">Delete</button>
         <button onClick={() => setConfirmDel(null)} className="h-11 text-sm font-bold text-green">Keep it</button>
       </Sheet>
       <Sheet open={!!answering} onClose={() => setAnswering(null)} label="Your answer" title="Your answer">
@@ -276,12 +276,12 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
         <label htmlFor="ansText" className="sr-only">Answer</label>
         <textarea id="ansText" maxLength={600} value={ansText} onChange={(e) => setAnsText(e.target.value)} placeholder="Share what you know" className="min-h-[110px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />
         <span className="text-xs text-muted">Answers always show your name, so help stays trusted. Never ask for money or move people to private chats for jobs or visas.</span>
-        <button onClick={postAnswer} disabled={posting || ansText.trim().length < 3} className="h-14 rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">Post answer</button>
+        <button onClick={postAnswer} disabled={posting || ansText.trim().length < 3} className="h-12 rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">Post answer</button>
         {ansText.trim().length < 3 && <span className="-mt-1 text-center text-xs text-muted">Write at least 3 characters to post.</span>}
         <button onClick={() => setAnswering(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       <Sheet open={!!reporting} onClose={() => setReporting(null)} label="Report" title={reporting?.type === "answer" ? "Report this answer" : "Report this question"}>
-        <span className="text-[13px] text-muted">The writer won&apos;t know you reported it. Our team reviews every report.</span>
+        <span className="text-[12px] text-muted">The writer won&apos;t know you reported it. Our team reviews every report.</span>
         {REPORT_REASONS.content.map((r) => <MenuItem key={r} onClick={() => sendReport(r)}>{r}</MenuItem>)}
         <button onClick={() => setReporting(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>

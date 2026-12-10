@@ -111,7 +111,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
 
   return (
     <div className="app-frame">
-      <div className="px-5 pt-4">
+      <div className="px-4 pt-4">
         {step === "email" ? (
           <Link href="/" aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface">
             <BackIcon />
@@ -123,19 +123,19 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-6 pt-4">
+      <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6 pt-4">
         <Logo size={34} />
 
         {step === "email" ? (
           <form onSubmit={betaCode ? betaSignIn : sendCode} className="flex flex-1 flex-col gap-5" noValidate>
             <div>
-              <h1 className="font-display text-[34px] font-extrabold leading-[1.05] tracking-[-0.5px]">{prelaunch ? "Beta tester sign in" : "Log in or join"}</h1>
-              <p className="mt-1.5 text-[15px] leading-normal text-muted">{betaCode ? (google ? "Continue with Google, or use the email you were invited with and your beta code." : "Use the email you were invited with and the beta code we gave you.") : "We\u2019ll email you a 6-digit code. No password to remember."}</p>
+              <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">{prelaunch ? "Beta tester sign in" : "Log in or join"}</h1>
+              <p className="mt-1.5 text-[14px] leading-normal text-muted">{betaCode ? (google ? "Continue with Google, or use the email you were invited with and your beta code." : "Use the email you were invited with and the beta code we gave you.") : "We\u2019ll email you a 6-digit code. No password to remember."}</p>
             </div>
             {google && (
               <>
                 <button type="button" onClick={googleSignIn} disabled={busy}
-                  className="flex h-14 items-center justify-center gap-3 rounded-[18px] border-2 border-line bg-surface text-[16px] font-bold text-ink disabled:opacity-60">
+                  className="flex h-12 items-center justify-center gap-3 rounded-[18px] border-2 border-line bg-surface text-[15px] font-bold text-ink disabled:opacity-60">
                   <GoogleG /> Continue with Google
                 </button>
                 <div className="flex items-center gap-3 text-xs font-semibold text-muted" aria-hidden="true">
@@ -144,7 +144,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
               </>
             )}
             <div className="flex flex-col gap-2">
-              <label htmlFor="email" className="text-[13px] font-bold">Email</label>
+              <label htmlFor="email" className="text-[12px] font-bold">Email</label>
               <input
                 id="email"
                 type="email"
@@ -156,11 +156,11 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 placeholder="you@example.com"
                 className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface px-4 text-base outline-none focus:border-green"
               />
-              {!betaCode && shownError && <span role="alert" className="text-[13px] font-semibold text-warn">{shownError}</span>}
+              {!betaCode && shownError && <span role="alert" className="text-[12px] font-semibold text-warn">{shownError}</span>}
             </div>
             {betaCode && (
               <div className="flex flex-col gap-2">
-                <label htmlFor="betacode" className="text-[13px] font-bold">Beta code</label>
+                <label htmlFor="betacode" className="text-[12px] font-bold">Beta code</label>
                 <input
                   id="betacode"
                   autoComplete="off"
@@ -170,12 +170,12 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                   onChange={(e) => { setBeta(e.target.value); setError(null); }}
                   className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface px-4 text-base uppercase tracking-[2px] outline-none focus:border-green"
                 />
-                {shownError && <span role="alert" className="text-[13px] font-semibold text-warn">{shownError}</span>}
+                {shownError && <span role="alert" className="text-[12px] font-semibold text-warn">{shownError}</span>}
               </div>
             )}
             <div className="flex-1" />
             <div className="flex flex-col gap-2">
-              <button type="submit" disabled={busy || !email.trim() || (betaCode && !beta.trim())} className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">
+              <button type="submit" disabled={busy || !email.trim() || (betaCode && !beta.trim())} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
                 {betaCode ? (busy ? "Signing in..." : "Sign in") : busy ? "Sending..." : "Send me a code"}
               </button>
               {!busy && (!email.trim() || (betaCode && !beta.trim())) && <span className="text-center text-xs font-semibold text-muted">{!email.trim() ? "Enter your email to continue." : "Enter your beta code to continue."}</span>}
@@ -190,13 +190,13 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
         ) : (
           <div className="flex flex-1 flex-col gap-5">
             <div>
-              <h1 className="font-display text-[34px] font-extrabold leading-[1.05] tracking-[-0.5px]">Check your email</h1>
-              <p className="mt-1.5 text-[15px] leading-normal text-muted">
+              <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">Check your email</h1>
+              <p className="mt-1.5 text-[14px] leading-normal text-muted">
                 We sent a code to <b className="text-ink">{email}</b>. It can take a minute. Check spam too.
               </p>
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="code" className="text-[13px] font-bold">6-digit code</label>
+              <label htmlFor="code" className="text-[12px] font-bold">6-digit code</label>
               <input
                 id="code"
                 ref={codeRef}
@@ -206,9 +206,9 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 value={code}
                 onChange={(e) => onCode(e.target.value)}
                 placeholder="••••••"
-                className="h-[58px] w-full rounded-[18px] border-2 border-line bg-surface px-4 text-center font-display text-[26px] font-extrabold tracking-[10px] outline-none focus:border-green"
+                className="h-[58px] w-full rounded-[18px] border-2 border-line bg-surface px-4 text-center font-display text-[22px] font-extrabold tracking-[10px] outline-none focus:border-green"
               />
-              {error && <span role="alert" className="text-[13px] font-semibold text-warn">{error}</span>}
+              {error && <span role="alert" className="text-[12px] font-semibold text-warn">{error}</span>}
             </div>
             <div className="flex items-center justify-between">
               <button type="button" onClick={() => setStep("email")} className="min-h-11 text-sm font-bold text-green">Use a different email</button>
@@ -217,7 +217,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
               </button>
             </div>
             <div className="flex-1" />
-            <button type="button" disabled={busy || code.length < 6} onClick={() => verify(code)} className="flex h-14 items-center justify-center rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">
+            <button type="button" disabled={busy || code.length < 6} onClick={() => verify(code)} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
               {busy ? "Checking..." : "Continue"}
             </button>
             {!busy && code.length < 6 && <span className="text-center text-xs font-semibold text-muted">Enter the 6-digit code from the email.</span>}

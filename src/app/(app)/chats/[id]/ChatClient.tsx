@@ -139,12 +139,12 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
         <Link href="/chats" aria-label="Back to chats" className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]"><BackIcon /></Link>
         <Avatar id={h.other_id} name={h.display_name} url={photoUrl} size={44} radius={999} />
         <Link href={`/p/${h.other_id}`} className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="text-[17px]">{h.display_name}</b>
-          <span className="line-clamp-2 text-[13px] leading-snug text-muted">{h.subtitle}</span>
+          <b className="text-[16px]">{h.display_name}</b>
+          <span className="line-clamp-2 text-[12px] leading-snug text-muted">{h.subtitle}</span>
         </Link>
         <button aria-label="More options for this chat" onClick={() => setSheet("more")} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]"><MoreIcon /></button>
       </header>
-      <div className="flex items-center gap-2 bg-green-tint px-4 py-2 text-[13px] text-ink">
+      <div className="flex items-center gap-2 bg-green-tint px-4 py-2 text-[12px] text-ink">
         <span className="text-green"><ShieldIcon size={16} /></span>
         <span className="flex-1">Keep personal details private until you trust someone.</span>
         <button onClick={() => setSheet("tips")} className="min-h-11 whitespace-nowrap font-bold text-green">Safety tips</button>
@@ -168,9 +168,9 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
               {day && <span className="self-center pb-1 pt-2 text-xs font-semibold text-muted">{day}</span>}
               {mine ? (
                 <button onClick={() => setMsgMenu(m)} aria-haspopup="dialog"
-                  className={`max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-green px-3.5 py-[9px] text-left text-[15px] leading-[1.45] text-white ${last ? "mb-1.5" : ""}`}>{m.body}{stamp}<span className="sr-only"> (yours, tap to edit or delete)</span></button>
+                  className={`max-w-[78%] self-end whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-green px-3.5 py-[9px] text-left text-[14px] leading-[1.45] text-white ${last ? "mb-1.5" : ""}`}>{m.body}{stamp}<span className="sr-only"> (yours, tap to edit or delete)</span></button>
               ) : (
-                <div className={`max-w-[78%] self-start whitespace-pre-wrap break-words rounded-[20px_20px_20px_6px] border border-line-soft bg-surface px-3.5 py-[9px] text-[15px] leading-[1.45] ${last ? "mb-1.5" : ""}`}><LinkText text={m.body} />{stamp}</div>
+                <div className={`max-w-[78%] self-start whitespace-pre-wrap break-words rounded-[20px_20px_20px_6px] border border-line-soft bg-surface px-3.5 py-[9px] text-[14px] leading-[1.45] ${last ? "mb-1.5" : ""}`}><LinkText text={m.body} />{stamp}</div>
               )}
             </div>
           );
@@ -179,12 +179,12 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
           // An empty chat: say what connects you and offer an easy first line, instead of a blank screen.
           <div className="m-auto flex max-w-[320px] flex-col items-center gap-3 py-8 text-center">
             <Avatar id={h.other_id} name={h.display_name} url={photoUrl} size={64} radius={999} />
-            <p className="m-0 text-[16px] font-bold">You and {h.first_name} are connected</p>
+            <p className="m-0 text-[15px] font-bold">You and {h.first_name} are connected</p>
             {h.context && <p className="m-0 text-sm text-muted">{h.context}</p>}
             <div className="flex flex-col gap-2">
               {CHAT_STARTERS.map((x) => x.replace("{first}", h.first_name)).map((t) => (
                 <button key={t} onClick={() => { setText(t); inputRef.current?.focus(); }}
-                  className="min-h-11 rounded-[14px] border border-line bg-surface px-3.5 py-2 text-left text-[14px]">{t}</button>
+                  className="min-h-11 rounded-[14px] border border-line bg-surface px-3.5 py-2 text-left text-[13px]">{t}</button>
               ))}
             </div>
           </div>
@@ -197,7 +197,7 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
           onChange={(e) => { setText(e.target.value); grow(); }}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           className="max-h-[120px] min-h-12 min-w-0 flex-1 resize-none rounded-[24px] border border-line bg-ground px-4 py-3 text-base leading-[1.4] outline-none focus:border-green" />
-        <button aria-label={text.trim() ? "Send" : "Send (type something first)"} onClick={send} disabled={!text.trim() || sending} className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line disabled:text-muted"><ArrowIcon /></button>
+        <button aria-label={text.trim() ? "Send" : "Send (type something first)"} onClick={send} disabled={!text.trim() || sending} className="flex h-11 w-12 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line disabled:text-muted"><ArrowIcon /></button>
       </div>
       <Sheet open={!!msgMenu} onClose={() => setMsgMenu(null)} label="Message options" title="Your message">
         <MenuItem onClick={() => { if (msgMenu) { setEditing(msgMenu); setEditText(msgMenu.body); } setMsgMenu(null); }}>Edit message</MenuItem>
@@ -209,12 +209,12 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
         <textarea id="editMsg" maxLength={2000} value={editText} onChange={(e) => setEditText(e.target.value)}
           className="min-h-[100px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base outline-none focus:border-green" />
         <span className="text-xs text-muted">{h.first_name} will see that it was edited.</span>
-        <button onClick={saveEdit} disabled={!editText.trim()} className="h-14 rounded-[18px] bg-green text-[17px] font-bold text-white disabled:bg-line disabled:text-muted">Save</button>
+        <button onClick={saveEdit} disabled={!editText.trim()} className="h-12 rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">Save</button>
         <button onClick={() => setEditing(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       <Sheet open={!!confirmDel} onClose={() => setConfirmDel(null)} label="Delete message" title="Delete this message?">
-        <span className="text-[15px] text-muted">It&apos;s removed for both of you. This can&apos;t be undone.</span>
-        <button onClick={doDelete} className="h-14 rounded-[18px] bg-warn text-[17px] font-bold text-white">Delete</button>
+        <span className="text-[14px] text-muted">It&apos;s removed for both of you. This can&apos;t be undone.</span>
+        <button onClick={doDelete} className="h-12 rounded-[18px] bg-warn text-[16px] font-bold text-white">Delete</button>
         <button onClick={() => setConfirmDel(null)} className="h-11 text-sm font-bold text-green">Keep it</button>
       </Sheet>
 
@@ -227,13 +227,13 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
         <button onClick={() => setSheet(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       <Sheet open={sheet === "report"} onClose={() => setSheet(null)} label={`Report ${h.display_name}`} title={`Report ${h.display_name}`}>
-        <span className="text-[13px] text-muted">{h.first_name} won&apos;t know you reported them. In danger? Call 911 first.</span>
+        <span className="text-[12px] text-muted">{h.first_name} won&apos;t know you reported them. In danger? Call 911 first.</span>
         {REASONS.map((r) => <MenuItem key={r} onClick={() => report(r)}>{r}</MenuItem>)}
         <button onClick={() => setSheet(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       <Sheet open={sheet === "block"} onClose={() => setSheet(null)} label={`Block ${h.display_name}`} title={`Block ${h.display_name}?`}>
-        <span className="text-[15px] leading-normal text-muted">This chat closes for both of you and you won&apos;t see each other anywhere on Nayboro. {h.first_name} isn&apos;t told.</span>
-        <button onClick={block} className="h-14 rounded-[18px] bg-warn text-base font-bold text-white">Block {h.display_name}</button>
+        <span className="text-[14px] leading-normal text-muted">This chat closes for both of you and you won&apos;t see each other anywhere on Nayboro. {h.first_name} isn&apos;t told.</span>
+        <button onClick={block} className="h-12 rounded-[18px] bg-warn text-base font-bold text-white">Block {h.display_name}</button>
         <button onClick={() => setSheet(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
       </Sheet>
       {toastNode}

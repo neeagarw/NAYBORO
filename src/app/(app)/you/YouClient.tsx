@@ -6,8 +6,8 @@ import { Avatar, ChevronIcon, CalendarIcon } from "@/components/ui";
 const Row = ({ href, icon, label, sub, value, warn }: { href: string; icon: React.ReactNode; label: string; sub?: string; value?: number; warn?: boolean }) => (
   <Link href={href} className={`flex min-h-[56px] items-center gap-3 px-4 py-3 ${warn ? "text-warn" : ""}`}>
     <span className={warn ? "text-warn" : "text-green"}>{icon}</span>
-    <span className="flex flex-1 flex-col"><span className="text-[17px]">{label}</span>{sub && <span className="text-[13px] text-muted">{sub}</span>}</span>
-    {value !== undefined && <span className="text-[15px] text-muted">{value}</span>}
+    <span className="flex flex-1 flex-col"><span className="text-[16px]">{label}</span>{sub && <span className="text-[12px] text-muted">{sub}</span>}</span>
+    {value !== undefined && <span className="text-[14px] text-muted">{value}</span>}
     {!warn && <span className="text-muted"><ChevronIcon /></span>}
   </Link>
 );
@@ -23,27 +23,27 @@ export function YouClient({ userId, name, line, interests, photo, hasPhoto, hasI
   const next = !hasPhoto ? "Add a photo. People with a clear face photo get more replies."
     : !hasIntro ? "Add a line about yourself so people know what to say hi about." : null;
   return (
-    <div className="flex flex-col gap-4 px-5 pb-8 pt-2">
-      <section aria-label="Your profile" className="flex items-center gap-3.5 rounded-[20px] border border-line-soft bg-surface p-4">
+    <div className="flex flex-col gap-4 px-4 pb-8 pt-2">
+      <section aria-label="Your profile" className="flex items-center gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
         <Avatar id={userId} name={name} url={photo} size={60} radius={999} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="text-[18px]">{name}</b>
-          {line && <span className="text-[14px] text-muted">{line}</span>}
-          {interests.length > 0 && <span className="text-[13px] text-muted">{interests.slice(0, 4).join(" · ")}</span>}
+          <b className="text-[16px]">{name}</b>
+          {line && <span className="text-[13px] text-muted">{line}</span>}
+          {interests.length > 0 && <span className="text-[12px] text-muted">{interests.slice(0, 4).join(" · ")}</span>}
         </span>
-        <Link href="/you/edit" className="flex h-11 flex-none items-center rounded-[14px] border-2 border-line px-4 text-[15px] font-bold">Edit</Link>
+        <Link href="/you/edit" className="flex h-11 flex-none items-center rounded-[14px] border-2 border-line px-4 text-[14px] font-bold">Edit</Link>
       </section>
 
       {next && (
-        <section aria-label="Profile completeness" className="flex flex-col gap-2.5 rounded-[20px] bg-green-tint p-4">
+        <section aria-label="Profile completeness" className="flex flex-col gap-2.5 rounded-[20px] bg-green-tint p-3.5">
           <div className="flex items-center justify-between">
-            <b className="text-[15px]">Profile {pct}% complete</b>
-            <Link href="/you/edit" className="flex min-h-11 items-center text-[15px] font-bold text-green">Finish</Link>
+            <b className="text-[14px]">Profile {pct}% complete</b>
+            <Link href="/you/edit" className="flex min-h-11 items-center text-[14px] font-bold text-green">Finish</Link>
           </div>
           <div role="progressbar" aria-label="Profile complete" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-surface">
             <div className="h-full rounded-full bg-green" style={{ width: `${pct}%` }} />
           </div>
-          <span className="text-[14px] text-slate">{next}</span>
+          <span className="text-[13px] text-slate">{next}</span>
         </section>
       )}
 
@@ -59,7 +59,7 @@ export function YouClient({ userId, name, line, interests, photo, hasPhoto, hasI
       </div>
 
       <form action="/auth/signout" method="post" className={box}>
-        <button className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left text-[17px] text-warn">
+        <button className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left text-[16px] text-warn">
           {I("M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11")}Log out
         </button>
       </form>

@@ -22,20 +22,20 @@ export function BlockedClient({ people: first, photos }: { people: Blocked[]; ph
 
   return (
     <div className="app-frame">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-6 pt-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 pt-4">
         <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/you"))}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
-        <h1 className="m-0 font-display text-[26px] font-extrabold tracking-[-0.5px]">Blocked people</h1>
-        <p className="m-0 text-[15px] text-muted">You and the people you block can&apos;t see each other anywhere on Nayboro. They aren&apos;t told.</p>
+        <h1 className="m-0 font-display text-[22px] font-extrabold tracking-[-0.5px]">Blocked people</h1>
+        <p className="m-0 text-[14px] text-muted">You and the people you block can&apos;t see each other anywhere on Nayboro. They aren&apos;t told.</p>
         {people.length === 0 ? (
-          <div className="rounded-[20px] border border-line-soft bg-surface px-5 py-8 text-center text-[15px] text-muted">You haven&apos;t blocked anyone.</div>
+          <div className="rounded-[20px] border border-line-soft bg-surface px-4 py-8 text-center text-[14px] text-muted">You haven&apos;t blocked anyone.</div>
         ) : (
           <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">
             {people.map((p) => (
               <div key={p.id} className="flex items-center gap-3 px-4 py-3">
                 <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={44} radius={999} />
-                <b className="flex-1 text-[17px]">{p.display_name}</b>
-                <button onClick={() => unblock(p)} className="min-h-11 rounded-full border border-line px-4 text-[15px] font-bold text-green">Unblock</button>
+                <b className="flex-1 text-[16px]">{p.display_name}</b>
+                <button onClick={() => unblock(p)} className="min-h-11 rounded-full border border-line px-4 text-[14px] font-bold text-green">Unblock</button>
               </div>
             ))}
           </div>

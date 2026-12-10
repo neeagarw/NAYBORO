@@ -35,19 +35,19 @@ const SECTIONS: [string, string[]][] = [
 
 export default function Guidelines() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[760px] flex-col gap-8 bg-mist px-5 py-12 text-ink">
-      <Link href="/" className="text-[15px] font-bold text-teal">← Back to {APP.name}</Link>
-      <h1 className="m-0 font-display text-[40px] font-extrabold leading-tight tracking-[-1px]">Community guidelines</h1>
-      <p className="m-0 text-[17px] leading-relaxed text-muted">Nayboro works because people treat each other the way good neighbors do. These are the few rules that keep it that way.</p>
+    <main className="mx-auto flex min-h-dvh max-w-[760px] flex-col gap-8 bg-mist px-4 py-12 text-ink">
+      <Link href="/" className="text-[14px] font-bold text-teal">← Back to {APP.name}</Link>
+      <h1 className="m-0 font-display text-[34px] font-extrabold leading-tight tracking-[-1px]">Community guidelines</h1>
+      <p className="m-0 text-[16px] leading-relaxed text-muted">Nayboro works because people treat each other the way good neighbors do. These are the few rules that keep it that way.</p>
       {SECTIONS.map(([title, items]) => (
         <section key={title} className="flex flex-col gap-3">
-          <h2 className="m-0 text-[22px] font-bold">{title}</h2>
-          <ul className="m-0 flex flex-col gap-2 pl-5 text-[17px] leading-relaxed">
+          <h2 className="m-0 text-[20px] font-bold">{title}</h2>
+          <ul className="m-0 flex flex-col gap-2 pl-5 text-[16px] leading-relaxed">
             {items.map((t) => <li key={t}>{t}</li>)}
           </ul>
         </section>
       ))}
-      <p className="m-0 text-[15px] text-muted">Questions? <a className="text-teal underline" href={`mailto:${APP.contactEmail}`}>{APP.contactEmail}</a></p>
+      <p className="m-0 text-[14px] text-muted">Questions? <a className="text-teal underline" href={`mailto:${APP.contactEmail}`}>{APP.contactEmail}</a></p>
     </main>
   );
 }

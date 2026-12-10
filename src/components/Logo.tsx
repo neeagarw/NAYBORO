@@ -20,7 +20,7 @@ export function LogoMark({ size = 30, left = "#F2876B", right = "#1F6F6B", label
 
 export function Logo({ size = 30, withWord = true }: Props) {
   return (
-    <span className="inline-flex items-center gap-[7px] font-display text-[20px] font-extrabold tracking-[-0.4px] text-ink">
+    <span className="inline-flex items-center gap-[7px] font-display text-[18px] font-extrabold tracking-[-0.4px] text-ink">
       <LogoMark size={size} />
       {withWord && "nayboro"}
     </span>

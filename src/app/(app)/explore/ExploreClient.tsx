@@ -168,7 +168,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
 
   return (
     <>
-      <div className="flex flex-col gap-3 px-5 pb-2">
+      <div className="flex flex-col gap-3 px-4 pb-2">
         {/* Questions | Events (segmented switch) */}
         <div role="tablist" aria-label="Explore" className="grid grid-cols-2 rounded-[16px] bg-line-soft p-1"
           onKeyDown={(ev) => {
@@ -180,22 +180,22 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
           }}>
           {(["q", "e"] as const).map((t) => (
             <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1} onClick={() => switchTab(t)}
-              className={`h-11 rounded-[13px] text-[16px] font-semibold ${tab === t ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>
+              className={`h-11 rounded-[13px] text-[15px] font-semibold ${tab === t ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>
               {t === "q" ? "Questions" : "Events"}
             </button>
           ))}
         </div>
         {tab === "q" && (
           <div className="flex gap-2.5">
-            <Link href="/explore/search" className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-[16px] border border-line bg-surface px-4 text-[16px] text-muted">
+            <Link href="/explore/search" className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-[16px] border border-line bg-surface px-4 text-[15px] text-muted">
               <SearchIcon />Search questions
             </Link>
             {/* Laptops: asking sits next to searching (phones keep the floating Ask button). */}
-            <Link href="/explore/ask" className="hidden h-12 flex-none items-center gap-1.5 rounded-[16px] bg-green px-4 text-[15px] font-bold text-white"><PlusIcon />Ask a question</Link>
+            <Link href="/explore/ask" className="hidden h-11 flex-none items-center gap-1.5 rounded-[16px] bg-green px-4 text-[14px] font-bold text-white"><PlusIcon />Ask a question</Link>
           </div>
         )}
-        {tab === "e" && metro && <h2 className="m-0 text-[20px] font-extrabold">Events near {metro}</h2>}
-        <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass={`-mx-5 ${tab === "q" ? "" : ""}`} className="px-5">
+        {tab === "e" && metro && <h2 className="m-0 text-[18px] font-extrabold">Events near {metro}</h2>}
+        <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass={`-mx-5 ${tab === "q" ? "" : ""}`} className="px-4">
           {tab === "q"
             ? ["All", "Unanswered", ...topics.map((t) => t.name).filter((n) => chipTopics.includes(n) || n === qChip)].map((n) => (
                 <Chip key={n} on={qChip === n} onClick={() => pickChip(n)}>
@@ -208,7 +208,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
                 ))}
                 {kinds.length > 0 && (
                   <button type="button" aria-haspopup="dialog" aria-pressed={!!eKind} onClick={() => setKindMenu(true)} className="group flex h-11 flex-none items-center">
-                    <span className={`inline-flex h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold ${eKind ? "border-green bg-green text-white" : "border-line bg-surface text-ink"}`}>
+                    <span className={`inline-flex h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold ${eKind ? "border-green bg-green text-white" : "border-line bg-surface text-ink"}`}>
                       {eKind ?? "Category"}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
                     </span>
                   </button>
@@ -217,7 +217,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
         </ChipRow>
       </div>
 
-      <main ref={mainRef} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className={`flex flex-1 flex-col gap-3.5 px-5 pb-[132px] pt-1.5 ${tab === "q" ? "" : ""}`}>
+      <main ref={mainRef} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className={`flex flex-1 flex-col gap-3 px-4 pb-[132px] pt-1.5 ${tab === "q" ? "" : ""}`}>
         {tab === "q" && (
           <>
             {roots && qChip === "All" && <RootsCard roots={roots} photos={firstPhotos} />}
@@ -252,7 +252,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
               </div>
             )}
             {moreQs && !loadingQs && (
-              <button onClick={() => loadQs(qChip, questions[questions.length - 1]?.created_at)} className="h-12 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Load more questions</button>
+              <button onClick={() => loadQs(qChip, questions[questions.length - 1]?.created_at)} className="h-11 rounded-2xl border-2 border-line bg-surface text-sm font-bold text-green">Load more questions</button>
             )}
           </>
         )}
@@ -264,16 +264,16 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
               if (!part.length) return null;
               const first = ["week", "now", "later"].find((k) => eList.some((e) => eventGroup(e.starts_at, e.ends_at, tz) === k)) === key;
               return (
-                <section key={g} className="flex flex-col gap-3.5">
+                <section key={g} className="flex flex-col gap-3">
                   <div className="mt-1.5 flex items-center justify-between gap-2">
-                    <h3 className="m-0 text-[18px] font-bold">{g}{key === "week" && <span className="font-semibold text-muted"> · {weekRange}</span>}</h3>
+                    <h3 className="m-0 text-[16px] font-bold">{g}{key === "week" && <span className="font-semibold text-muted"> · {weekRange}</span>}</h3>
                     {first ? (
-                      <button onClick={leaving.openAbout} className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-muted">
+                      <button onClick={leaving.openAbout} className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-muted">
                         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>About these events
                       </button>
                     ) : null}
                   </div>
-                  <div className="grid gap-3.5">
+                  <div className="grid gap-3">
                   {part.map((e) => {
                     const on = liked.includes(e.id);
                     const n = e.interested_count != null ? e.interested_count + (on && !e.i_am_interested ? 1 : !on && e.i_am_interested ? -1 : 0) : null;
@@ -295,7 +295,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
                 {(eChip !== "All" || eKind) && <button onClick={() => { setEChip("All"); setEKind(null); }} className="flex min-h-11 items-center rounded-[14px] border border-line bg-surface px-4 font-bold text-green">See all events</button>}
               </div>
             )}
-            <div className="flex items-center gap-3 rounded-[18px] bg-green-tint p-3.5 text-[13px] leading-[1.45]">
+            <div className="flex items-center gap-3 rounded-[18px] bg-green-tint p-3.5 text-[12px] leading-[1.45]">
               <span className="flex-1"><b>Know an event we should list?</b> Local organizers run these. We update the list every few days.</span>
               <Link href="/help?topic=event" className="inline-flex h-11 flex-none items-center rounded-[14px] bg-white px-4 text-sm font-bold text-green">Suggest an event</Link>
             </div>
@@ -308,16 +308,16 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
         <div role="radiogroup" aria-label="Category" className="flex flex-col">
           {[null, ...kinds].map((k) => (
             <button key={k ?? "all"} role="radio" aria-checked={eKind === k} onClick={() => { setEKind(k); setKindMenu(false); }}
-              className="flex min-h-12 items-center justify-between border-b border-line-soft text-left text-[16px] last:border-b-0">
+              className="flex min-h-12 items-center justify-between border-b border-line-soft text-left text-[15px] last:border-b-0">
               <span className={eKind === k ? "font-bold text-green" : ""}>{k ?? "All categories"}</span>
-              <span className="text-[13px] text-muted">{events.filter((e) => !k || e.kind === k).length}</span>
+              <span className="text-[12px] text-muted">{events.filter((e) => !k || e.kind === k).length}</span>
             </button>
           ))}
         </div>
       </Sheet>
       {tab === "q" && qList.length > 0 && (
         <Link href="/explore/ask" aria-label="Ask a question"
-          className={`absolute bottom-[92px] right-5 z-[2] flex h-14 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
+          className={`absolute bottom-[92px] right-5 z-[2] flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
           <PlusIcon /><span className={compactAsk ? "sr-only" : "whitespace-nowrap"}>Ask</span>
         </Link>
       )}

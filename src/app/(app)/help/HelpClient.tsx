@@ -32,14 +32,14 @@ export function HelpClient({ userId, email: initialEmail, initialTopic }: { user
   if (done) {
     return (
       <div className="app-frame">
-        <section aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-3.5 px-7 py-8 text-center">
+        <section aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-3 px-7 py-8 text-center">
           <span className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl bg-green-tint text-green">
             <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
           </span>
-          <h2 className="m-0 font-display text-[28px] font-extrabold">Thanks, we got it</h2>
-          <p className="m-0 text-[15px] leading-normal text-muted">Someone on our team will read your message and reply to <b>{email}</b>.</p>
+          <h2 className="m-0 font-display text-[24px] font-extrabold">Thanks, we got it</h2>
+          <p className="m-0 text-[14px] leading-normal text-muted">Someone on our team will read your message and reply to <b>{email}</b>.</p>
           <Link href="/people" className="flex h-16 w-full items-center justify-center rounded-[20px] bg-green text-lg font-bold text-white">Back to Nayboro</Link>
-          <button onClick={() => { setMessage(""); setDone(false); }} className="h-12 text-[15px] font-bold text-green">Send another message</button>
+          <button onClick={() => { setMessage(""); setDone(false); }} className="h-11 text-[14px] font-bold text-green">Send another message</button>
         </section>
       </div>
     );
@@ -48,20 +48,20 @@ export function HelpClient({ userId, email: initialEmail, initialTopic }: { user
   const placeholder = TOPICS.find(([k]) => k === topic)![2];
   return (
     <div className="app-frame">
-      <div className="px-5 pb-1 pt-4">
+      <div className="px-4 pb-1 pt-4">
         <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/people"))} className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface"><BackIcon /></button>
       </div>
-      <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-[22px] overflow-y-auto px-5 pb-7 pt-3">
+      <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-[22px] overflow-y-auto px-4 pb-7 pt-3">
         <div>
-          <h1 className="m-0 font-display text-[26px] font-extrabold leading-[1.05] tracking-[-0.5px]">Contact us</h1>
-          <p className="mt-2 text-[15px] leading-normal text-muted">Tell us what&apos;s going on. A real person on our team reads every message.</p>
+          <h1 className="m-0 font-display text-[22px] font-extrabold leading-[1.05] tracking-[-0.5px]">Contact us</h1>
+          <p className="mt-2 text-[14px] leading-normal text-muted">Tell us what&apos;s going on. A real person on our team reads every message.</p>
         </div>
         <div className="flex flex-col gap-2">
           <span id="topicLabel" className="text-sm font-bold">What&apos;s it about?</span>
           <div role="group" aria-labelledby="topicLabel" className="grid grid-cols-2 gap-2.5">
             {TOPICS.map(([k, label]) => (
               <button key={k} type="button" aria-pressed={topic === k} onClick={() => setTopic(k)}
-                className={`flex min-h-14 items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-left text-[15px] font-bold ${topic === k ? "border-green bg-green text-white" : "border-line-soft bg-surface"}`}>
+                className={`flex min-h-14 items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-left text-[14px] font-bold ${topic === k ? "border-green bg-green text-white" : "border-line-soft bg-surface"}`}>
                 <span className={`flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[11px] ${topic === k ? "bg-white/20 text-white" : "bg-ground text-green"}`}><TopicIcon k={k} /></span>
                 {label}
               </button>
@@ -75,15 +75,15 @@ export function HelpClient({ userId, email: initialEmail, initialTopic }: { user
           </div>
         )}
         <div className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between"><label htmlFor="message" className="text-sm font-bold">Your message</label><span className="text-[13px] text-muted">{message.length} of 1000</span></div>
+          <div className="flex items-baseline justify-between"><label htmlFor="message" className="text-sm font-bold">Your message</label><span className="text-[12px] text-muted">{message.length} of 1000</span></div>
           <textarea id="message" maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={placeholder} className="min-h-[132px] w-full resize-none rounded-[18px] border-2 border-line bg-surface px-4 py-3.5 text-base leading-normal outline-none focus:border-green" />
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="email" className="text-sm font-bold">Reply to</label>
           <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setEmailError(false); }} placeholder="you@example.com" className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface px-4 text-base outline-none focus:border-green" />
-          <span className="text-[13px] text-muted">We only use this to answer you.</span>
-          {emailError && <span className="text-[13px] font-semibold text-warn">Please check this email address.</span>}
-          {error && <span className="text-[13px] font-semibold text-warn">{error}</span>}
+          <span className="text-[12px] text-muted">We only use this to answer you.</span>
+          {emailError && <span className="text-[12px] font-semibold text-warn">Please check this email address.</span>}
+          {error && <span className="text-[12px] font-semibold text-warn">{error}</span>}
         </div>
         <button type="submit" disabled={sending || message.trim().length < 5 || !email.trim()} className="flex h-16 w-full items-center justify-center gap-2 rounded-[20px] bg-green text-lg font-bold text-white disabled:bg-line disabled:text-muted">Send message<ArrowIcon /></button>
         {!sending && (message.trim().length < 5 || !email.trim()) && <span className="-mt-2 text-center text-xs font-semibold text-muted">{message.trim().length < 5 ? "Write a few words about what you need." : "Add an email so we can reply."}</span>}

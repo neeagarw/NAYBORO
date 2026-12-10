@@ -48,10 +48,10 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
 
   return (
     <div className="app-frame">
-      <div className="flex flex-col gap-3 px-5 pb-2 pt-4">
+      <div className="flex flex-col gap-3 px-4 pb-2 pt-4">
         <div className="flex items-center gap-3">
           <Link href="/people" aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface"><BackIcon /></Link>
-          <h1 className="m-0 font-display text-[28px] font-extrabold">Admin</h1>
+          <h1 className="m-0 font-display text-[24px] font-extrabold">Admin</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {tabs.map(([k, label]) => (
@@ -60,12 +60,12 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
         </div>
       </div>
 
-      <main className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 pb-8 pt-1.5">
+      <main className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-8 pt-1.5">
         {tab === "reports" && (
           <>
             {reports.length === 0 && <Empty text="No open reports. Nice." />}
             {reports.map((r) => (
-              <article key={r.target_type + r.target_id} className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
+              <article key={r.target_type + r.target_id} className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-3.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Tag tone={r.report_count >= 3 ? "orange" : "plain"}>{TYPE_LABEL[r.target_type]} · {r.report_count} report{r.report_count > 1 ? "s" : ""}</Tag>
                   <span className="text-xs text-muted">{ago(r.first_reported)}</span>
@@ -73,7 +73,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
                   {r.owner_suspended && <Tag tone="orange">Owner paused</Tag>}
                 </div>
                 <p className="m-0 whitespace-pre-wrap rounded-xl bg-ground p-3 text-sm leading-normal">{r.content ?? "(deleted)"}</p>
-                <span className="text-[13px] text-muted">
+                <span className="text-[12px] text-muted">
                   By {r.owner_id ? <Link href={`/p/${r.owner_id}`} className="font-bold text-green">{r.owner_name}</Link> : "unknown"} · Reasons: {r.reasons.join(", ")}
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -94,7 +94,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
           <>
             {contact.length === 0 && <Empty text="No messages yet." />}
             {contact.map((c) => (
-              <article key={c.id} className={`flex flex-col gap-2 rounded-[20px] border border-line-soft p-4 ${c.handled_at ? "bg-ground" : "bg-surface"}`}>
+              <article key={c.id} className={`flex flex-col gap-2 rounded-[20px] border border-line-soft p-3.5 ${c.handled_at ? "bg-ground" : "bg-surface"}`}>
                 <div className="flex flex-wrap items-center gap-2"><Tag tone={c.topic === "safety" ? "orange" : "green"}>{c.topic}</Tag><span className="text-xs text-muted">{c.name ? <>Sent by <b className="text-ink">{c.name}</b>{c.account_email && ` (signed in as ${c.account_email})`}</> : "Sent while signed out"} · {ago(c.created_at)} · replies go to {c.reply_email}{c.account_email && c.account_email !== c.reply_email ? " (a different address they typed)" : ""}</span>{c.handled_at && <Tag tone="plain">Done</Tag>}</div>
                 <p className="m-0 whitespace-pre-wrap text-sm leading-normal">{c.body}</p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -115,7 +115,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
           <>
             {paused.length === 0 && <Empty text="No paused accounts." />}
             {paused.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-4">
+              <div key={p.id} className="flex items-center justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
                 <span className="flex flex-col"><b>{p.name}</b><span className="text-xs text-muted">Paused {ago(p.suspended_at)}</span></span>
                 <AdminBtn disabled={busy} onClick={() => run(() => sb().rpc("admin_unsuspend", { p: p.id }), `${p.name} restored`)}>Restore</AdminBtn>
               </div>
@@ -143,7 +143,7 @@ function Events({ events, busy, run }: { events: EventRow[]; busy: boolean; run:
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const ready = city && f.title.trim() && f.start && f.place.trim() && f.host.trim() && /^https?:\/\//i.test(f.url.trim());
   const tz = city?.timezone ?? "UTC";
-  const input = "h-11 w-full rounded-xl border-2 border-line bg-surface px-3 text-[15px] outline-none focus:border-green";
+  const input = "h-11 w-full rounded-xl border-2 border-line bg-surface px-3 text-[14px] outline-none focus:border-green";
 
   return (
     <>
@@ -156,17 +156,17 @@ function Events({ events, busy, run }: { events: EventRow[]; busy: boolean; run:
           }), "Event added");
           setF(empty); setCity(null); setCityQ(""); setCityHits([]);
         }}
-        className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4"
+        className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-3.5"
       >
-        <b className="text-[15px]">Add an event</b>
+        <b className="text-[14px]">Add an event</b>
         <span className="text-xs text-muted">Times are local to the event&apos;s city{city ? ` (${tz.replace("_", " ")})` : ""}. We list events and link to the organizer; we don&apos;t host.</span>
-        <label className="text-[13px] font-bold">Title<input className={input} value={f.title} onChange={set("title")} placeholder="What is it?" /></label>
+        <label className="text-[12px] font-bold">Title<input className={input} value={f.title} onChange={set("title")} placeholder="What is it?" /></label>
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-[13px] font-bold">Starts<input type="datetime-local" className={input} value={f.start} onChange={set("start")} /></label>
-          <label className="text-[13px] font-bold">Ends (optional)<input type="datetime-local" className={input} value={f.end} onChange={set("end")} /></label>
+          <label className="text-[12px] font-bold">Starts<input type="datetime-local" className={input} value={f.start} onChange={set("start")} /></label>
+          <label className="text-[12px] font-bold">Ends (optional)<input type="datetime-local" className={input} value={f.end} onChange={set("end")} /></label>
         </div>
-        <label className="text-[13px] font-bold">Place<input className={input} value={f.place} onChange={set("place")} placeholder="Venue or park, and city" /></label>
-        <label className="text-[13px] font-bold">City
+        <label className="text-[12px] font-bold">Place<input className={input} value={f.place} onChange={set("place")} placeholder="Venue or park, and city" /></label>
+        <label className="text-[12px] font-bold">City
           <input className={input} value={city ? `${city.name}, ${city.state}` : cityQ} onChange={(e) => searchCity(e.target.value)} placeholder="Type a city or ZIP" autoComplete="off" />
         </label>
         {!city && cityHits.length > 0 && (
@@ -179,12 +179,12 @@ function Events({ events, busy, run }: { events: EventRow[]; busy: boolean; run:
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-[13px] font-bold">Category<select className={input} value={f.kind} onChange={set("kind")}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
-          <label className="text-[13px] font-bold">Price<input className={input} value={f.price} onChange={set("price")} placeholder="Free" /></label>
+          <label className="text-[12px] font-bold">Category<select className={input} value={f.kind} onChange={set("kind")}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
+          <label className="text-[12px] font-bold">Price<input className={input} value={f.price} onChange={set("price")} placeholder="Free" /></label>
         </div>
-        <label className="text-[13px] font-bold">Organiser<input className={input} value={f.host} onChange={set("host")} placeholder="Who runs it" /></label>
-        <label className="text-[13px] font-bold">Link to details<input className={input} value={f.url} onChange={set("url")} placeholder="https://..." /></label>
-        <button disabled={!ready || busy} className="h-12 rounded-2xl bg-green text-base font-bold text-white disabled:bg-line disabled:text-muted">Add event</button>
+        <label className="text-[12px] font-bold">Organiser<input className={input} value={f.host} onChange={set("host")} placeholder="Who runs it" /></label>
+        <label className="text-[12px] font-bold">Link to details<input className={input} value={f.url} onChange={set("url")} placeholder="https://..." /></label>
+        <button disabled={!ready || busy} className="h-11 rounded-2xl bg-green text-base font-bold text-white disabled:bg-line disabled:text-muted">Add event</button>
       </form>
       {(() => {
         // The same date and time Explore shows, and each event's state, so the counts add up.
@@ -192,11 +192,11 @@ function Events({ events, busy, run }: { events: EventRow[]; busy: boolean; run:
         const n = (s: string) => events.filter((e) => state(e) === s).length;
         return (
           <>
-            <p className="m-0 text-[13px] text-muted"><b className="text-ink">{events.length} events</b> · {n("Showing")} showing in Explore · {n("Ended")} ended (hidden) · {n("Waiting for a check")} waiting for a check</p>
+            <p className="m-0 text-[12px] text-muted"><b className="text-ink">{events.length} events</b> · {n("Showing")} showing in Explore · {n("Ended")} ended (hidden) · {n("Waiting for a check")} waiting for a check</p>
             {events.map((e) => {
               const st = state(e);
               return (
-                <div key={e.id} className={`flex items-center justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-4 ${st === "Ended" ? "opacity-60" : ""}`}>
+                <div key={e.id} className={`flex items-center justify-between gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5 ${st === "Ended" ? "opacity-60" : ""}`}>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <b className="truncate">{e.title}</b>
                     <span className="text-xs text-muted">{[eventDateLine(e.starts_at, e.ends_at, e.timezone), eventTimeText(e, e.timezone), e.place_name].filter(Boolean).join(" · ")}</span>
@@ -217,7 +217,7 @@ function AdminBtn({ children, warn, ...p }: React.ButtonHTMLAttributes<HTMLButto
   return <button {...p} className={`inline-flex h-10 items-center rounded-xl px-3.5 text-sm font-bold disabled:opacity-50 ${warn ? "bg-warn-tint text-warn" : "bg-ground text-ink"}`}>{children}</button>;
 }
 function Empty({ text }: { text: string }) {
-  return <p className="rounded-[20px] border border-line-soft bg-surface p-4 text-sm text-muted">{text}</p>;
+  return <p className="rounded-[20px] border border-line-soft bg-surface p-3.5 text-sm text-muted">{text}</p>;
 }
 
 function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: () => PromiseLike<{ error: { message?: string } | null }>, done: string) => void }) {
@@ -238,7 +238,7 @@ function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: 
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-labelledby="launchH" className={`flex flex-col gap-2 rounded-[22px] p-4 ${open ? "bg-green-tint" : "bg-orange-tint"}`}>
+      <section aria-labelledby="launchH" className={`flex flex-col gap-2 rounded-[22px] p-3.5 ${open ? "bg-green-tint" : "bg-orange-tint"}`}>
         <h2 id="launchH" className="m-0 text-base font-extrabold">{open ? "Nayboro is open to everyone" : "Pre-launch: waitlist only"}</h2>
         <p className="m-0 text-sm text-muted">{open ? "The home page shows the normal welcome and anyone can sign up." : "The home page is the \u201cJoin the community\u201d page. Only admins and beta testers can sign in to the app."}</p>
         {confirming ? (
@@ -252,8 +252,8 @@ function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: 
       </section>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[18px] border border-line-soft bg-surface p-4"><b className="font-display text-[28px]">{w.total}</b><div className="text-[13px] text-muted">on the list</div></div>
-        <div className="rounded-[18px] border border-line-soft bg-surface p-4"><b className="font-display text-[28px]">{w.last_7_days}</b><div className="text-[13px] text-muted">joined this week</div></div>
+        <div className="rounded-[18px] border border-line-soft bg-surface p-3.5"><b className="font-display text-[24px]">{w.total}</b><div className="text-[12px] text-muted">on the list</div></div>
+        <div className="rounded-[18px] border border-line-soft bg-surface p-3.5"><b className="font-display text-[24px]">{w.last_7_days}</b><div className="text-[12px] text-muted">joined this week</div></div>
       </div>
 
       <section aria-labelledby="metroH" className="flex flex-col gap-2">
@@ -270,10 +270,10 @@ function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: 
 
       <section aria-labelledby="betaH" className="flex flex-col gap-2">
         <h2 id="betaH" className="m-0 text-base font-extrabold">Beta testers · {w.beta.length}</h2>
-        <p className="m-0 text-[13px] text-muted">These emails can sign in before launch. Send them to the site and they log in with their email.</p>
+        <p className="m-0 text-[12px] text-muted">These emails can sign in before launch. Send them to the site and they log in with their email.</p>
         <form onSubmit={(e) => { e.preventDefault(); if (email.trim()) { run(() => sb().rpc("admin_add_beta", { p_email: email.trim() }), "Beta tester added"); setEmail(""); } }} className="flex gap-2">
           <label className="sr-only" htmlFor="betaEmail">Beta tester email</label>
-          <input id="betaEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className="h-11 min-w-0 flex-1 rounded-xl border-2 border-line bg-surface px-3 text-[15px] outline-none focus:border-green" />
+          <input id="betaEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className="h-11 min-w-0 flex-1 rounded-xl border-2 border-line bg-surface px-3 text-[14px] outline-none focus:border-green" />
           <button disabled={busy || !email.trim()} className="h-11 rounded-xl bg-green px-4 text-sm font-bold text-white disabled:opacity-50">Add</button>
         </form>
         {w.beta.map((b) => (
@@ -331,9 +331,9 @@ function Seed({ team, waiting, seed, busy, run, toast }: {
   }
   return (
     <>
-      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
-        <b className="text-[16px]">Nayboro Team accounts</b>
-        <span className="text-[13px] text-muted">Real team members who post the seeded questions and answers (3 to 5). Their profile shows a small &ldquo;Nayboro Team&rdquo; badge; their posts look like anyone&apos;s.</span>
+      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-3.5">
+        <b className="text-[15px]">Nayboro Team accounts</b>
+        <span className="text-[12px] text-muted">Real team members who post the seeded questions and answers (3 to 5). Their profile shows a small &ldquo;Nayboro Team&rdquo; badge; their posts look like anyone&apos;s.</span>
         {team.map((t) => (
           <div key={t.id} className="flex items-center justify-between gap-2 border-t border-line-soft pt-2 text-sm">
             <span className="flex min-w-0 flex-col"><b>{t.display_name}</b><span className="truncate text-xs text-muted">{t.email} · {t.questions} questions · {t.answers} answers</span></span>
@@ -342,15 +342,15 @@ function Seed({ team, waiting, seed, busy, run, toast }: {
         ))}
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (email.trim()) run(() => getClient().rpc("admin_set_team", { p_email: email.trim(), p_on: true }), "Added to the team"); setEmail(""); }}>
           <label htmlFor="teamEmail" className="sr-only">Team member&apos;s email</label>
-          <input id="teamEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their Nayboro sign-in email" className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-ground px-3 text-[15px]" />
+          <input id="teamEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their Nayboro sign-in email" className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-ground px-3 text-[14px]" />
           <AdminBtn disabled={busy || !email.trim()}>Add</AdminBtn>
         </form>
         <span className="text-xs text-muted">They need a finished Nayboro account first.</span>
       </section>
 
-      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
-        <b className="text-[16px]">Seeded questions</b>
-        <span className="text-[13px] text-muted">500 DFW questions (65 left open for neighbors). About 150 go live over the rest of today, then about 20 a day, each with the real time it appears. Team members take turns asking; two other members answer. No alerts are sent.</span>
+      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-3.5">
+        <b className="text-[15px]">Seeded questions</b>
+        <span className="text-[12px] text-muted">500 DFW questions (65 left open for neighbors). About 150 go live over the rest of today, then about 20 a day, each with the real time it appears. Team members take turns asking; two other members answer. No alerts are sent.</span>
         <span className="text-sm">{seed?.questions
           ? <><b>{seed.questions} imported</b> · {seed.live} live now, {seed.questions - seed.live} still to come{seed.last_at && seed.live < seed.questions ? ` (the last on ${new Date(seed.last_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})` : ""} · {seed.live_answers} of {seed.answers} answers live</>
           : "Not imported yet."}</span>
@@ -366,20 +366,20 @@ function Seed({ team, waiting, seed, busy, run, toast }: {
         )}
       </section>
 
-      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
-        <b className="text-[16px]">Seeded events</b>
-        <span className="text-[13px] text-muted">45 DFW events with Nayboro&apos;s icons. Ones marked &ldquo;Check&rdquo; or with a note to swap a link or confirm details wait below until you publish them.</span>
+      <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-3.5">
+        <b className="text-[15px]">Seeded events</b>
+        <span className="text-[12px] text-muted">45 DFW events with Nayboro&apos;s icons. Ones marked &ldquo;Check&rdquo; or with a note to swap a link or confirm details wait below until you publish them.</span>
         <AdminBtn disabled={busy || !!importing} onClick={() => importKind("events")}>{importing === "events" ? "Importing…" : "Import seeded events"}</AdminBtn>
       </section>
 
       {waiting.length > 0 && <h2 className="m-0 mt-2 text-xs font-bold tracking-[1px] text-muted">WAITING FOR A CHECK · {waiting.length}</h2>}
       {waiting.map((e) => (
-        <article key={e.id} className="flex flex-col gap-2 rounded-[20px] border border-line-soft bg-surface p-4">
-          <b className="text-[15px]">{e.title}</b>
+        <article key={e.id} className="flex flex-col gap-2 rounded-[20px] border border-line-soft bg-surface p-3.5">
+          <b className="text-[14px]">{e.title}</b>
           <span className="text-xs text-muted">{new Date(e.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" })} · {e.host_name}</span>
-          {e.note && <span className="rounded-xl bg-orange-tint px-3 py-2 text-[13px] text-ink">{e.note}</span>}
+          {e.note && <span className="rounded-xl bg-orange-tint px-3 py-2 text-[12px] text-ink">{e.note}</span>}
           <label htmlFor={`url-${e.id}`} className="text-xs font-bold">Organizer&apos;s page</label>
-          <input id={`url-${e.id}`} value={urls[e.id] ?? e.url} onChange={(x) => setUrls((u) => ({ ...u, [e.id]: x.target.value }))} placeholder="https://…" className="h-11 rounded-xl border border-line bg-ground px-3 text-[14px]" />
+          <input id={`url-${e.id}`} value={urls[e.id] ?? e.url} onChange={(x) => setUrls((u) => ({ ...u, [e.id]: x.target.value }))} placeholder="https://…" className="h-11 rounded-xl border border-line bg-ground px-3 text-[13px]" />
           <div className="flex gap-2">
             <AdminBtn disabled={busy} onClick={() => run(() => getClient().rpc("admin_publish_event", { p_id: e.id, p_url: urls[e.id] ?? null }), `${e.title} is live`)}>Checked, publish</AdminBtn>
             <AdminBtn disabled={busy} onClick={() => run(() => getClient().rpc("admin_delete_event", { p: e.id }), "Removed")}>Remove</AdminBtn>

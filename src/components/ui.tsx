@@ -118,10 +118,10 @@ export function Sheet({ open, onClose, title, label, children }: { open: boolean
   return (
     // Phones: a sheet from the bottom. Laptops: a centred dialog. Both close with ✕, Escape or a tap outside.
     <div className="absolute inset-0 z-20 flex items-end bg-[rgba(23,32,27,.35)]" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="flex max-h-[88%] w-full flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-6 pt-2.5 outline-none">
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="flex max-h-[88%] w-full flex-col gap-3 overflow-y-auto rounded-t-[28px] bg-surface px-4 pb-6 pt-2.5 outline-none">
         <div className="mx-auto mb-1 h-[5px] w-10 flex-none rounded bg-line" />
         <div className="flex items-start justify-between gap-3">
-          {title ? <h3 className="m-0 font-display text-[22px] font-extrabold">{title}</h3> : <span />}
+          {title ? <h3 className="m-0 font-display text-[20px] font-extrabold">{title}</h3> : <span />}
           <button type="button" data-close="1" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted hover:bg-ground">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -225,7 +225,7 @@ export function ChipRow({ label, className = "", wrapClass = "", children }: { l
 export function Chip({ on, onClick, children, label }: { on: boolean; onClick: () => void; children: React.ReactNode; label?: string }) {
   return (
     <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className="group flex h-11 flex-none items-center">
-      <span className={`inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold ${on ? "border-green bg-green text-white" : "border-line bg-surface text-ink"}`}>{children}</span>
+      <span className={`inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold ${on ? "border-green bg-green text-white" : "border-line bg-surface text-ink"}`}>{children}</span>
     </button>
   );
 }

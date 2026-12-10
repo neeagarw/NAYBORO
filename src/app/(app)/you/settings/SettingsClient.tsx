@@ -24,11 +24,11 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </section>
 );
 
-const rowClass = "flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left text-[17px]";
+const rowClass = "flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left text-[16px]";
 function Row({ href, onClick, label, value }: { href?: string; onClick?: () => void; label: string; value?: React.ReactNode }) {
   const inner = <>
     <span className="flex-1">{label}</span>
-    {value !== undefined && <span className="text-[16px] text-muted">{value}</span>}
+    {value !== undefined && <span className="text-[15px] text-muted">{value}</span>}
     <span className="text-muted"><ChevronIcon /></span>
   </>;
   return href ? <Link href={href} className={rowClass}>{inner}</Link> : <button onClick={onClick} className={rowClass}>{inner}</button>;
@@ -38,8 +38,8 @@ function Switch({ on, label, sub, onChange }: { on: boolean; label: string; sub:
   return (
     <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left">
       <span className="flex flex-1 flex-col">
-        <span className="text-[17px]">{label}</span>
-        <span className="text-[14px] text-muted">{sub}</span>
+        <span className="text-[16px]">{label}</span>
+        <span className="text-[13px] text-muted">{sub}</span>
       </span>
       <span aria-hidden="true" className={`relative h-[30px] w-[50px] flex-none rounded-full transition-colors ${on ? "bg-green" : "bg-line"}`}>
         <span className={`absolute top-[3px] h-6 w-6 rounded-full bg-surface shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
@@ -100,11 +100,11 @@ export function SettingsClient({ prefs: first, level: firstLevel, place, area, b
 
   return (
     <div className="app-frame">
-    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pb-8 pt-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-8 pt-4">
       <div className="grid grid-cols-[44px_1fr_44px] items-center">
         <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/you"))}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
-        <h1 className="m-0 text-center text-[18px] font-bold">Settings</h1>
+        <h1 className="m-0 text-center text-[16px] font-bold">Settings</h1>
       </div>
       <Section title="Profile">
         <Row href="/you/edit" label="Edit profile" />
@@ -120,7 +120,7 @@ export function SettingsClient({ prefs: first, level: firstLevel, place, area, b
       <Section title="Notifications">
         {SWITCHES.map(([k, label, sub]) => <Switch key={k} on={prefs[k]} label={label} sub={sub} onChange={(v) => toggle(k, v)} />)}
       </Section>
-      <p className="-mt-4 px-1 text-[13px] text-muted">We send these by email. You can also turn them off from any email.</p>
+      <p className="-mt-4 px-1 text-[12px] text-muted">We send these by email. You can also turn them off from any email.</p>
 
       <Section title="Privacy and safety">
         <Row href="/you/blocked" label="Blocked people" value={blocked} />
@@ -133,23 +133,23 @@ export function SettingsClient({ prefs: first, level: firstLevel, place, area, b
         <Row href="/terms" label="Terms of use" />
       </Section>
 
-      <button onClick={() => setSheet("delete")} className="min-h-[52px] w-full rounded-[16px] border border-warn-tint bg-surface text-[17px] font-bold text-warn">Delete account</button>
-      <p className="m-0 text-center text-[13px] text-muted">Nayboro beta</p>
+      <button onClick={() => setSheet("delete")} className="min-h-[52px] w-full rounded-[16px] border border-warn-tint bg-surface text-[16px] font-bold text-warn">Delete account</button>
+      <p className="m-0 text-center text-[12px] text-muted">Nayboro beta</p>
 
       <Sheet open={sheet === "level"} onClose={() => setSheet(null)} label="Hometown shown as" title="Show my hometown as">
-        <p className="m-0 text-[15px] text-muted">People nearby see this on your profile. We still match you on your real hometown, even when it&apos;s hidden.</p>
+        <p className="m-0 text-[14px] text-muted">People nearby see this on your profile. We still match you on your real hometown, even when it&apos;s hidden.</p>
         {(["city", "state", "country", "hidden"] as Level[]).map((l) => (
           <button key={l} onClick={() => pickLevel(l)} aria-pressed={level === l}
             className={`flex min-h-[56px] w-full items-center justify-between rounded-[14px] border-2 px-4 text-left ${level === l ? "border-green bg-green-tint" : "border-line-soft bg-ground"}`}>
-            <span className="flex flex-col"><b className="text-[17px]">{shown(l)}</b>
-              <span className="text-[14px] text-muted">{l === "city" ? "Shows your city" : l === "state" ? "Hides your city" : l === "country" ? "Country only" : "No hometown on your profile"}</span></span>
+            <span className="flex flex-col"><b className="text-[16px]">{shown(l)}</b>
+              <span className="text-[13px] text-muted">{l === "city" ? "Shows your city" : l === "state" ? "Hides your city" : l === "country" ? "Country only" : "No hometown on your profile"}</span></span>
             {level === l && <span className="text-sm font-bold text-green">Shown</span>}
           </button>
         ))}
       </Sheet>
 
       <Sheet open={sheet === "delete"} onClose={() => !busy && setSheet(null)} label="Delete your account" title="Delete your account?">
-        <p className="m-0 text-[15px] leading-normal text-muted">
+        <p className="m-0 text-[14px] leading-normal text-muted">
           This removes your profile, questions, answers and chats for good. It can&apos;t be undone.
         </p>
         {error && <span role="alert" className="text-sm font-semibold text-warn">{error}</span>}

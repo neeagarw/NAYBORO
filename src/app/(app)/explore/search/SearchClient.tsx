@@ -66,7 +66,7 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
   const askHref = `/explore/ask?q=${encodeURIComponent(words || text.trim())}`;
   return (
     <div className="app-frame">
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-8 pt-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-8 pt-4">
         <div className="flex items-center gap-2.5">
           <button aria-label="Back" onClick={() => (history.length > 1 ? router.back() : router.push("/explore"))}
             className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-surface"><BackIcon /></button>
@@ -74,12 +74,12 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
             <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"><SearchIcon /></span>
             <input ref={input} type="search" enterKeyHint="search" value={text} onChange={(e) => setText(e.target.value)}
               aria-label={`Search questions around ${place}`} placeholder="Search questions"
-              className="h-12 w-full rounded-[16px] border-2 border-green bg-surface pl-11 pr-11 text-[16px] outline-none [&::-webkit-search-cancel-button]:hidden" />
+              className="h-11 w-full rounded-[16px] border-2 border-green bg-surface pl-11 pr-11 text-[15px] outline-none [&::-webkit-search-cancel-button]:hidden" />
             {text && <button type="button" aria-label="Clear search" onClick={() => { setText(""); input.current?.focus(); }}
               className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted"><XIcon /></button>}
           </form>
         </div>
-        <h1 className="m-0 px-1 text-[15px] font-bold">Search questions around {place}</h1>
+        <h1 className="m-0 px-1 text-[14px] font-bold">Search questions around {place}</h1>
 
         {!words && text.trim().length < 2 && popular.length > 0 && (
           <section aria-label="Try searching for" className="flex flex-col gap-1.5 pt-2">
@@ -92,16 +92,16 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
 
         {words && hits.length > 0 && (
           <>
-            <p role="status" className="m-0 text-[14px] text-muted">{`${total} ${total === 1 ? "question matches" : "questions match"} \u2018${words}\u2019`}</p>
+            <p role="status" className="m-0 text-[13px] text-muted">{`${total} ${total === 1 ? "question matches" : "questions match"} \u2018${words}\u2019`}</p>
             <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">
               {hits.map((h) => (
                 <Link key={h.id} href={`/explore/q/${h.id}`} className="flex flex-col gap-1.5 px-4 py-3.5">
-                  <span className="flex items-center gap-2 text-[13px] text-muted">
+                  <span className="flex items-center gap-2 text-[12px] text-muted">
                     <Avatar id={h.id} anon={h.is_anonymous} name={h.author_name ?? "?"} url={h.author_photo ? photos[h.author_photo] ?? null : null} size={30} radius={999} />
                     <span className="truncate"><b className="font-semibold text-ink">{h.is_anonymous ? "Anonymous" : h.author_name}</b> · {ago(h.created_at)}</span>
                   </span>
-                  <span className="text-[16px] font-bold leading-snug">{h.body}</span>
-                  <span className="flex items-center gap-2 text-[13px] text-muted">
+                  <span className="text-[15px] font-bold leading-snug">{h.body}</span>
+                  <span className="flex items-center gap-2 text-[12px] text-muted">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONE_CLASS[tones[h.topic] ?? "grey"] ?? TONE_CLASS.grey}`}>{h.topic}</span>
                     {h.answer_count} {h.answer_count === 1 ? "answer" : "answers"}
                   </span>
@@ -110,7 +110,7 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
             </div>
             <div ref={more} aria-hidden="true" className="h-2" />
             {busy && <div aria-label="Loading more" className="mx-1 h-16 animate-pulse rounded-2xl bg-line-soft motion-reduce:animate-none" />}
-            <Link href={askHref} className="mx-auto flex min-h-11 items-center text-[15px] font-bold text-green">Didn&apos;t find it? Ask your own question</Link>
+            <Link href={askHref} className="mx-auto flex min-h-11 items-center text-[14px] font-bold text-green">Didn&apos;t find it? Ask your own question</Link>
           </>
         )}
 
@@ -122,8 +122,8 @@ export function SearchClient({ popular, place }: { popular: string[]; place: str
         )}
         {words && hits.length === 0 && !busy && text.trim() === words && (
           <div className="flex flex-col items-center gap-3 px-2 py-10 text-center">
-            <p role="status" className="m-0 text-[16px] text-muted">{`No questions about \u2018${words}\u2019 yet. Be the first to ask.`}</p>
-            <Link href={askHref} className="flex min-h-12 items-center rounded-[14px] bg-green px-6 text-[16px] font-bold text-white">Ask it</Link>
+            <p role="status" className="m-0 text-[15px] text-muted">{`No questions about \u2018${words}\u2019 yet. Be the first to ask.`}</p>
+            <Link href={askHref} className="flex min-h-12 items-center rounded-[14px] bg-green px-6 text-[15px] font-bold text-white">Ask it</Link>
           </div>
         )}
       </div>

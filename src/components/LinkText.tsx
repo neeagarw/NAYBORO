@@ -22,11 +22,11 @@ export function LinkText({ text }: { text: string }) {
       <Sheet open={!!to} onClose={() => setTo(null)} label="You're leaving Nayboro" title="You’re leaving Nayboro">
         {to && (
           <>
-            <p className="m-0 text-[15px] leading-normal text-slate">A member shared this link. Nayboro doesn&apos;t check links, so only continue if you trust where it goes.</p>
-            <span className="flex items-center gap-2 rounded-xl bg-ground px-3.5 py-3 text-[14px]">You&apos;re going to <b className="break-all">{domainOf(to)}</b></span>
+            <p className="m-0 text-[14px] leading-normal text-slate">A member shared this link. Nayboro doesn&apos;t check links, so only continue if you trust where it goes.</p>
+            <span className="flex items-center gap-2 rounded-xl bg-ground px-3.5 py-3 text-[13px]">You&apos;re going to <b className="break-all">{domainOf(to)}</b></span>
             <a href={to} target="_blank" rel="noopener noreferrer nofollow ugc" onClick={() => setTo(null)}
-              className="flex h-14 items-center justify-center gap-2 rounded-[18px] bg-green text-[17px] font-bold text-white">Open link<ExternalIcon /></a>
-            <button onClick={() => setTo(null)} className="h-12 rounded-[16px] border-2 border-line bg-surface text-[16px] font-bold">Cancel</button>
+              className="flex h-12 items-center justify-center gap-2 rounded-[18px] bg-green text-[16px] font-bold text-white">Open link<ExternalIcon /></a>
+            <button onClick={() => setTo(null)} className="h-11 rounded-[16px] border-2 border-line bg-surface text-[15px] font-bold">Cancel</button>
           </>
         )}
       </Sheet>
