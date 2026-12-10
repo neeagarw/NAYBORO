@@ -23,6 +23,9 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
   // The city once: "Addison" not "Addison, Addison"; a venue that already names its city stands alone.
   const v = (e.place_name ?? "").trim(), c = (e.city ?? "").trim();
   const place = !v ? c : !c || v.toLowerCase().includes(c.toLowerCase()) ? v : `${v}, ${c}`;
+  // The price as plain words after the place ("Free entry", "$15", "From $40"); a green "Free" pill read like a
+  // filter (design feedback, Dec 10). "Tickets" alone says nothing: the link below already does.
+  const price = !e.price_label || e.price_label === "Tickets" ? null : e.price_label === "Free" ? "Free entry" : e.price_label;
   const link = LINK[e.link_kind ?? "organizer"];
   // "Hosted by" only when it adds something (a temple hosting at its own temple says nothing new).
   const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -42,11 +45,10 @@ export function EventCard({ e, tz, on, interestLine, onToggle, onOpen }: {
             {e.title}
           </h3>
           <span className="flex items-start gap-1.5 text-[14px] font-semibold text-green"><span className="mt-0.5 flex-none"><ClockIcon /></span>{when}</span>
-          {place && <span className="flex items-start gap-1.5 text-[14px] text-muted"><span className="mt-0.5 flex-none"><PinIcon size={15} /></span>{place}</span>}
+          {(place || price) && <span className="flex items-start gap-1.5 text-[14px] text-muted"><span className="mt-0.5 flex-none"><PinIcon size={15} /></span><span>{[place, price].filter(Boolean).join(" · ")}</span></span>}
           {showHost && <span className="text-[13px] text-muted">Hosted by {e.host_name}</span>}
           <span className="flex flex-wrap items-center gap-1.5 pt-1">
             {/* A price only when we know one ("Free", "$25", "From $40"); "Tickets" alone is already the link below. */}
-            {e.price_label && e.price_label !== "Tickets" && <Tag tone={e.price_label === "Free" ? "green" : "orange"}>{e.price_label}</Tag>}
             <Tag tone="blue">{e.kind}</Tag>
           </span>
         </div>

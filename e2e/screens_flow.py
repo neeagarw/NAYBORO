@@ -237,7 +237,11 @@ with sync_playwright() as p:
     expect(A.locator("main:visible")).not_to_contain_text("Winter Mela"); expect(A.locator("main:visible")).not_to_contain_text("Newcomers potluck")
     expect(A.locator("main:visible")).not_to_contain_text(re.compile(r"\d\s?(km|mi|miles)\b"))   # never a distance
     expect(A).to_have_url(re.compile(r"chip=Near\+me")); expect(bar.get_by_role("button", name="Free")).to_have_count(0)
+    # Price is plain words on the place line, not a green "Free" pill
+    cricket = A.locator("main:visible article").filter(has_text="Saturday morning cricket meetup")
+    expect(cricket).to_contain_text("Holford Park, Garland · Free entry")
     bar.get_by_role("button", name="All", exact=True).click()
+    expect(A.locator("main:visible article").filter(has_text="Rajasthani food pop-up")).to_contain_text("Richardson · $15")
     # Kinds live in one Category menu; the button shows the chosen one. Keyboard only, start to finish:
     bar = A.get_by_role("toolbar", name="Filter events")
     cat = bar.get_by_role("button", name="Category"); cat.focus(); A.keyboard.press("Enter")
