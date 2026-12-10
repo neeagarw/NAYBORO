@@ -521,7 +521,9 @@ with sync_playwright() as p:
     assert psql("select max(cnt) - min(cnt) <= 1 from (select count(*) cnt from questions where seed_key is not null group by author_id) x") == "t"  # turns
     assert psql("select count(*) from answers a join questions q on q.id = a.question_id where a.seed_key is not null and a.author_id = q.author_id") == "0"
     assert psql("select count(*) from notifications n join questions q on q.id = n.ref_id where q.seed_key is not null") == "0"   # no alerts
-    A.get_by_role("button", name="Import seeded questions").or_(A.get_by_role("button", name="Import any missing")).click()
+    A.reload(); A.get_by_role("button", name="Seed content").click()
+    expect(A.get_by_text(re.compile(r"500 imported"))).to_be_visible(); expect(A.get_by_text("Not imported yet.")).to_have_count(0)   # admins see the real count
+    A.get_by_role("button", name="Import any missing").click()
     expect(A.get_by_text(re.compile(r"Imported 0 questions \(500 already there\)"))).to_be_visible(timeout=60000)
     A.get_by_role("button", name="Import seeded events").click()
     expect(A.get_by_text(re.compile(r"Imported 45 events"))).to_be_visible(timeout=30000)

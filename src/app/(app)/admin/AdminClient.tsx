@@ -26,7 +26,8 @@ export type AreaRow = { id: number; name: string; state: string; metro_name: str
 const KINDS = EVENT_KINDS;
 const TYPE_LABEL: Record<Report["target_type"], string> = { profile: "Profile", question: "Question", answer: "Answer", message: "Message" };
 
-export function AdminClient({ reports, contact, paused, events, waitlist, team, waiting, seededQuestions }: { reports: Report[]; contact: Contact[]; paused: Paused[]; events: EventRow[]; waitlist: WaitlistInfo; team: TeamRow[]; waiting: WaitingEvent[]; seededQuestions: number }) {
+export type SeedStatus = { questions: number; live: number; answers: number; live_answers: number; last_at: string | null };
+export function AdminClient({ reports, contact, paused, events, waitlist, team, waiting, seed }: { reports: Report[]; contact: Contact[]; paused: Paused[]; events: EventRow[]; waitlist: WaitlistInfo; team: TeamRow[]; waiting: WaitingEvent[]; seed: SeedStatus | null }) {
   const router = useRouter();
   const [toast, toastNode] = useToast("top");
   const [tab, setTab] = useState<"reports" | "messages" | "events" | "paused" | "waitlist" | "seed">("reports");
@@ -108,7 +109,7 @@ export function AdminClient({ reports, contact, paused, events, waitlist, team, 
         {tab === "waitlist" && <Waitlist w={waitlist} busy={busy} run={run} />}
 
         {tab === "events" && <Events events={events} busy={busy} run={run} />}
-        {tab === "seed" && <Seed team={team} waiting={waiting} seededQuestions={seededQuestions} busy={busy} run={run} toast={toast} />}
+        {tab === "seed" && <Seed team={team} waiting={waiting} seed={seed} busy={busy} run={run} toast={toast} />}
 
         {tab === "paused" && (
           <>
@@ -309,8 +310,8 @@ function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: 
 
 /** Seed content (PRD Phase 0): mark the real Nayboro Team accounts, import the seeded questions and events, and check
  *  the events that need it before they go live. */
-function Seed({ team, waiting, seededQuestions, busy, run, toast }: {
-  team: TeamRow[]; waiting: WaitingEvent[]; seededQuestions: number; busy: boolean;
+function Seed({ team, waiting, seed, busy, run, toast }: {
+  team: TeamRow[]; waiting: WaitingEvent[]; seed: SeedStatus | null; busy: boolean;
   run: (fn: () => PromiseLike<{ error: { message?: string } | null }>, done: string) => void; toast: (m: string) => void;
 }) {
   const router = useRouter();
@@ -350,8 +351,10 @@ function Seed({ team, waiting, seededQuestions, busy, run, toast }: {
       <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-4">
         <b className="text-[16px]">Seeded questions</b>
         <span className="text-[13px] text-muted">500 DFW questions (65 left open for neighbors). About 150 go live over the rest of today, then about 20 a day, each with the real time it appears. Team members take turns asking; two other members answer. No alerts are sent.</span>
-        <span className="text-sm">{seededQuestions ? `${seededQuestions} imported.` : "Not imported yet."}</span>
-        <AdminBtn disabled={busy || !!importing || team.length < 3} onClick={() => importKind("questions")}>{importing === "questions" ? "Importing…" : seededQuestions ? "Import any missing" : "Import seeded questions"}</AdminBtn>
+        <span className="text-sm">{seed?.questions
+          ? <><b>{seed.questions} imported</b> · {seed.live} live now, {seed.questions - seed.live} still to come{seed.last_at && seed.live < seed.questions ? ` (the last on ${new Date(seed.last_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})` : ""} · {seed.live_answers} of {seed.answers} answers live</>
+          : "Not imported yet."}</span>
+        <AdminBtn disabled={busy || !!importing || team.length < 3} onClick={() => importKind("questions")}>{importing === "questions" ? "Importing…" : seed?.questions ? "Import any missing" : "Import seeded questions"}</AdminBtn>
         {team.length < 3 && <span className="text-xs font-semibold text-muted">Add at least 3 team accounts first.</span>}
       </section>
 

@@ -514,3 +514,12 @@ select admin_seed_events('[]'::jsonb);
 select admin_set_team('someone@example.com', true);
 \set ON_ERROR_STOP 1
 reset role;
+\echo '74. Only admins can see seed counts, remove waitlist entries or read messages with account emails (expect: 3 "not allowed" errors):'
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+\set ON_ERROR_STOP 0
+select * from admin_seed_status();
+select admin_remove_waitlist('someone@example.com');
+select * from admin_contact_messages();
+\set ON_ERROR_STOP 1
+reset role;
