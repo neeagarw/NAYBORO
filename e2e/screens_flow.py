@@ -603,7 +603,8 @@ with sync_playwright() as p:
     for path, name in [("/explore", "d1_explore"), ("/chats", "d2_chats"), ("/people", "d3_people")]:
         A.goto(B + path)
         frame = A.locator(".app-frame:visible").first.bounding_box()
-        assert 430 <= frame["width"] <= 441 and abs(frame["x"] + frame["width"] / 2 - 720) < 2, frame   # 440 px, centred
+        assert 390 <= frame["width"] <= 400 and abs(frame["x"] + frame["width"] / 2 - 720) < 2, frame   # 440 px at 90% (design, Dec 10), centred
+        assert frame["y"] + frame["height"] <= 900 - 20, frame   # still fits the window
         expect(A.locator("aside")).to_have_count(0)
         expect(A.get_by_role("navigation", name="Main").filter(visible=True)).to_be_visible()
         expect(A.get_by_role("link", name=re.compile(r"^Activity")).filter(visible=True)).to_have_count(1)    # the bell

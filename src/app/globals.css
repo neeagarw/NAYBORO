@@ -128,8 +128,11 @@ body {
   body {
     padding: 24px 0;
   }
+  /* A little smaller than on a phone (design, Dec 10): text and spacing at 90%, so the frame sits at
+     about 400 px. The height is divided back so the frame still fills the window. */
   .app-frame {
-    height: calc(100dvh - 48px);
+    zoom: 0.9;
+    height: calc((100dvh - 48px) / 0.9);
     border-radius: 32px;
     border: 1px solid var(--line-soft);
     box-shadow: 0 10px 40px rgba(23, 32, 27, 0.08);
