@@ -195,7 +195,7 @@ with sync_playwright() as p:
     before = int(re.sub(r"\D", "", unans.inner_text()) or 0); assert before >= 1, before
     unans.click()
     tiffin = A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?")
-    tiffin.get_by_role("button", name="Answer").click()
+    tiffin.get_by_role("button", name="Be the first to answer…").click()
     A.get_by_label("Answer", exact=True).fill("Try the home kitchen near Legacy and Coit, they deliver lunch boxes.")
     A.get_by_role("button", name="Post answer").click()
     expect(A.get_by_text("Answer posted")).to_be_visible()
@@ -369,13 +369,17 @@ with sync_playwright() as p:
     assert psql(f"select a.name from profiles p join areas a on a.id = p.area_id where p.id = '{uid('neeraj@example.com')}'") == "Frisco"
     psql(f"update profiles set area_id = {area0} where id = '{uid('neeraj@example.com')}'")
 
-    # ── Explore feed: one answer preview per question; "See all N answers" opens the question page ──
+    # ── Explore feed, like Facebook: one answer first, "View more answers" opens more inside the card, "Hide answers"
     A.goto(B + "/explore")
-    busy = A.locator("main:visible article").filter(has=A.get_by_role("link", name=re.compile(r"^See all \d+ answers"))).first
-    expect(busy.get_by_role("button", name=re.compile(r"^Helpful"))).to_have_count(1)
-    busy.get_by_role("link", name=re.compile(r"^See all \d+ answers")).click()
-    expect(A).to_have_url(re.compile(r"/explore/q/")); expect(A.get_by_role("heading", name=re.compile(r"^\d+ ANSWERS$", re.I))).to_be_visible()
-    A.goto(B + "/explore")
+    first_busy = A.locator("main:visible article").filter(has=A.get_by_role("button", name=re.compile(r"^View (\d+ more answers?|more answers)"))).first
+    title = first_busy.get_by_role("heading").inner_text()
+    busy = A.locator("main:visible article").filter(has=A.get_by_role("heading", name=title, exact=True))   # pinned: the View button goes away
+    expect(busy.get_by_role("button", name=re.compile(r"^More options for .*answer"))).to_have_count(1)
+    busy.get_by_role("button", name=re.compile(r"^View ")).click()
+    assert busy.get_by_role("button", name=re.compile(r"^More options for .*answer")).count() > 1
+    busy.get_by_role("button", name="Hide answers").click()
+    expect(busy.get_by_role("button", name=re.compile(r"^More options for .*answer"))).to_have_count(1)
+    expect(busy.get_by_role("button", name=re.compile(r"^(Write an answer|Edit your answer)…$"))).to_be_visible()
     # ── Explore: "Your roots, nearby" (a safe count, no distances) → See them opens People on that filter ──
     A.goto(B + "/explore")
     card = A.get_by_role("region", name="Your roots, nearby")
@@ -446,7 +450,7 @@ with sync_playwright() as p:
     # (Neeraj already said hi to Sana above and she accepted; send fresh activity for the alert test)
     q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food & shopping') returning id")
     A.goto(B + "/explore")
-    A.locator("article:visible").filter(has_text="Best place for chai near Plano").get_by_role("button", name="Answer").click()
+    A.locator("article:visible").filter(has_text="Best place for chai near Plano").get_by_role("button", name=re.compile(r"^(Write an answer|Be the first to answer)…$")).click()
     A.get_by_label("Answer", exact=True).fill("Try the cafe on 15th Street, great masala chai.")
     A.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
     status, res = dispatch()

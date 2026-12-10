@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LinkText } from "@/components/LinkText";
 import { useState } from "react";
 import { getClient } from "@/lib/supabase/client";
-import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon, ChatIcon } from "@/components/ui";
+import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon } from "@/components/ui";
 import { REPORT_REASONS } from "@/config/app";
 
 export type Question = { id: string; body: string; details: string | null; topic: string; is_anonymous: boolean; author_id: string | null; author_name: string; area_label: string | null; is_mine: boolean; answer_count: number; created_at: string; author_photo?: string | null; edited_at?: string | null };
@@ -18,10 +18,15 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
   /** On the question's own page every answer shows, with no toggle. */
   detail?: boolean;
 }) {
-  // Feed: one short answer preview per question, so a busy question never buries the next one (feedback, Dec 10).
-  // "See all N answers" opens the question page, where every answer shows in full.
-  // Your own answer is the preview when you have one, so you see it right after posting.
-  const shown = detail ? answers : [answers.find((a) => a.is_mine) ?? answers[0]].filter(Boolean);
+  // Feed, like Facebook (feedback, Dec 10): one answer first (yours, else the most helpful), "View more answers"
+  // opens 3 more at a time inside the card, "Hide answers" folds them away, and a "Write an answer…" box ends
+  // the card. The question page lists every answer in full.
+  const [more, setMore] = useState(0);
+  const lead = answers.find((a) => a.is_mine) ?? [...answers].sort((x, y) => y.helpful_count - x.helpful_count)[0];
+  const others = answers.filter((a) => a !== lead);
+  const shown = detail ? answers : lead ? [lead, ...others.slice(0, more)] : [];
+  const hiddenCount = answers.length - shown.length;
+  const mine = answers.find((a) => a.is_mine);
   return (
     <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-4" : "gap-2.5 p-3.5"}`}>
       <div className="flex items-center gap-2.5">
@@ -43,47 +48,85 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
         : <h2 className="m-0 text-[16px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>}
       {/* Feed: two lines of details (the rest is on the question page); question page: all of it. */}
       {q.details && <p className={`-mt-1 whitespace-pre-wrap leading-normal text-slate ${detail ? "text-sm" : "line-clamp-2 text-[13px]"}`}><LinkText text={q.details} /></p>}
-      {!detail && shown.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} />)}
-      {!detail && <div className="flex items-center justify-between gap-2.5">
-        {answers.length === 0 ? <span className="text-[13px] text-muted">No answers yet</span>
-          : answers.length === 1 || detail ? <span className="text-[13px] text-muted">{detail && answers.length > 1 ? `${answers.length} answers` : ""}</span>
-          : <Link href={`/explore/q/${q.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-green"><ChatIcon size={16} />See all {answers.length} answers</Link>}
-        {!q.is_mine && (() => {
-          // One answer per person: once you've answered, the button edits your answer.
-          const mine = answers.find((a) => a.is_mine);
-          return <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="inline-flex h-11 flex-none items-center rounded-[14px] border-2 border-green bg-surface px-[18px] text-sm font-bold text-green">{mine ? "Edit your answer" : "Answer"}</button>;
-        })()}
-      </div>}
+      {!detail && answers.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-line-soft pt-2.5">
+          {shown.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} />)}
+          {(hiddenCount > 0 || more > 0) && (
+            <span className="flex items-center gap-4 pl-9">
+              {hiddenCount > 0 && <button onClick={() => setMore((m) => m + 3)} className="-my-3 inline-flex min-h-11 items-center text-[13px] font-bold text-slate">
+                View {Math.min(3, hiddenCount) === hiddenCount ? (hiddenCount === 1 ? "1 more answer" : `${hiddenCount} more answers`) : `more answers (${hiddenCount})`}
+              </button>}
+              {more > 0 && <button onClick={() => setMore(0)} className="-my-3 inline-flex min-h-11 items-center text-[13px] font-bold text-muted">Hide answers</button>}
+            </span>
+          )}
+        </div>
+      )}
+      {/* Like Facebook's "Write a comment…": one tap opens the answer box (or your answer, to edit it). */}
+      {!detail && !q.is_mine && (
+        <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))}
+          className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[14px] text-muted hover:bg-line-soft">
+          {mine ? "Edit your answer…" : answers.length ? "Write an answer…" : "Be the first to answer…"}
+        </button>
+      )}
+      {!detail && q.is_mine && answers.length === 0 && <span className="text-[13px] text-muted">No answers yet. We&apos;ll let you know in Activity.</span>}
     </article>
   );
 }
 
-/** One answer: in the feed a tinted block inside the question card; on the question page a card of its own. */
+/** One answer. Feed: a Facebook-style bubble (photo, then name and text in a grey bubble, then time · Helpful · ⋯).
+ *  Question page: a card of its own. */
 export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos: Record<string, string>; act: QuestionActions; card?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const href = a.is_mine ? "/you" : `/p/${a.author_id}`;
+  const menu = (
+    <button aria-label={a.is_mine ? "More options for your answer" : `More options for ${a.display_name}'s answer`} onClick={() => act.openAnswerMenu(a)}
+      className={card ? "-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted" : "-my-3 flex h-11 min-w-11 items-center justify-center text-muted"}><MoreIcon /></button>
+  );
+  const helpful = a.is_mine
+    ? <span className={card ? "py-2 text-[13px] font-semibold text-muted" : "font-semibold"}>{card ? "Your answer" : "Yours"}{a.helpful_count > 0 ? ` · ${a.helpful_count} found it helpful` : ""}</span>
+    : <button aria-pressed={a.i_found_helpful} onClick={() => act.toggleHelpful(a)} aria-label={`Helpful, ${a.helpful_count}`}
+        className={card ? `-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold ${a.i_found_helpful ? "text-green" : "text-slate"}`
+          : `-my-3 inline-flex min-h-11 items-center gap-1 font-bold ${a.i_found_helpful ? "text-green" : "text-slate"}`}>
+        {card && <ThumbIcon size={16} />}Helpful{a.helpful_count > 0 ? ` · ${a.helpful_count}` : ""}
+      </button>;
+
+  if (!card) {
+    const long = a.body.length > 220;
+    return (
+      <div className="flex items-start gap-2">
+        <span aria-hidden="true" className="mt-0.5 flex-none"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="self-start rounded-[18px] bg-ground px-3 py-2">
+            <Link href={href} className="text-[13px] font-bold underline-offset-2 hover:underline">{a.is_mine ? "You" : a.display_name}</Link>
+            <p className={`m-0 whitespace-pre-wrap text-[14px] leading-[1.4] ${long && !open ? "line-clamp-4" : ""}`}><LinkText text={a.body} /></p>
+            {long && <button onClick={() => setOpen((o) => !o)} className="-my-2 inline-flex min-h-11 items-center text-[13px] font-bold text-slate">{open ? "See less" : "See more"}</button>}
+          </div>
+          <span className="flex items-center gap-3.5 pl-3 text-[12px] text-muted">
+            <span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
+            {helpful}
+            {act.reported.includes(a.id) && <span>Reported</span>}
+            {menu}
+          </span>
+        </div>
+      </div>
+    );
+  }
   return (
-        <div className={`flex flex-col ${card ? "gap-1.5 rounded-[22px] border border-line-soft bg-surface p-4" : "gap-1 rounded-2xl bg-ground px-3 py-2.5"}`}>
+        <div className="flex flex-col gap-1.5 rounded-[22px] border border-line-soft bg-surface p-4">
           <span className="flex items-center gap-2">
             {/* One link per person: the photo and name together, named once for screen readers. */}
-            <Link href={a.is_mine ? "/you" : `/p/${a.author_id}`} className="group flex min-w-0 flex-1 items-center gap-2">
-              <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={card ? 28 : 24} radius={999} /></span>
+            <Link href={href} className="group flex min-w-0 flex-1 items-center gap-2">
+              <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className={`font-bold underline-offset-2 group-hover:underline ${card ? "text-[14px]" : "text-[13px]"}`}>{a.is_mine ? "You" : a.display_name}</span>
+                <span className="text-[14px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>
                 <span className="text-[12px] text-muted"><span className="sr-only">, </span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
               </span>
             </Link>
-            <button aria-label={a.is_mine ? "More options for your answer" : `More options for ${a.display_name}'s answer`} onClick={() => act.openAnswerMenu(a)}
-              className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
+            {menu}
           </span>
-          <span className={`whitespace-pre-wrap leading-[1.45] ${card ? "text-[15px]" : "line-clamp-3 text-[14px]"}`}><LinkText text={a.body} /></span>
+          <span className="whitespace-pre-wrap text-[15px] leading-[1.45]"><LinkText text={a.body} /></span>
           <span className="flex items-center gap-3">
-            {a.is_mine ? (
-              <span className="py-2 text-[13px] font-semibold text-muted">Your answer{a.helpful_count > 0 ? ` · ${a.helpful_count} found it helpful` : ""}</span>
-            ) : (
-              <button aria-pressed={a.i_found_helpful} onClick={() => act.toggleHelpful(a)} aria-label={`Helpful, ${a.helpful_count}`}
-                className={`-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold ${a.i_found_helpful ? "text-green" : "text-slate"}`}>
-                <ThumbIcon size={16} />Helpful · {a.helpful_count}
-              </button>
-            )}
+            {helpful}
             {act.reported.includes(a.id) && <span className="text-xs text-muted">Reported</span>}
           </span>
         </div>
