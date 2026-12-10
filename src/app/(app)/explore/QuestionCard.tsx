@@ -20,16 +20,16 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
   const shown = expanded || detail ? answers : answers.slice(0, 1);
   const rest = answers.length - 1;
   return (
-    <article className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-surface p-4">
+    <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-4" : "gap-2.5 p-3.5"}`}>
       <div className="flex items-center gap-2.5">
         {q.is_anonymous
-          ? <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-line-soft text-slate"><MaskIcon size={18} /></span>
-          : <Avatar id={q.author_id ?? q.id} name={q.author_name} url={q.author_photo ? photos[q.author_photo] ?? null : null} size={36} radius={999} />}
+          ? <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-line-soft text-slate"><MaskIcon size={16} /></span>
+          : <Avatar id={q.author_id ?? q.id} name={q.author_name} url={q.author_photo ? photos[q.author_photo] ?? null : null} size={32} radius={999} />}
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          {q.is_mine && q.is_anonymous ? <b className="text-[15px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
-            <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="text-[15px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
-          ) : <b className="text-[15px]">{q.author_name}</b>}
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}
+          {q.is_mine && q.is_anonymous ? <b className="text-[14px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
+            <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="text-[14px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
+          ) : <b className="text-[14px]">{q.author_name}</b>}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{q.topic}</span>
           </span>
         </span>
@@ -37,8 +37,9 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
       </div>
       {detail
         ? <h2 className="m-0 text-[20px] font-bold leading-[1.3]">{q.body}</h2>
-        : <h2 className="m-0 text-[18px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>}
-      {q.details && <p className="-mt-1 whitespace-pre-wrap text-sm leading-normal text-slate"><LinkText text={q.details} /></p>}
+        : <h2 className="m-0 text-[16px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>}
+      {/* Feed: two lines of details (the rest is on the question page); question page: all of it. */}
+      {q.details && <p className={`-mt-1 whitespace-pre-wrap leading-normal text-slate ${detail ? "text-sm" : "line-clamp-2 text-[13px]"}`}><LinkText text={q.details} /></p>}
       {!detail && shown.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} />)}
       {!detail && <div className="flex items-center justify-between gap-2.5">
         {answers.length === 0 ? <span className="text-[13px] text-muted">No answers yet</span>
@@ -57,20 +58,20 @@ export function QuestionCard({ q, answers, photos, tone, expanded, onToggle, act
 /** One answer: in the feed a tinted block inside the question card; on the question page a card of its own. */
 export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos: Record<string, string>; act: QuestionActions; card?: boolean }) {
   return (
-        <div className={`flex flex-col gap-1.5 ${card ? "rounded-[22px] border border-line-soft bg-surface p-4" : "rounded-2xl bg-ground p-3"}`}>
+        <div className={`flex flex-col ${card ? "gap-1.5 rounded-[22px] border border-line-soft bg-surface p-4" : "gap-1 rounded-2xl bg-ground px-3 py-2.5"}`}>
           <span className="flex items-center gap-2">
             {/* One link per person: the photo and name together, named once for screen readers. */}
             <Link href={a.is_mine ? "/you" : `/p/${a.author_id}`} className="group flex min-w-0 flex-1 items-center gap-2">
-              <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
+              <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={card ? 28 : 24} radius={999} /></span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="text-[14px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>
+                <span className={`font-bold underline-offset-2 group-hover:underline ${card ? "text-[14px]" : "text-[13px]"}`}>{a.is_mine ? "You" : a.display_name}</span>
                 <span className="text-[12px] text-muted"><span className="sr-only">, </span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
               </span>
             </Link>
             <button aria-label={a.is_mine ? "More options for your answer" : `More options for ${a.display_name}'s answer`} onClick={() => act.openAnswerMenu(a)}
               className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
           </span>
-          <span className="whitespace-pre-wrap text-[15px] leading-[1.45]"><LinkText text={a.body} /></span>
+          <span className={`whitespace-pre-wrap leading-[1.45] ${card ? "text-[15px]" : "text-[14px]"}`}><LinkText text={a.body} /></span>
           <span className="flex items-center gap-3">
             {a.is_mine ? (
               <span className="py-2 text-[13px] font-semibold text-muted">Your answer{a.helpful_count > 0 ? ` · ${a.helpful_count} found it helpful` : ""}</span>
