@@ -122,15 +122,17 @@ body {
   background: var(--ground);
   overflow: hidden;
 }
+/* Tablets and half-screen windows (600–1023 px): use the width, full height, no phone-in-a-frame.
+   (A 440 px framed phone here left a third of the screen empty and squeezed every card.) */
 @media (min-width: 600px) {
-  body {
-    padding: 24px 0;
-  }
   .app-frame {
-    height: calc(100dvh - 48px);
-    border-radius: 32px;
-    border: 1px solid var(--line-soft);
-    box-shadow: 0 10px 40px rgba(23, 32, 27, 0.08);
+    max-width: 720px;
+  }
+}
+@media (min-width: 760px) and (max-width: 1023px) {
+  .app-frame {
+    border-left: 1px solid var(--line-soft);
+    border-right: 1px solid var(--line-soft);
   }
 }
 /* Laptops: a wide reading column next to the sidebar (the (app) layout), like a desktop feed, not a phone. */

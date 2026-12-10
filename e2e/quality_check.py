@@ -15,7 +15,7 @@ SIGNED_IN = [("people", "/people"), ("profile", f"/p/{rohit}"), ("chats", "/chat
              ("explore", "/explore"), ("events", "/explore?tab=events"), ("ask", "/explore/ask"), ("help", "/help"),
              ("admin", "/admin"), ("setup", "/setup"), ("activity", "/activity"), ("you", "/you"), ("blocked", "/you/blocked"), ("search", "/explore/search"), ("settings", "/you/settings"), ("my-questions", "/you/questions"), ("edit-profile", "/you/edit"), ("my-area", "/you/area"), ("not_found", "/p/00000000-0000-0000-0000-000000000000")]
 SIGNED_OUT = [("welcome", "/"), ("login", "/login"), ("unsubscribed", "/unsubscribed")]
-SIZES = [("small_phone", 320, 640), ("short_window", 490, 650), ("phone", 390, 844), ("large_phone", 430, 932), ("desktop", 1280, 900)]
+SIZES = [("small_phone", 320, 640), ("short_window", 490, 650), ("phone", 390, 844), ("large_phone", 430, 932), ("half_window", 640, 900), ("tablet", 820, 1100), ("desktop", 1280, 900)]
 
 def axe(pg):
     pg.add_script_tag(content=AXE)
@@ -78,7 +78,7 @@ with sync_playwright() as p:
                 problems = overflow(pg)
                 if problems: report["layout"].setdefault(f"{name}@{size}", problems)
                 if size == "phone": report["axe"][name] = axe(pg)
-                if size in ("small_phone", "desktop"): pg.screenshot(path=f"{OUT}/{name}_{size}.png")
+                if size in ("small_phone", "half_window", "desktop"): pg.screenshot(path=f"{OUT}/{name}_{size}.png")
         a.close(); o.close()
 
     # Pre-launch: the "Join the community" page, and Admin → Waitlist
