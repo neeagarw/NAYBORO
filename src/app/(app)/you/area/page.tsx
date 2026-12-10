@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ScreenSkeleton } from "@/components/Skeleton";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { SetupFlow } from "@/app/setup/SetupFlow";
@@ -18,7 +19,7 @@ export default function Page() {
 
 async function MyArea() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) redirect("/login?next=/you/area");
   const f = await loadProfileForm(supabase, user.id);
   if (!f.initial || !f.initialArea) redirect("/setup");

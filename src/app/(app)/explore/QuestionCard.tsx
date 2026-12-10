@@ -107,7 +107,7 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
   const [reporting, setReporting] = useState<{ type: "question" | "answer"; id: string } | null>(null);
   const [reported, setReported] = useState<string[]>([]);
 
-  async function me() { return (await getClient().auth.getUser()).data.user!.id; }
+  async function me() { return (await getClient().auth.getSession()).data.session!.user.id; }
 
   async function postAnswer() {
     if (!answering) return;

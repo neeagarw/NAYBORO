@@ -158,7 +158,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     const on = liked.includes(e.id);
     setLiked((l) => (on ? l.filter((x) => x !== e.id) : [...l, e.id]));
     const sb = getClient();
-    const me = (await sb.auth.getUser()).data.user!.id;
+    const me = (await sb.auth.getSession()).data.session!.user.id;
     if (on) await sb.from("event_interest").delete().eq("event_id", e.id).eq("profile_id", me);
     else await sb.from("event_interest").insert({ event_id: e.id, profile_id: me });
   }

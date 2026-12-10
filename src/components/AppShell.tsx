@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ScrollHeader } from "@/components/ScrollHeader";
 import { Logo } from "@/components/Logo";
 import { BellIcon } from "@/components/ui";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { BottomNav, type Tab } from "@/components/BottomNav";
@@ -19,10 +20,10 @@ export function Bell({ fresh }: { fresh: boolean }) {
 }
 
 /** What every tabbed screen's chrome needs: the Chats badge, the bell dot and your initial (You tab). */
-// cache(): the layout (sidebar) and the page both ask; one set of queries per request.
+// cache(): one set of queries per request. The layout starts it early; the page's tab bar uses the result.
 export const shellData = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   const [{ data: me }, { data: badge }, { data: fresh }, { data: admin }] = await Promise.all([
     supabase.from("public_profiles").select("display_name, photo_path").eq("id", user!.id).maybeSingle(),
     supabase.rpc("chats_badge"),

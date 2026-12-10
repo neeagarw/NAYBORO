@@ -38,7 +38,7 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
   const starters = helloStarters({ first: c.first_name, shared_interests: c.shared_interests, roots_match: c.roots_match, shared_event: c.shared_event }, myArea, myRegion, verbs);
   // Not interested: they leave your suggestions (nobody is told).
   async function notInterested() {
-    const me = (await getClient().auth.getUser()).data.user!.id;
+    const me = (await getClient().auth.getSession()).data.session!.user.id;
     await getClient().from("hidden_suggestions").insert({ profile_id: me, hidden_id: c.id });
     setSheet(null);
     try { sessionStorage.setItem("nayboro.flash", `We'll suggest fewer people like ${c.first_name}`); } catch { /* storage blocked */ }
@@ -52,12 +52,12 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
     setConv(data as string); setState("connected"); toast(`You and ${c.first_name} can chat now`);
   }
   async function report(reason: string) {
-    const me = (await getClient().auth.getUser()).data.user!.id;
+    const me = (await getClient().auth.getSession()).data.session!.user.id;
     const { error } = await getClient().from("reports").insert({ reporter_id: me, target_type: "profile", target_id: c.id, reason });
     setSheet(null); toast(error ? friendly(error) : "Thanks. Our team will review this.");
   }
   async function block() {
-    const me = (await getClient().auth.getUser()).data.user!.id;
+    const me = (await getClient().auth.getSession()).data.session!.user.id;
     await getClient().from("blocks").insert({ blocker_id: me, blocked_id: c.id });
     setSheet(null);
     router.push("/people");

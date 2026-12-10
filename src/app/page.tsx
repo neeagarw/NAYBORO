@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { Welcome } from "@/components/Welcome";
 import { ComingSoon, ComingSoonShell } from "@/components/ComingSoon";
@@ -27,7 +28,7 @@ async function HomeInner({ searchParams }: { searchParams: PageProps<"/">["searc
   }
 
   const supabase = await createClient();
-  const [{ data: mode }, { data: { user } }] = await Promise.all([supabase.rpc("site_mode"), supabase.auth.getUser()]);
+  const [{ data: mode }, { data: { user } }] = await Promise.all([supabase.rpc("site_mode"), getUser().then((user) => ({ data: { user } }))]);
   // After "Delete my account": a short confirmation on whichever home page shows.
   const deleted = sp.deleted ? (
     <div role="status" className="fixed inset-x-0 top-3 z-50 mx-auto w-fit max-w-[90vw] rounded-2xl bg-green px-4 py-3 text-sm font-semibold text-white shadow-lg">

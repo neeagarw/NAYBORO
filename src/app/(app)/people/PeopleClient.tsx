@@ -109,7 +109,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
   }
   async function hide(id: string) {
     setHidden((h) => [...h, id]); setLastHidden(id);
-    const me = (await getClient().auth.getUser()).data.user!.id;
+    const me = (await getClient().auth.getSession()).data.session!.user.id;
     await getClient().from("hidden_suggestions").insert({ profile_id: me, hidden_id: id });
   }
   async function undo() {

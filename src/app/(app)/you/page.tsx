@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { AppShell } from "@/components/AppShell";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { getAppConfig } from "@/lib/config";
@@ -19,7 +20,7 @@ export default function YouPage() {
 
 async function You() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   const [cfg, { data: p }, { data: pub }, { data: ints }, { data: counts }, { data: admin }] = await Promise.all([
     getAppConfig(),
     supabase.from("profiles").select("intro, photo_path").eq("id", user!.id).maybeSingle(),

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { notFound } from "next/navigation";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { UI } from "@/config/app";
@@ -24,7 +25,7 @@ async function Chat({ params }: { params: PageProps<"/chats/[id]">["params"] }) 
   const [{ data: header }, { data: msgs }, { data: auth }] = await Promise.all([
     supabase.rpc("chat_header", { conv: id }),
     supabase.from("messages").select("id, sender_id, body, created_at, edited_at").eq("conversation_id", id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(UI.messagesPage),
-    supabase.auth.getUser(),
+    getUser().then((user) => ({ data: { user } })),
   ]);
   if (!header) notFound();
   const h = header as Header;

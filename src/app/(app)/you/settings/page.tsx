@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsClient, type Prefs } from "./SettingsClient";
 
@@ -16,7 +17,7 @@ export default function SettingsPage() {
 
 async function Settings() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   const [{ data: p }, { data: pub }, { data: root }, { count: blocked }] = await Promise.all([
     supabase.from("profiles").select("root_level, show_on_people, alert_answers, alert_hellos, alert_new_people, alert_events, email_alerts").eq("id", user!.id).maybeSingle(),
     supabase.from("public_profiles").select("area_name").eq("id", user!.id).maybeSingle(),

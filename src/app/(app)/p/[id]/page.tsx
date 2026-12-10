@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { notFound } from "next/navigation";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { getAppConfig } from "@/lib/config";
@@ -27,7 +28,7 @@ async function Profile({ params }: { params: PageProps<"/p/[id]">["params"] }) {
     getAppConfig(), shellData(),
     supabase.rpc("profile_card", { p: id }),
     supabase.rpc("me_area").maybeSingle(),
-    supabase.auth.getUser(),
+    getUser().then((user) => ({ data: { user } })),
   ]);
   if (!card) notFound();
   const c = card as Card;

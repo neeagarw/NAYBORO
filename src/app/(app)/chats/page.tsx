@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { AppShell } from "@/components/AppShell";
@@ -21,7 +22,7 @@ export default function ChatsPage() {
 async function Chats() {
   const supabase = await createClient();
   const [{ data: { user } }, { data: hellos }, { data: chats }, { data: sent }] = await Promise.all([
-    supabase.auth.getUser(),
+    getUser().then((user) => ({ data: { user } })),
     supabase.rpc("inbox_hellos"),
     supabase.rpc("my_chats", { p_limit: UI.chatsPage, p_offset: 0 }),
     supabase.rpc("sent_hellos"),

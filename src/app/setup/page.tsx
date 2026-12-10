@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { redirect } from "next/navigation";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { SetupFlow, type Area, type InterestGroup, type Place, type Initial } from "./SetupFlow";
 
@@ -19,9 +20,7 @@ async function Setup({ searchParams }: { searchParams: Promise<{ step?: string }
   // ?step=photo (the "Add a photo" tip) opens straight on the photo step, for people who already have a profile.
   const { step } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) redirect("/login?next=/setup");
   const { data: allowed } = await supabase.rpc("can_enter");
   if (!allowed) redirect("/?notyet=1");

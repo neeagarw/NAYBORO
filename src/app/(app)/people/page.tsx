@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { isBetaSite, publicSiteUrl } from "@/lib/store";
 import { ScreenSkeleton } from "@/components/Skeleton";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { getAppConfig } from "@/lib/config";
 import { signPhotos } from "@/lib/photos";
@@ -23,7 +24,7 @@ export default function PeoplePage() {
 
 async function People() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   const [cfg, { data: people }, { data: hellos }, { data: counts }, { data: mine }, { data: areaRow }, { count: chatCount }] = await Promise.all([
     getAppConfig(),
     supabase.rpc("people_for_me", { p_limit: UI.peoplePage, p_offset: 0 }),

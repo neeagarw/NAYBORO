@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/user";
 import { HelpClient } from "./HelpClient";
 import { TOPICS } from "./topics";
 
@@ -17,8 +17,7 @@ export default function HelpPage({ searchParams }: PageProps<"/help">) {
 
 async function Help({ searchParams }: { searchParams: PageProps<"/help">["searchParams"] }) {
   const { topic } = await searchParams;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   const t = typeof topic === "string" && TOPICS.some(([k]) => k === topic) ? topic : "account";
   return <HelpClient userId={user!.id} email={user!.email ?? ""} initialTopic={t} />;
 }

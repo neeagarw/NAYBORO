@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
+import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
 import { getAppConfig } from "@/lib/config";
 import { AskClient } from "./AskClient";
@@ -19,7 +20,7 @@ export default function AskPage({ searchParams }: { searchParams: Promise<{ q?: 
 async function Ask({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   const [cfg, { data: me }, { data: area }] = await Promise.all([
     getAppConfig(),
     supabase.from("public_profiles").select("display_name").eq("id", user!.id).maybeSingle(),
