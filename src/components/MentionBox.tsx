@@ -27,9 +27,12 @@ export function mentionedIds(text: string, people: MentionPerson[]) {
 }
 
 /** A text box where typing "@" lists the people in this question; picking one writes "@Priya S. ". */
-export function MentionBox({ id, value, onChange, people, maxLength, placeholder, className }: {
+export function MentionBox({ id, value, onChange, people, maxLength, placeholder, className, rows, autoGrow = false, hint = true, autoFocus, label, onKeyDown }: {
   id: string; value: string; onChange: (v: string) => void; people: MentionPerson[];
   maxLength: number; placeholder?: string; className: string;
+  /** Inline comment style: start at one line and grow with the text (up to about 6 lines). */
+  rows?: number; autoGrow?: boolean; hint?: boolean; autoFocus?: boolean; label?: string;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [caret, setCaret] = useState(0);
@@ -47,10 +50,18 @@ export function MentionBox({ id, value, onChange, people, maxLength, placeholder
     requestAnimationFrame(() => { ref.current?.focus(); ref.current?.setSelectionRange(pos, pos); setCaret(pos); });
   }
 
+  useEffect(() => {
+    const el = ref.current;
+    if (!autoGrow || !el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 150)}px`;
+  }, [value, autoGrow]);
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <textarea ref={ref} id={id} maxLength={maxLength} value={value} placeholder={placeholder} className={className}
-        aria-describedby={people.length ? `${id}-hint` : undefined}
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <textarea ref={ref} id={id} maxLength={maxLength} value={value} placeholder={placeholder} className={className} rows={rows}
+        autoFocus={autoFocus} aria-label={label} onKeyDown={onKeyDown}
+        aria-describedby={people.length && hint ? `${id}-hint` : undefined}
         onChange={(e) => { onChange(e.target.value); setCaret(e.target.selectionStart); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onKeyUp={(e) => setCaret(e.currentTarget.selectionStart)} />
@@ -63,7 +74,7 @@ export function MentionBox({ id, value, onChange, people, maxLength, placeholder
             </button>
           ))}
         </div>
-      ) : people.length > 0 && (
+      ) : people.length > 0 && hint && (
         <span id={`${id}-hint`} className="text-xs text-muted">Type @ to mention someone in this question.</span>
       )}
     </div>

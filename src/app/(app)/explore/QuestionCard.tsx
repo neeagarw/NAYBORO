@@ -4,9 +4,9 @@ import Link from "next/link";
 import { LinkText } from "@/components/LinkText";
 import { useState } from "react";
 import { getClient } from "@/lib/supabase/client";
-import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon } from "@/components/ui";
+import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon, ArrowIcon } from "@/components/ui";
 import { REPORT_REASONS } from "@/config/app";
-import { MentionBox, mentionedIds, useMentionCandidates } from "@/components/MentionBox";
+import { MentionBox, mentionedIds, useMentionCandidates, type MentionPerson } from "@/components/MentionBox";
 
 export type Question = { id: string; body: string; details: string | null; topic: string; is_anonymous: boolean; author_id: string | null; author_name: string; area_label: string | null; is_mine: boolean; answer_count: number; created_at: string; author_photo?: string | null; edited_at?: string | null };
 export type Answer = { id: string; question_id: string; author_id: string; display_name: string; photo_path: string | null; area_name: string; roots_tag: string | null; body: string; helpful_count: number; i_found_helpful: boolean; is_mine: boolean; created_at: string; edited_at?: string | null };
@@ -28,6 +28,7 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
   const shown = detail ? answers : lead ? [lead, ...others.slice(0, more)] : [];
   const hiddenCount = answers.length - shown.length;
   const mine = answers.find((a) => a.is_mine);
+  const [composing, setComposing] = useState(false);
   return (
     <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-3.5" : "gap-2.5 p-3.5"}`}>
       <div className="flex items-center gap-2.5">
@@ -62,15 +63,46 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
           )}
         </div>
       )}
-      {/* Like Facebook's "Write a comment…": one tap opens the answer box (or your answer, to edit it). */}
-      {!detail && !q.is_mine && (
-        <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))}
-          className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[13px] text-muted hover:bg-line-soft">
-          {mine ? "Edit your answer…" : "Write an answer…"}
-        </button>
-      )}
+      {/* Like Facebook's "Write a comment…": one tap opens a small box right here (your answer opens to edit it). */}
+      {!detail && !q.is_mine && (composing
+        ? <InlineAnswer q={q} act={act} autoFocus onDone={() => setComposing(false)} />
+        : <button onClick={() => (mine ? act.editAnswer(mine) : setComposing(true))}
+            className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[14px] text-muted hover:bg-line-soft">
+            {mine ? "Edit your answer…" : "Write an answer…"}
+          </button>)}
       {!detail && q.is_mine && answers.length === 0 && <span className="text-[12px] text-muted">No answers yet. We&apos;ll let you know in Activity.</span>}
     </article>
+  );
+}
+
+/** The small answer box, like a comment box: one line that grows, a send arrow, @mentions. Esc or Cancel closes it. */
+export function InlineAnswer({ q, act, autoFocus = false, onDone }: { q: Question; act: QuestionActions; autoFocus?: boolean; onDone?: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const people = useMentionCandidates(q.id);
+  const ready = text.trim().length >= 3 && !busy;
+  async function send() {
+    if (!ready) return;
+    setBusy(true);
+    const ok = await act.submitAnswer(q, text, people);
+    setBusy(false);
+    if (ok) { setText(""); onDone?.(); }
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-end gap-2">
+        <MentionBox id={`answer-${q.id}`} label="Your answer" value={text} onChange={setText} people={people} maxLength={600} rows={1} autoGrow hint={false}
+          autoFocus={autoFocus} placeholder="Write an answer…"
+          onKeyDown={(e) => { if (e.key === "Escape") onDone?.(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }}
+          className="max-h-[150px] min-h-11 w-full resize-none rounded-[22px] border border-line bg-surface px-4 py-[10px] text-base leading-[1.4] outline-none focus:border-green" />
+        <button onClick={send} disabled={!ready} aria-label="Post answer"
+          className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line-soft disabled:text-muted"><ArrowIcon size={18} /></button>
+      </div>
+      <span className="flex items-center justify-between gap-2 pl-4 text-[11px] text-muted">
+        <span>Shows your name{people.length ? " · @ to mention" : ""}</span>
+        {onDone && <button onClick={onDone} className="-my-3 min-h-11 px-1 text-[12px] font-bold text-slate">Cancel</button>}
+      </span>
+    </div>
   );
 }
 
@@ -136,6 +168,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
 
 export type QuestionActions = {
   openMenu: (q: Question) => void; openAnswerMenu: (a: Answer) => void; answer: (q: Question) => void; editAnswer: (a: Answer) => void; toggleHelpful: (a: Answer) => void;
+  submitAnswer: (q: Question, text: string, people: MentionPerson[]) => Promise<boolean>;
   report: (t: { type: "question" | "answer"; id: string }) => void; reported: string[]; sheets: React.ReactNode;
 };
 
@@ -160,21 +193,25 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
   const ansPeople = useMentionCandidates(answering?.id ?? null);
   const editPeople = useMentionCandidates(editing?.kind === "answer" ? editing.a.question_id : null);
 
+  // Post an answer (the inline box and the sheet both use this); then save its @mentions and refresh.
+  async function submitAnswer(q: Question, text: string, people: MentionPerson[]) {
+    const sb = getClient();
+    const { data: row, error } = await sb.from("answers").insert({ question_id: q.id, author_id: await me(), body: text.trim() }).select("id").single();
+    if (error) { toast(friendly(error, "Couldn't post your answer. Please try again.")); return false; }
+    const tagged = mentionedIds(text, people);
+    if (row && tagged.length) await sb.rpc("add_mentions", { p_answer: row.id, p_ids: tagged });
+    toast("Answer posted");
+    const { data: fresh } = await sb.rpc("answers_for", { qids: [q.id] });
+    setAnswers((prev) => [...prev.filter((x) => x.question_id !== q.id), ...((fresh ?? []) as Answer[])]);
+    onAnswered?.(q.id);
+    return true;
+  }
   async function postAnswer() {
     if (!answering) return;
     setPosting(true);
-    const sb = getClient();
-    const { data: row, error } = await sb.from("answers").insert({ question_id: answering.id, author_id: await me(), body: ansText.trim() }).select("id").single();
+    const ok = await submitAnswer(answering, ansText, ansPeople);
     setPosting(false);
-    if (error) return toast(friendly(error, "Couldn't post your answer. Please try again."));
-    const qid = answering.id;
-    const tagged = mentionedIds(ansText, ansPeople);
-    if (row && tagged.length) await sb.rpc("add_mentions", { p_answer: row.id, p_ids: tagged });
-    setAnswering(null); setAnsText("");
-    toast("Answer posted");
-    const { data: fresh } = await sb.rpc("answers_for", { qids: [qid] });
-    setAnswers((prev) => [...prev.filter((x) => x.question_id !== qid), ...((fresh ?? []) as Answer[])]);
-    onAnswered?.(qid);
+    if (ok) { setAnswering(null); setAnsText(""); }
   }
   async function sendReport(reason: string) {
     if (!reporting) return;
@@ -303,7 +340,7 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
   );
 
   return {
-    openMenu: setMenuFor, openAnswerMenu: setAnsMenu, answer: (q) => { setAnswering(q); setAnsText(""); },
+    openMenu: setMenuFor, openAnswerMenu: setAnsMenu, answer: (q) => { setAnswering(q); setAnsText(""); }, submitAnswer,
     editAnswer: (a) => { setEditing({ kind: "answer", a }); setEditText(a.body); }, toggleHelpful,
     report: setReporting, reported, sheets,
   };

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BackIcon, useToast, TONE_CLASS } from "@/components/ui";
-import { QuestionCard, AnswerItem, useQuestionActions, type Question, type Answer } from "../../QuestionCard";
+import { InlineAnswer, QuestionCard, AnswerItem, useQuestionActions, type Question, type Answer } from "../../QuestionCard";
 
 export function QuestionView({ question, answers: first, photos, tone }: { question: Question; answers: Answer[]; photos: Record<string, string>; tone: string }) {
   const router = useRouter();
@@ -35,12 +35,12 @@ export function QuestionView({ question, answers: first, photos, tone }: { quest
           </p>
         </div>
       )}
-      {/* Answering is always one tap away; once you've answered, the bar edits your answer (one answer each). */}
+      {/* The answer box sits at the bottom, like a comment box; once you've answered, it edits your answer. */}
       {!q.is_mine && (
-        <div className="border-t border-line-soft bg-ground px-4 pb-6 pt-3">
-          <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))} className="flex h-12 w-full items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white">
-            {mine ? "Edit your answer" : "Add your answer"}
-          </button>
+        <div className="border-t border-line-soft bg-ground px-4 pb-5 pt-2.5">
+          {mine
+            ? <button onClick={() => act.editAnswer(mine)} className="flex h-11 w-full items-center rounded-full bg-surface px-4 text-left text-[14px] text-muted">Edit your answer…</button>
+            : <InlineAnswer q={q} act={act} />}
         </div>
       )}
       {act.sheets}

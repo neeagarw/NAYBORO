@@ -195,9 +195,11 @@ with sync_playwright() as p:
     before = int(re.sub(r"\D", "", unans.inner_text()) or 0); assert before >= 1, before
     unans.click()
     tiffin = A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?")
+    # Answering is a small box inside the card, like a comment box (no pop-up)
     tiffin.get_by_role("button", name="Write an answer…").click()
-    A.get_by_label("Answer", exact=True).fill("Try the home kitchen near Legacy and Coit, they deliver lunch boxes.")
-    A.get_by_role("button", name="Post answer").click()
+    expect(A.get_by_role("dialog")).to_have_count(0)
+    tiffin.get_by_label("Your answer").fill("Try the home kitchen near Legacy and Coit, they deliver lunch boxes.")
+    tiffin.get_by_role("button", name="Post answer").click()
     expect(A.get_by_text("Answer posted")).to_be_visible()
     # The Unanswered badge drops right away and matches the list
     expect(unans).to_have_text("Unanswered" if before == 1 else f"Unanswered{before - 1}")
@@ -387,13 +389,13 @@ with sync_playwright() as p:
     qtitle = card.get_by_role("heading").inner_text()
     card.get_by_role("button", name="Write an answer…").click()
     card = A.locator("main:visible article").filter(has=A.get_by_role("heading", name=qtitle, exact=True))   # pinned: its button changes after posting
-    box = A.get_by_label("Answer", exact=True)
-    expect(A.get_by_text("Type @ to mention someone in this question.")).to_be_visible()
+    box = card.get_by_label("Your answer")
+    expect(card.get_by_text("Shows your name · @ to mention")).to_be_visible()
     box.press_sequentially("Good tip! @" + who[:2])
     A.get_by_role("listbox", name="People to mention").get_by_role("option", name=who).click()
     expect(box).to_have_value(f"Good tip! @{who} ")
     box.press_sequentially("thanks, I went there too.")
-    A.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
+    card.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
     expect(card.locator("b", has_text=f"@{who}")).to_be_visible()   # shown in bold
     assert psql(f"select count(*) from mentions m join profiles p on p.id = m.mentioned_id where p.first_name || ' ' || left(p.last_name, 1) || '.' = '{who}'") == "1"
     assert psql("select count(*) from notifications where kind = 'mention' and sent_at is not null") == "1"   # Activity only, no email
@@ -467,9 +469,10 @@ with sync_playwright() as p:
     # (Neeraj already said hi to Sana above and she accepted; send fresh activity for the alert test)
     q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food & shopping') returning id")
     A.goto(B + "/explore")
-    A.locator("article:visible").filter(has_text="Best place for chai near Plano").get_by_role("button", name="Write an answer…").click()
-    A.get_by_label("Answer", exact=True).fill("Try the cafe on 15th Street, great masala chai.")
-    A.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
+    chai = A.locator("article:visible").filter(has_text="Best place for chai near Plano")
+    chai.get_by_role("button", name="Write an answer…").click()
+    chai.get_by_label("Your answer").fill("Try the cafe on 15th Street, great masala chai.")
+    chai.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
     status, res = dispatch()
     assert status == 200 and res["emails"] == 1, res
     mail = emails()[-1]
