@@ -66,7 +66,7 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
       {!detail && !q.is_mine && (
         <button onClick={() => (mine ? act.editAnswer(mine) : act.answer(q))}
           className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[13px] text-muted hover:bg-line-soft">
-          {mine ? "Edit your answer…" : answers.length ? "Write an answer…" : "Be the first to answer…"}
+          {mine ? "Edit your answer…" : "Write an answer…"}
         </button>
       )}
       {!detail && q.is_mine && answers.length === 0 && <span className="text-[12px] text-muted">No answers yet. We&apos;ll let you know in Activity.</span>}

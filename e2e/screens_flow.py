@@ -195,7 +195,7 @@ with sync_playwright() as p:
     before = int(re.sub(r"\D", "", unans.inner_text()) or 0); assert before >= 1, before
     unans.click()
     tiffin = A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?")
-    tiffin.get_by_role("button", name="Be the first to answer…").click()
+    tiffin.get_by_role("button", name="Write an answer…").click()
     A.get_by_label("Answer", exact=True).fill("Try the home kitchen near Legacy and Coit, they deliver lunch boxes.")
     A.get_by_role("button", name="Post answer").click()
     expect(A.get_by_text("Answer posted")).to_be_visible()
@@ -467,7 +467,7 @@ with sync_playwright() as p:
     # (Neeraj already said hi to Sana above and she accepted; send fresh activity for the alert test)
     q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food & shopping') returning id")
     A.goto(B + "/explore")
-    A.locator("article:visible").filter(has_text="Best place for chai near Plano").get_by_role("button", name=re.compile(r"^(Write an answer|Be the first to answer)…$")).click()
+    A.locator("article:visible").filter(has_text="Best place for chai near Plano").get_by_role("button", name="Write an answer…").click()
     A.get_by_label("Answer", exact=True).fill("Try the cafe on 15th Street, great masala chai.")
     A.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
     status, res = dispatch()
