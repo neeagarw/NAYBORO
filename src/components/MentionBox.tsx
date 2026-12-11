@@ -27,12 +27,13 @@ export function mentionedIds(text: string, people: MentionPerson[]) {
 }
 
 /** A text box where typing "@" lists the people in this question; picking one writes "@Priya S. ". */
-export function MentionBox({ id, value, onChange, people, maxLength, placeholder, className, rows, autoGrow = false, hint = true, autoFocus, label, onKeyDown }: {
+export function MentionBox({ id, value, onChange, people, maxLength, placeholder, className, rows, autoGrow = false, hint = true, autoFocus, label, onKeyDown, onBlur }: {
   id: string; value: string; onChange: (v: string) => void; people: MentionPerson[];
   maxLength: number; placeholder?: string; className: string;
   /** Inline comment style: start at one line and grow with the text (up to about 6 lines). */
   rows?: number; autoGrow?: boolean; hint?: boolean; autoFocus?: boolean; label?: string;
   onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  onBlur?: (e: React.FocusEvent<HTMLTextAreaElement>) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [caret, setCaret] = useState(0);
@@ -60,7 +61,7 @@ export function MentionBox({ id, value, onChange, people, maxLength, placeholder
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <textarea ref={ref} id={id} maxLength={maxLength} value={value} placeholder={placeholder} className={className} rows={rows}
-        autoFocus={autoFocus} aria-label={label} onKeyDown={onKeyDown}
+        autoFocus={autoFocus} aria-label={label} onKeyDown={onKeyDown} onBlur={onBlur}
         aria-describedby={people.length && hint ? `${id}-hint` : undefined}
         onChange={(e) => { onChange(e.target.value); setCaret(e.target.selectionStart); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { LinkText } from "@/components/LinkText";
 import { useState } from "react";
 import { getClient } from "@/lib/supabase/client";
-import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon, ArrowIcon } from "@/components/ui";
+import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon, ArrowIcon, ChatIcon, ShareIcon, HeartIcon } from "@/components/ui";
+import { useQuestionLike } from "@/lib/question-likes";
 import { REPORT_REASONS } from "@/config/app";
 import { MentionBox, mentionedIds, useMentionCandidates, type MentionPerson } from "@/components/MentionBox";
 
@@ -19,63 +20,57 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
   /** On the question's own page every answer shows, with no toggle. */
   detail?: boolean;
 }) {
-  // Feed, like Facebook (feedback, Dec 10): one answer first (yours, else the most helpful), "View more answers"
-  // opens 3 more at a time inside the card, "Hide answers" folds them away, and a "Write an answer…" box ends
-  // the card. The question page lists every answer in full.
-  const [more, setMore] = useState(0);
-  const lead = answers.find((a) => a.is_mine) ?? [...answers].sort((x, y) => y.helpful_count - x.helpful_count)[0];
-  const others = answers.filter((a) => a !== lead);
-  const shown = detail ? answers : lead ? [lead, ...others.slice(0, more)] : [];
-  const hiddenCount = answers.length - shown.length;
-  const mine = answers.find((a) => a.is_mine);
-  const [composing, setComposing] = useState(false);
+  // Feed card (design, Dec 11): who and when, the topic on the right, the question, two lines of details, then
+  // ♡ likes · 💬 answers · Share. Answers live on the question page; the 💬 button opens it with the answer box ready.
+  const like = useQuestionLike(q.id);
+  const n = answers.length;
+  async function share() {
+    const url = `${location.origin}/explore/q/${q.id}`;
+    try {
+      const nav: Navigator = navigator;
+      if (typeof nav.share === "function") await nav.share({ title: q.body, url });
+      else { await nav.clipboard.writeText(url); act.toast("Link copied"); }
+    } catch { /* closed */ }
+  }
   return (
-    <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-3.5" : "gap-2.5 p-3.5"}`}>
+    <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-3.5" : "gap-2 px-3.5 pb-1 pt-3.5"}`}>
       <div className="flex items-center gap-2.5">
         {q.is_anonymous
           ? <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-line-soft text-slate"><MaskIcon size={16} /></span>
           : <Avatar id={q.author_id ?? q.id} name={q.author_name} url={q.author_photo ? photos[q.author_photo] ?? null : null} size={32} radius={999} />}
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           {q.is_mine && q.is_anonymous ? <b className="text-[13px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
-            <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="text-[13px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
+            <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="truncate text-[13px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
           ) : <b className="text-[13px]">{q.author_name}</b>}
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{q.topic}</span>
-          </span>
+          <span className="text-[12px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}</span>
         </span>
+        <span className={`flex-none rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}>{q.topic}</span>
         <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="-mr-2.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
       </div>
       {detail
         ? <h2 className="m-0 text-[18px] font-bold leading-[1.3]">{q.body}</h2>
         : <h2 className="m-0 text-[15px] font-bold leading-[1.35]"><Link href={`/explore/q/${q.id}`} className="underline-offset-2 hover:underline">{q.body}</Link></h2>}
       {/* Feed: two lines of details (the rest is on the question page); question page: all of it. */}
-      {q.details && <p className={`-mt-1 whitespace-pre-wrap leading-normal text-slate ${detail ? "text-sm" : "line-clamp-2 text-[12px]"}`}><LinkText text={q.details} /></p>}
-      {!detail && answers.length > 0 && (
-        <div className="flex flex-col gap-2 border-t border-line-soft pt-2.5">
-          {shown.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} />)}
-          {(hiddenCount > 0 || more > 0) && (
-            <span className="flex items-center gap-4 pl-9">
-              {hiddenCount > 0 && <button onClick={() => setMore((m) => m + 3)} className="-my-3 inline-flex min-h-11 items-center text-[12px] font-bold text-slate">
-                View {Math.min(3, hiddenCount) === hiddenCount ? (hiddenCount === 1 ? "1 more answer" : `${hiddenCount} more answers`) : `more answers (${hiddenCount})`}
-              </button>}
-              {more > 0 && <button onClick={() => setMore(0)} className="-my-3 inline-flex min-h-11 items-center text-[12px] font-bold text-muted">Hide answers</button>}
-            </span>
-          )}
-        </div>
-      )}
-      {/* Like Facebook's "Write a comment…": one tap opens a small box right here (your answer opens to edit it). */}
-      {!detail && !q.is_mine && (composing
-        ? <InlineAnswer q={q} act={act} autoFocus onDone={() => setComposing(false)} />
-        : <button onClick={() => (mine ? act.editAnswer(mine) : setComposing(true))}
-            className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[14px] text-muted hover:bg-line-soft">
-            {mine ? "Edit your answer…" : "Write an answer…"}
-          </button>)}
-      {!detail && q.is_mine && answers.length === 0 && <span className="text-[12px] text-muted">No answers yet. We&apos;ll let you know in Activity.</span>}
+      {q.details && <p className={`m-0 whitespace-pre-wrap leading-normal text-slate ${detail ? "text-sm" : "line-clamp-2 text-[13px]"}`}><LinkText text={q.details} /></p>}
+      <div className={`mt-1 flex items-center gap-1 border-t border-line-soft ${detail ? "-mb-2 pt-1" : "pt-0.5"}`}>
+        {q.is_mine
+          ? <span className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-[13px] font-semibold text-muted"><HeartIcon />{like.like_count}<span className="sr-only"> likes</span></span>
+          : <button aria-pressed={like.i_liked} aria-label={`Like, ${like.like_count}`} onClick={async () => { const err = await like.toggle(); if (err) act.toast(friendly({ message: err })); }}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-semibold ${like.i_liked ? "text-orange-text" : "text-slate"}`}>
+              <HeartIcon filled={like.i_liked} />{like.like_count > 0 && like.like_count}
+            </button>}
+        {detail
+          ? <span className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-slate"><ChatIcon size={17} />{n}<span className="sr-only"> answers</span></span>
+          : <Link href={`/explore/q/${q.id}${q.is_mine ? "" : "?answer=1"}`} aria-label={n ? `${n} ${n === 1 ? "answer" : "answers"}` : "Answer"}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-slate"><ChatIcon size={17} />{n || "Answer"}</Link>}
+        <button onClick={share} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-semibold text-slate"><ShareIcon size={17} />Share</button>
+      </div>
     </article>
   );
 }
 
-/** The small answer box, like a comment box: one line that grows, a send arrow, @mentions. Esc or Cancel closes it. */
+/** The small answer box, like a comment box: one line that grows, a send arrow, @mentions. Esc, or tapping away
+ *  while it's empty, closes it. */
 export function InlineAnswer({ q, act, autoFocus = false, onDone }: { q: Question; act: QuestionActions; autoFocus?: boolean; onDone?: () => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,19 +84,16 @@ export function InlineAnswer({ q, act, autoFocus = false, onDone }: { q: Questio
     if (ok) { setText(""); onDone?.(); }
   }
   return (
-    <div className="flex flex-col gap-1">
+    <div data-answer-box className="flex flex-col gap-1">
       <div className="flex items-end gap-2">
         <MentionBox id={`answer-${q.id}`} label="Your answer" value={text} onChange={setText} people={people} maxLength={600} rows={1} autoGrow hint={false}
           autoFocus={autoFocus} placeholder="Write an answer…"
           onKeyDown={(e) => { if (e.key === "Escape") onDone?.(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }}
+          onBlur={(e) => { if (!text.trim() && !e.currentTarget.closest("[data-answer-box]")?.contains(e.relatedTarget as Node)) onDone?.(); }}
           className="max-h-[150px] min-h-11 w-full resize-none rounded-[22px] border border-line bg-surface px-4 py-[10px] text-base leading-[1.4] outline-none focus:border-green" />
         <button onClick={send} disabled={!ready} aria-label="Post answer"
           className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line-soft disabled:text-muted"><ArrowIcon size={18} /></button>
       </div>
-      <span className="flex items-center justify-between gap-2 pl-4 text-[11px] text-muted">
-        <span>Shows your name{people.length ? " · @ to mention" : ""}</span>
-        {onDone && <button onClick={onDone} className="-my-3 min-h-11 px-1 text-[12px] font-bold text-slate">Cancel</button>}
-      </span>
     </div>
   );
 }
@@ -169,6 +161,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
 export type QuestionActions = {
   openMenu: (q: Question) => void; openAnswerMenu: (a: Answer) => void; answer: (q: Question) => void; editAnswer: (a: Answer) => void; toggleHelpful: (a: Answer) => void;
   submitAnswer: (q: Question, text: string, people: MentionPerson[]) => Promise<boolean>;
+  toast: (msg: string) => void;
   report: (t: { type: "question" | "answer"; id: string }) => void; reported: string[]; sheets: React.ReactNode;
 };
 
@@ -340,7 +333,7 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
   );
 
   return {
-    openMenu: setMenuFor, openAnswerMenu: setAnsMenu, answer: (q) => { setAnswering(q); setAnsText(""); }, submitAnswer,
+    openMenu: setMenuFor, openAnswerMenu: setAnsMenu, answer: (q) => { setAnswering(q); setAnsText(""); }, submitAnswer, toast,
     editAnswer: (a) => { setEditing({ kind: "answer", a }); setEditText(a.body); }, toggleHelpful,
     report: setReporting, reported, sheets,
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BackIcon, useToast, TONE_CLASS } from "@/components/ui";
 import { InlineAnswer, QuestionCard, AnswerItem, useQuestionActions, type Question, type Answer } from "../../QuestionCard";
@@ -12,6 +12,10 @@ export function QuestionView({ question, answers: first, photos, tone }: { quest
   const [toast, toastNode] = useToast();
   const mine = answers.find((a) => a.is_mine);
   const act = useQuestionActions({ setAnswers, toast, onHidden: () => router.push("/explore"), onEdited: setQ });
+  // Opened from a feed card's 💬 button (?answer=1): the answer box is ready to type in.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("answer")) document.getElementById(`answer-${q.id}`)?.focus();
+  }, [q.id]);
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 pt-4">

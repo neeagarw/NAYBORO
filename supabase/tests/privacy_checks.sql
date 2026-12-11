@@ -544,3 +544,20 @@ select add_mentions(:'aman_ans', array['33333333-3333-3333-3333-333333333333','1
 insert into mentions (question_id, author_id, mentioned_id) values (:'anon_q', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111');
 reset role;
 \set ON_ERROR_STOP 1
+\echo '76. Question likes: not your own; nobody reads who liked; no direct writes'
+\set ON_ERROR_STOP 0
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+\echo '76a. Rohit likes his own question (expect error):'
+select toggle_question_like(:'anon_q');
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+\echo '76b. Aman (who answered it) likes it (expect t), and sees a total, not names:'
+select toggle_question_like(:'anon_q');
+select like_count, i_liked from question_counts_for(array[:'anon_q']::uuid[]);
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+\echo '76c. Neeraj reads the likes table (expect 0 rows: only your own likes are readable):'
+select count(*) from question_likes;
+\echo '76d. Neeraj writes a like row directly (expect error):'
+insert into question_likes (question_id, profile_id) values (:'anon_q', '11111111-1111-1111-1111-111111111111');
+reset role;
+\set ON_ERROR_STOP 1
