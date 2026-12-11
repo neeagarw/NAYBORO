@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getClient } from "@/lib/supabase/client";
-import { Avatar, XIcon, ChevronIcon, PersonPlusIcon, useToast, doesLine, signPhotosClient, ChipRow, Chip } from "@/components/ui";
+import { Avatar, XIcon, ChevronIcon, PersonPlusIcon, CopyIcon, ShareIcon, useToast, doesLine, signPhotosClient, ChipRow, Chip } from "@/components/ui";
 import { SayHiSheet, helloStarters } from "@/components/SayHi";
 import { UI } from "@/config/app";
 
@@ -127,9 +127,10 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
     try { await navigator.clipboard.writeText(inviteText); toast("Link copied"); } catch { toast("Couldn't copy. Press and hold the link to copy it."); }
   }
   async function shareInvite() {
+    // Phones open their share sheet; computers without one copy the link instead.
+    if (!("share" in navigator)) return copyInvite();
     try { await navigator.share({ title: "Nayboro", text: inviteText, url: inviteUrl }); } catch { /* closed */ }
   }
-  const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
   return (
     <>
@@ -221,18 +222,24 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
           const filtered = chip !== "foryou";
           return (
             <section aria-label={empty ? "No one here yet" : "Invite friends"} className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
-              <b className="text-[15px]">{!empty ? "That's everyone near you so far" : filtered ? "No one here for this filter yet" : chatCount ? "You've met everyone here so far" : "No matches near you yet"}</b>
-              <span className="text-[13px] leading-snug text-muted">
-                {empty && !filtered && chatCount ? "People you already chat with don't show here. Your conversations are in Chats."
-                  : empty && !filtered ? `Nayboro is new in ${metro || "your area"}. Invite friends from home, or add interests so we can match you with more people.`
-                  : `Nayboro is new in ${metro || "your area"}. Invite friends from home to grow the list.`}
-              </span>
+              {/* Design, Dec 10: an icon tile, the line and why, then Copy link | Share side by side. */}
+              <div className="flex items-start gap-3">
+                <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-tint text-orange-text"><PersonPlusIcon size={20} /></span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <b className="text-[15px]">{!empty ? "That's everyone near you so far" : filtered ? "No one here for this filter yet" : chatCount ? "You've met everyone here so far" : "No matches near you yet"}</b>
+                  <span className="text-[13px] leading-snug text-muted">
+                    {empty && !filtered && chatCount ? "People you already chat with don't show here. Your conversations are in Chats."
+                      : empty && !filtered ? `Nayboro is new in ${metro || "your area"}. Invite friends from home, or add interests so we can match you with more people.`
+                      : `Nayboro is new in ${metro || "your area"}. Invite friends from home to grow the list.`}
+                  </span>
+                </span>
+              </div>
               {/* The first button is always the next step that can lead to a person. */}
               {empty && filtered && <button onClick={() => pick("foryou")} className="flex h-11 items-center justify-center rounded-[14px] bg-green text-[15px] font-bold text-white">See all people</button>}
               {empty && !filtered && chatCount > 0 && <Link href="/chats" className="flex h-11 items-center justify-center rounded-[14px] bg-green text-[15px] font-bold text-white">Open Chats</Link>}
-              <div className={`grid gap-2 ${canShare ? "grid-cols-2" : "grid-cols-1"}`}>
-                <button onClick={copyInvite} className={`flex h-11 items-center justify-center gap-2 rounded-[14px] text-[14px] font-bold ${empty && !filtered && !chatCount && !canShare ? "bg-green text-white" : "border-2 border-line bg-surface"}`}><PersonPlusIcon />{canShare ? "Copy invite link" : "Invite a friend: copy link"}</button>
-                {canShare && <button onClick={shareInvite} className={`flex h-11 items-center justify-center rounded-[14px] text-[14px] font-bold ${empty && (filtered || chatCount) ? "border-2 border-line bg-surface" : "bg-green text-white"}`}>Invite a friend</button>}
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={copyInvite} className="flex h-11 items-center justify-center gap-2 rounded-[14px] border-2 border-line bg-surface text-[14px] font-bold"><CopyIcon />Copy link</button>
+                <button onClick={shareInvite} className={`flex h-11 items-center justify-center gap-2 rounded-[14px] text-[14px] font-bold ${empty && (filtered || chatCount) ? "border-2 border-line bg-surface" : "bg-green text-white"}`}><ShareIcon />Share</button>
               </div>
               {empty && !filtered && !chatCount && <Link href="/you/edit" className="flex min-h-11 items-center justify-center text-[14px] font-bold text-green">Add interests</Link>}
             </section>

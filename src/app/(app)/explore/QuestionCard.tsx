@@ -6,6 +6,7 @@ import { useState } from "react";
 import { getClient } from "@/lib/supabase/client";
 import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon } from "@/components/ui";
 import { REPORT_REASONS } from "@/config/app";
+import { MentionBox, mentionedIds, useMentionCandidates } from "@/components/MentionBox";
 
 export type Question = { id: string; body: string; details: string | null; topic: string; is_anonymous: boolean; author_id: string | null; author_name: string; area_label: string | null; is_mine: boolean; answer_count: number; created_at: string; author_photo?: string | null; edited_at?: string | null };
 export type Answer = { id: string; question_id: string; author_id: string; display_name: string; photo_path: string | null; area_name: string; roots_tag: string | null; body: string; helpful_count: number; i_found_helpful: boolean; is_mine: boolean; created_at: string; edited_at?: string | null };
@@ -155,15 +156,20 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
   const [reported, setReported] = useState<string[]>([]);
 
   async function me() { return (await getClient().auth.getSession()).data.session!.user.id; }
+  // @mentions: the people in the question being answered or edited.
+  const ansPeople = useMentionCandidates(answering?.id ?? null);
+  const editPeople = useMentionCandidates(editing?.kind === "answer" ? editing.a.question_id : null);
 
   async function postAnswer() {
     if (!answering) return;
     setPosting(true);
     const sb = getClient();
-    const { error } = await sb.from("answers").insert({ question_id: answering.id, author_id: await me(), body: ansText.trim() });
+    const { data: row, error } = await sb.from("answers").insert({ question_id: answering.id, author_id: await me(), body: ansText.trim() }).select("id").single();
     setPosting(false);
     if (error) return toast(friendly(error, "Couldn't post your answer. Please try again."));
     const qid = answering.id;
+    const tagged = mentionedIds(ansText, ansPeople);
+    if (row && tagged.length) await sb.rpc("add_mentions", { p_answer: row.id, p_ids: tagged });
     setAnswering(null); setAnsText("");
     toast("Answer posted");
     const { data: fresh } = await sb.rpc("answers_for", { qids: [qid] });
@@ -207,6 +213,10 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
       ? await sb.rpc("edit_question", { p_id: editing.q.id, p_body: body })
       : await sb.rpc("edit_answer", { p_id: editing.a.id, p_body: body });
     if (error) return toast(friendly(error));
+    if (editing.kind === "answer") {
+      const tagged = mentionedIds(body, editPeople);
+      if (tagged.length) await sb.rpc("add_mentions", { p_answer: editing.a.id, p_ids: tagged });   // new names only; each person is told once
+    }
     const now = new Date().toISOString();
     if (editing.kind === "question") onEdited?.({ ...editing.q, body, edited_at: now });
     else { const id = editing.a.id; setAnswers((list) => list.map((x) => (x.id === id ? { ...x, body, edited_at: now } : x))); }
@@ -260,8 +270,11 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
       </Sheet>
       <Sheet open={!!editing} onClose={() => setEditing(null)} label={editing?.kind === "question" ? "Edit question" : "Edit answer"} title={editing?.kind === "question" ? "Edit your question" : "Edit your answer"}>
         <label htmlFor="editText" className="sr-only">Text</label>
-        <textarea id="editText" maxLength={editing?.kind === "question" ? 300 : 600} value={editText} onChange={(e) => setEditText(e.target.value)}
-          className="min-h-[120px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />
+        {editing?.kind === "answer"
+          ? <MentionBox id="editText" maxLength={600} value={editText} onChange={setEditText} people={editPeople}
+              className="min-h-[120px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />
+          : <textarea id="editText" maxLength={300} value={editText} onChange={(e) => setEditText(e.target.value)}
+              className="min-h-[120px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />}
         <span className="text-xs text-muted">{editing?.kind === "question" && editText.trim().length < 10 ? "Write at least 10 characters." : "People will see that it was edited."}</span>
         <button onClick={saveEdit} disabled={editText.trim().length < (editing?.kind === "question" ? 10 : 3)} className="h-12 rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">Save</button>
         <button onClick={() => setEditing(null)} className="h-11 text-sm font-bold text-green">Cancel</button>
@@ -274,7 +287,8 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
       <Sheet open={!!answering} onClose={() => setAnswering(null)} label="Your answer" title="Your answer">
         <span className="text-sm text-muted">{answering?.body}</span>
         <label htmlFor="ansText" className="sr-only">Answer</label>
-        <textarea id="ansText" maxLength={600} value={ansText} onChange={(e) => setAnsText(e.target.value)} placeholder="Share what you know" className="min-h-[110px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />
+        <MentionBox id="ansText" maxLength={600} value={ansText} onChange={setAnsText} people={ansPeople} placeholder="Share what you know"
+          className="min-h-[110px] w-full resize-none rounded-2xl border-2 border-line bg-surface px-3.5 py-3 text-base leading-normal outline-none focus:border-green" />
         <span className="text-xs text-muted">Answers always show your name, so help stays trusted. Never ask for money or move people to private chats for jobs or visas.</span>
         <button onClick={postAnswer} disabled={posting || ansText.trim().length < 3} className="h-12 rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">Post answer</button>
         {ansText.trim().length < 3 && <span className="-mt-1 text-center text-xs text-muted">Write at least 3 characters to post.</span>}

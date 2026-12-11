@@ -524,3 +524,23 @@ select * from admin_contact_messages();
 select * from admin_share_seed();
 \set ON_ERROR_STOP 1
 reset role;
+\echo '75. @mentions: only people in the question; never an anonymous asker; only in your own answer; nobody else reads them'
+\set ON_ERROR_STOP 0
+reset role;
+select id as anon_q from questions where is_anonymous and author_id = '22222222-2222-2222-2222-222222222222' limit 1 \gset
+insert into answers (question_id, author_id, body) select :'anon_q', '33333333-3333-3333-3333-333333333333', 'Aman answers the anonymous question'
+  where not exists (select 1 from answers where question_id = :'anon_q' and author_id = '33333333-3333-3333-3333-333333333333' and not hidden);
+select id as aman_ans from answers where question_id = :'anon_q' and author_id = '33333333-3333-3333-3333-333333333333' and not hidden limit 1 \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+\echo '75a. Candidates for Neeraj on the anonymous question: answerers only, not blocked Aman (expect: Rohit G., named by his own answer):'
+select display_name from mention_candidates(:'anon_q');
+\echo '75b. Neeraj tries to add a mention to Aman''s answer (expect error):'
+select add_mentions(:'aman_ans', array['22222222-2222-2222-2222-222222222222']::uuid[]);
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+\echo '75c. Aman mentions himself and Neeraj, who blocked him (expect 0):'
+select add_mentions(:'aman_ans', array['33333333-3333-3333-3333-333333333333','11111111-1111-1111-1111-111111111111']::uuid[]);
+\echo '75d. Nobody can write mentions directly (expect error):'
+insert into mentions (question_id, author_id, mentioned_id) values (:'anon_q', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111');
+reset role;
+\set ON_ERROR_STOP 1

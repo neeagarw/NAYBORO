@@ -8,7 +8,7 @@ import { fmtIn } from "@/lib/time";
 import { Avatar, BackIcon, PersonPlusIcon, CalendarIcon, ThumbIcon, ago } from "@/components/ui";
 
 export type Item = {
-  kind: "answer" | "hello" | "accepted" | "helpful" | "new_people" | "event";
+  kind: "answer" | "mention" | "hello" | "accepted" | "helpful" | "new_people" | "event";
   actor_id: string | null; actor_name: string | null; actor_photo: string | null;
   detail: string | null; place: string | null; n: number | null; starts_at: string | null;
   link: string; at: string; unread: boolean;
@@ -26,6 +26,11 @@ function Row({ it, photos, tz, metro }: { it: Item; photos: Record<string, strin
     case "answer":
       icon = <Avatar id={it.actor_id!} name={who} url={it.actor_photo ? photos[it.actor_photo] : null} size={48} radius={999} />;
       title = <><b>{who}</b> answered your question</>;
+      line = it.detail && <span className="text-muted">&ldquo;{clip(it.detail)}&rdquo;</span>;
+      break;
+    case "mention":
+      icon = <Avatar id={it.actor_id!} name={who} url={it.actor_photo ? photos[it.actor_photo] : null} size={48} radius={999} />;
+      title = <><b>{who}</b> mentioned you in an answer</>;
       line = it.detail && <span className="text-muted">&ldquo;{clip(it.detail)}&rdquo;</span>;
       break;
     case "hello":

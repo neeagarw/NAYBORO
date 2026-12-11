@@ -380,6 +380,23 @@ with sync_playwright() as p:
     busy.get_by_role("button", name="Hide answers").click()
     expect(busy.get_by_role("button", name=re.compile(r"^More options for .*answer"))).to_have_count(1)
     expect(busy.get_by_role("button", name=re.compile(r"^(Write an answer|Edit your answer)…$"))).to_be_visible()
+    # ── @mentions: type "@", pick someone in the question, post; they get "mentioned you" in Activity ──
+    A.goto(B + "/explore")
+    card = A.locator("main:visible article").filter(has=A.get_by_role("button", name="Write an answer…")).filter(has=A.get_by_role("button", name=re.compile(r"^More options for .+'s answer$"))).first
+    who = re.match(r"More options for (.+)'s answer", card.get_by_role("button", name=re.compile(r"^More options for .+'s answer$")).first.get_attribute("aria-label")).group(1)
+    qtitle = card.get_by_role("heading").inner_text()
+    card.get_by_role("button", name="Write an answer…").click()
+    card = A.locator("main:visible article").filter(has=A.get_by_role("heading", name=qtitle, exact=True))   # pinned: its button changes after posting
+    box = A.get_by_label("Answer", exact=True)
+    expect(A.get_by_text("Type @ to mention someone in this question.")).to_be_visible()
+    box.press_sequentially("Good tip! @" + who[:2])
+    A.get_by_role("listbox", name="People to mention").get_by_role("option", name=who).click()
+    expect(box).to_have_value(f"Good tip! @{who} ")
+    box.press_sequentially("thanks, I went there too.")
+    A.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
+    expect(card.locator("b", has_text=f"@{who}")).to_be_visible()   # shown in bold
+    assert psql(f"select count(*) from mentions m join profiles p on p.id = m.mentioned_id where p.first_name || ' ' || left(p.last_name, 1) || '.' = '{who}'") == "1"
+    assert psql("select count(*) from notifications where kind = 'mention' and sent_at is not null") == "1"   # Activity only, no email
     # ── Explore: "Your roots, nearby" (a safe count, no distances) → See them opens People on that filter ──
     A.goto(B + "/explore")
     card = A.get_by_role("region", name="Your roots, nearby")
