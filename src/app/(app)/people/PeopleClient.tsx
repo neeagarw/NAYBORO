@@ -155,19 +155,19 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
               {suggestions.map((p) => {
                 const isSent = sent.includes(p.id);
                 return (
-                  <div key={p.id} className="relative flex w-[220px] flex-none snap-start flex-col gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
-                    <button onClick={() => hide(p.id)} aria-label={`Not interested in ${p.display_name}`} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-xl text-muted"><XIcon /></button>
-                    <Link href={`/p/${p.id}`} className="flex flex-col gap-2">
-                      <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={56} radius={999} />
+                  <div key={p.id} className="relative flex w-[168px] flex-none snap-start flex-col gap-2.5 rounded-[18px] border border-line-soft bg-surface p-3">
+                    <button onClick={() => hide(p.id)} aria-label={`Not interested in ${p.display_name}`} className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded-xl text-muted"><XIcon size={15} /></button>
+                    <Link href={`/p/${p.id}`} className="flex flex-col gap-1.5">
+                      <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={40} radius={999} />
                       <span className="flex flex-col">
-                        <b className="text-[16px]">{p.display_name}</b>
-                        {fromLine(p) && <span className="text-[13px] text-muted">{fromLine(p)}</span>}
-                        <span className="line-clamp-2 text-[13px] font-semibold leading-5 text-green">{shareLine(p, verbs)}</span>
+                        <b className="truncate text-[14px]">{p.display_name}</b>
+                        {fromLine(p) && <span className="truncate text-[12px] text-muted">{fromLine(p)}</span>}
+                        <span className="line-clamp-2 text-[12px] font-semibold leading-4 text-green">{shareLine(p, verbs)}</span>
                       </span>
                     </Link>
                     {isSent
-                      ? <span className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-line-soft text-[14px] font-bold text-muted">Hi sent</span>
-                      : <button onClick={() => setSayHiTo(p)} className="mt-auto flex h-11 items-center justify-center rounded-[14px] bg-green-tint text-[14px] font-bold text-green">Say hi</button>}
+                      ? <span className="mt-auto flex h-11 items-center justify-center rounded-xl bg-line-soft text-[13px] font-bold text-muted">Hi sent</span>
+                      : <button onClick={() => setSayHiTo(p)} className="mt-auto flex h-11 items-center justify-center rounded-xl bg-green-tint text-[13px] font-bold text-green">Say hi</button>}
                   </div>
                 );
               })}
