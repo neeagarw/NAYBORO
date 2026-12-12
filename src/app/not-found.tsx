@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
+import { PageTitle } from "@/components/PageTitle";
 
 export const metadata = { title: "Not found" };
 
 export default function NotFound() {
   return (
     <div className="app-frame">
+      <PageTitle title="Not found · Nayboro" />
       <main className="flex flex-1 flex-col items-center justify-center gap-4 px-7 text-center">
         <LogoMark size={64} />
         <h1 className="m-0 font-display text-[26px] font-extrabold leading-tight">We couldn&apos;t find that</h1>

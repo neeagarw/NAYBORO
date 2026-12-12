@@ -67,7 +67,7 @@ with sync_playwright() as p:
     expect(main.get_by_text("SUGGESTED FOR YOU")).to_be_visible()
     expect(main.get_by_text("MORE PEOPLE NEAR YOU")).to_be_visible(); expect(main.get_by_text("Newest first")).to_be_visible()
     expect(main).not_to_contain_text(" → ")                                         # "From Gujarat", never arrows
-    expect(A.get_by_role("link", name="Chats").get_by_text("4")).to_be_visible()   # 3 hellos + 1 unread chat
+    expect(A.get_by_role("link", name=re.compile(r"^Chats ?, 4 new$"))).to_be_visible()   # 3 hellos + 1 unread chat
     shot(A, "s01_people")
     A.get_by_role("button", name="Same hometown").click()
     expect(main.get_by_text("SAME HOMETOWN")).to_be_visible()

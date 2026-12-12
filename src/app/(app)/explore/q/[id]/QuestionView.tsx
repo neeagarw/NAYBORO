@@ -28,7 +28,7 @@ export function QuestionView({ question, answers: first, photos, tone }: { quest
         <h2 className="m-0 mt-1 text-xs font-bold tracking-[1px] text-muted">
           {answers.length === 0 ? "NO ANSWERS YET" : `${answers.length} ${answers.length === 1 ? "ANSWER" : "ANSWERS"}`}
         </h2>
-        {answers.length === 0 && <p className="m-0 text-[14px] text-muted">{q.is_mine ? "People near you will see your question in the feed." : "Know something about this? Be the first to help."}</p>}
+        {answers.length === 0 && <p className="m-0 text-[14px] text-muted">{q.is_mine ? "People near you will see your question in the feed." : "Know something about this? Write an answer below."}</p>}
         {answers.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} card />)}
       </div>
       {/* Your own question: say why there's no answer button, and what happens next. */}

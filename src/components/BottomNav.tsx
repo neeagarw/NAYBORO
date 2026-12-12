@@ -20,7 +20,7 @@ const Icon = ({ children }: { children: React.ReactNode }) => (
   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 );
 const Badge = ({ n, className }: { n: number; className: string }) => (
-  <span className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange px-[5px] text-[11px] font-extrabold text-ink ${className}`} aria-label={`${n} new`}>{n}</span>
+  <span className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange px-[5px] text-[11px] font-extrabold text-ink ${className}`} aria-hidden="true">{n}</span>
 );
 
 /** The four tabs at the bottom (phones and tablets). Plain markup (no data), so loading screens can show it too. */
@@ -34,6 +34,7 @@ export function BottomNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: M
             <span className={`flex h-[30px] w-14 items-center justify-center rounded-full ${on ? "bg-green-tint" : ""}`}>{key === "you" && me ? <YouMark me={me} /> : <Icon>{icon}</Icon>}</span>
             {key === "chats" && badge > 0 && <Badge n={badge} className="absolute left-[54%] top-0.5" />}
             {label}
+            {key === "chats" && badge > 0 && <span className="sr-only">, {badge} new</span>}
           </TabLink>
         );
       })}
