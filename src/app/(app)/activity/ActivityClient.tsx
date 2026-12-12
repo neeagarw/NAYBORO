@@ -35,7 +35,7 @@ function Row({ it, photos, tz, metro }: { it: Item; photos: Record<string, strin
       break;
     case "mention":
       icon = <Avatar id={it.actor_id!} name={who} url={it.actor_photo ? photos[it.actor_photo] : null} size={48} radius={999} />;
-      title = <><b>{who}</b> mentioned you in an answer</>;
+      title = <><b>{who}</b> mentioned you</>;
       line = it.detail && <span className="text-muted">&ldquo;{clip(it.detail)}&rdquo;</span>;
       break;
     case "hello":

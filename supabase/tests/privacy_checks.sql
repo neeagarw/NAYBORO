@@ -580,3 +580,21 @@ reset role;
 \echo '77e. Rohit was told in Activity, with no email (expect 1):'
 select count(*) from notifications where kind = 'reply' and recipient_id = '22222222-2222-2222-2222-222222222222' and sent_at is not null;
 \set ON_ERROR_STOP 1
+\echo '78. Mentions in replies: only people in the question, never blocked, never the answer author twice; only your own reply'
+\set ON_ERROR_STOP 0
+reset role;
+select id as aman_reply from answer_replies where answer_id = :'rohit_ans' and author_id = '33333333-3333-3333-3333-333333333333' limit 1 \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+\echo '78a. Aman mentions Neeraj (who blocked him), Rohit (the answer author, already told) and 4444 (not in it) (expect 0):'
+select add_reply_mentions(:'aman_reply', array['11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222','44444444-4444-4444-4444-444444444444']::uuid[]);
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+\echo '78b. Rohit adds mentions to Aman''s reply (expect error: only your own):'
+select add_reply_mentions(:'aman_reply', array['33333333-3333-3333-3333-333333333333']::uuid[]);
+\echo '78c. Rohit replies under his own answer and mentions Aman, who has replied there (expect 1):'
+insert into answer_replies (answer_id, question_id, author_id, body) values (:'rohit_ans', :'anon_q', '22222222-2222-2222-2222-222222222222', 'Thanks @Aman K.') returning id as rohit_reply \gset
+select add_reply_mentions(:'rohit_reply', array['33333333-3333-3333-3333-333333333333']::uuid[]);
+\echo '78d. Mentioning him again in the same reply tells nobody twice (expect 0):'
+select add_reply_mentions(:'rohit_reply', array['33333333-3333-3333-3333-333333333333']::uuid[]);
+reset role;
+\set ON_ERROR_STOP 1

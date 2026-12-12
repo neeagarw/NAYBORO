@@ -53,6 +53,12 @@ export function MentionBox({ id, value, onChange, people, maxLength, placeholder
 
   useEffect(() => {
     const el = ref.current;
+    if (autoFocus && el) el.setSelectionRange(el.value.length, el.value.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
     if (!autoGrow || !el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 150)}px`;

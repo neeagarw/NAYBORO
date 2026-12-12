@@ -1,0 +1,21 @@
+# Keeps the app's server awake. Vercel puts it to sleep after a few quiet minutes, and the first visitor
+# then waits about 2 s. Every 5 minutes this opens the main screens on both sites (signed out: each one runs
+# the server and redirects to sign-in, so nothing is changed and no data is read).
+name: keep-warm
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Open the main screens
+        run: |
+          for site in https://nayboro.com https://nayboro-beta.vercel.app; do
+            for path in / /explore /people /chats /you /activity /login; do
+              curl -s -o /dev/null --max-time 20 -w "%{http_code} %{time_total}s $site$path\n" "$site$path" || true
+            done
+          done

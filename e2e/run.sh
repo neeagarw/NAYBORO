@@ -33,6 +33,7 @@ trap 'pkill -P $NEXT 2>/dev/null; kill $PGRST $GW $NEXT 2>/dev/null' EXIT
 sleep 5
 python3 e2e/waitlist_flow.py   # starts pre-launch, ends with the site open
 python3 e2e/setup_flow.py
+python3 e2e/strict_tester.py
 python3 e2e/screens_flow.py
 python3 e2e/quality_check.py
 

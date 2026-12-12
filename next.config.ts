@@ -24,9 +24,9 @@ const nextConfig: NextConfig = {
     ];
   },
   cacheComponents: true,
-  // Switching back to a screen seen in the last 30 s shows it instantly (no loading placeholder).
-  // Actions (send, accept, answer…) still refresh at once.
-  experimental: { staleTimes: { dynamic: 30 } },
+  // Switching back to a screen seen in the last 2 minutes shows it instantly (no loading placeholder).
+  // Actions (send, accept, answer…) still refresh at once, and chats update live.
+  experimental: { staleTimes: { dynamic: 120 } },
   partialPrefetching: true,
   turbopack: {
     rules: {

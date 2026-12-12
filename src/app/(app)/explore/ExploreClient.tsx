@@ -266,10 +266,10 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
               return (
                 <section key={g} className="flex flex-col gap-3">
                   <div className="mt-1.5 flex items-center justify-between gap-2">
-                    <h3 className="m-0 text-[16px] font-bold">{g}{key === "week" && <span className="font-semibold text-muted"> · {weekRange}</span>}</h3>
+                    <h3 className="m-0 whitespace-nowrap text-[16px] font-bold">{g}{key === "week" && <span className="font-semibold text-muted"> · {weekRange}</span>}</h3>
                     {first ? (
-                      <button onClick={leaving.openAbout} className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-muted">
-                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>About these events
+                      <button onClick={leaving.openAbout} className="inline-flex min-h-11 flex-none items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold text-muted">
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>About<span className="max-[379px]:sr-only">&nbsp;these events</span>
                       </button>
                     ) : null}
                   </div>
