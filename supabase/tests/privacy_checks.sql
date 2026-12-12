@@ -561,3 +561,22 @@ select count(*) from question_likes;
 insert into question_likes (question_id, profile_id) values (:'anon_q', '11111111-1111-1111-1111-111111111111');
 reset role;
 \set ON_ERROR_STOP 1
+\echo '77. Replies: blocked people can''t reply to or read each other; the answer''s author is told; no backdating'
+\set ON_ERROR_STOP 0
+reset role;
+select id as rohit_ans from answers where question_id = :'anon_q' and author_id = '22222222-2222-2222-2222-222222222222' and not hidden limit 1 \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+\echo '77a. Aman replies to Rohit''s answer (expect 1 row, and the date is now, whatever was sent):'
+insert into answer_replies (answer_id, question_id, author_id, body, created_at) values (:'rohit_ans', :'anon_q', '33333333-3333-3333-3333-333333333333', 'Agreed, that worked for me too.', now() - interval '30 days') returning created_at > now() - interval '1 minute' as dated_now;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+\echo '77b. Neeraj (who blocked Aman) reads replies to that answer (expect 0 rows):'
+select count(*) from replies_for(array[:'rohit_ans']::uuid[]);
+\echo '77c. Neeraj replies to Aman''s answer (expect error: blocked):'
+insert into answer_replies (answer_id, question_id, author_id, body) values (:'aman_ans', :'anon_q', '11111111-1111-1111-1111-111111111111', 'Hi there');
+\echo '77d. Neeraj posts a reply as someone else (expect error):'
+insert into answer_replies (answer_id, question_id, author_id, body) values (:'rohit_ans', :'anon_q', '22222222-2222-2222-2222-222222222222', 'Pretending');
+reset role;
+\echo '77e. Rohit was told in Activity, with no email (expect 1):'
+select count(*) from notifications where kind = 'reply' and recipient_id = '22222222-2222-2222-2222-222222222222' and sent_at is not null;
+\set ON_ERROR_STOP 1

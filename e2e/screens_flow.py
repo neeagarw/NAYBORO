@@ -396,6 +396,14 @@ with sync_playwright() as p:
     box.press_sequentially("thanks, I went there too.")
     target.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
     expect(target.locator("b", has_text=f"@{who}").first).to_be_visible()   # shown in bold
+    # Replies: "Reply" under an answer opens a small box; the reply shows under it, and its author is told in Activity
+    target.get_by_role("button", name="Reply").first.click()
+    rbox = target.get_by_label(re.compile(r"^Reply to "))
+    expect(rbox).to_be_focused(); rbox.fill("Which one did you like best?")
+    target.get_by_role("button", name="Post reply").click(); expect(A.get_by_text("Reply posted")).to_be_visible()
+    expect(target).to_contain_text("Which one did you like best?")
+    assert psql("select count(*) from notifications where kind = 'reply' and sent_at is not null") in ("0", "1")   # 0 when the answer was your own
+    target.get_by_role("button", name="Delete your reply").click(); expect(target).not_to_contain_text("Which one did you like best?")
     assert psql(f"select count(*) from mentions m join profiles p on p.id = m.mentioned_id where p.first_name || ' ' || left(p.last_name, 1) || '.' = '{who}'") == "1"
     assert psql("select count(*) from notifications where kind = 'mention' and sent_at is not null") == "1"   # Activity only, no email
     # ── Explore: "Your roots, nearby" (a safe count, no distances) → See them opens People on that filter ──

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { getClient } from "@/lib/supabase/client";
 import { Avatar, Sheet, MenuItem, ago, friendly, MaskIcon, MoreIcon, ThumbIcon, ArrowIcon, ChatIcon, ShareIcon, HeartIcon } from "@/components/ui";
 import { useQuestionLike } from "@/lib/question-likes";
+import { useReplies } from "@/lib/answer-replies";
 import { REPORT_REASONS } from "@/config/app";
 import { MentionBox, mentionedIds, useMentionCandidates, type MentionPerson } from "@/components/MentionBox";
 
@@ -125,6 +126,10 @@ export function InlineAnswer({ q, act, autoFocus = false, onDone }: { q: Questio
  *  Question page: a card of its own. */
 export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos: Record<string, string>; act: QuestionActions; card?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [replying, setReplying] = useState(false);
+  const replyBtn = <button onClick={() => setReplying((r) => !r)} aria-expanded={replying}
+    className={card ? "inline-flex min-h-11 items-center px-1 text-[12px] font-semibold text-slate" : "-my-3 inline-flex min-h-11 items-center font-bold text-slate"}>Reply</button>;
+  const thread = <ReplyThread answer={a} act={act} replying={replying} onDone={() => setReplying(false)} card={card} />;
   const href = a.is_mine ? "/you" : `/p/${a.author_id}`;
   const menu = (
     <button aria-label={a.is_mine ? "More options for your answer" : `More options for ${a.display_name}'s answer`} onClick={() => act.openAnswerMenu(a)}
@@ -152,9 +157,11 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
           <span className="flex items-center gap-3 pl-3 text-[12px] text-muted">
             <span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
             {helpful}
+            {replyBtn}
             {act.reported.includes(a.id) && <span>Reported</span>}
             {menu}
           </span>
+          {thread}
         </div>
       </div>
     );
@@ -175,9 +182,74 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
           <span className="whitespace-pre-wrap text-[14px] leading-[1.45]"><LinkText text={a.body} /></span>
           <span className="flex items-center gap-3">
             {helpful}
+            {replyBtn}
             {act.reported.includes(a.id) && <span className="text-xs text-muted">Reported</span>}
           </span>
+          {thread}
         </div>
+  );
+}
+
+/** Replies under an answer (one level, like replies to a comment): small bubbles, "View N more replies",
+ *  and a small reply box when you tap Reply. Your own reply can be deleted; anyone else's can be reported. */
+function ReplyThread({ answer, act, replying, onDone, card }: { answer: Answer; act: QuestionActions; replying: boolean; onDone: () => void; card: boolean }) {
+  const { replies, reload } = useReplies(answer.id);
+  const [all, setAll] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const shown = all ? replies : replies.slice(-2);
+  const ready = text.trim().length >= 2 && !busy;
+  async function send() {
+    if (!ready) return;
+    setBusy(true);
+    const sb = getClient();
+    const { error } = await sb.from("answer_replies").insert({ answer_id: answer.id, question_id: answer.question_id, author_id: (await sb.auth.getSession()).data.session!.user.id, body: text.trim() });
+    setBusy(false);
+    if (error) return act.toast(friendly(error, "Couldn't post your reply. Please try again."));
+    setText(""); onDone(); reload(); act.toast("Reply posted");
+  }
+  async function remove(id: string) {
+    const { error } = await getClient().from("answer_replies").delete().eq("id", id);
+    if (error) return act.toast(friendly(error));
+    reload(); act.toast("Reply deleted");
+  }
+  if (!replies.length && !replying) return null;
+  return (
+    <div className={`flex flex-col gap-2 ${card ? "border-t border-line-soft pt-2.5" : "pl-1 pt-1"}`}>
+      {replies.length > shown.length && (
+        <button onClick={() => setAll(true)} className="-my-2 inline-flex min-h-11 items-center self-start text-[12px] font-bold text-slate">
+          View {replies.length - shown.length === 1 ? "1 more reply" : `${replies.length - shown.length} more replies`}
+        </button>
+      )}
+      {shown.map((r) => (
+        <div key={r.id} className="flex items-start gap-2">
+          <span aria-hidden="true" className="mt-0.5 flex-none"><Avatar id={r.author_id} name={r.display_name} url={null} size={22} radius={999} /></span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="self-start rounded-[16px] bg-ground px-2.5 py-1.5">
+              <Link href={r.is_mine ? "/you" : `/p/${r.author_id}`} className="text-[12px] font-bold underline-offset-2 hover:underline">{r.is_mine ? "You" : r.display_name}</Link>
+              <p className="m-0 whitespace-pre-wrap text-[13px] leading-[1.4]"><LinkText text={r.body} /></p>
+            </div>
+            <span className="flex items-center gap-3 pl-2.5 text-[11px] text-muted">
+              <span>{ago(r.created_at)}</span>
+              {r.is_mine
+                ? <button onClick={() => remove(r.id)} className="-my-3 inline-flex min-h-11 items-center font-bold text-slate">Delete<span className="sr-only"> your reply</span></button>
+                : act.reported.includes(r.id) ? <span>Reported</span>
+                : <button onClick={() => act.report({ type: "reply", id: r.id })} className="-my-3 inline-flex min-h-11 items-center font-bold text-slate">Report<span className="sr-only"> {r.display_name}&apos;s reply</span></button>}
+            </span>
+          </div>
+        </div>
+      ))}
+      {replying && (
+        <div className="flex items-end gap-2">
+          <textarea autoFocus rows={1} maxLength={400} value={text} onChange={(e) => setText(e.target.value)} aria-label={`Reply to ${answer.display_name}`} placeholder="Write a reply…"
+            onKeyDown={(e) => { if (e.key === "Escape") onDone(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }}
+            onBlur={(e) => { if (!text.trim() && !e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) onDone(); }}
+            className="min-h-11 w-full resize-none rounded-[22px] border border-line bg-surface px-3.5 py-[10px] text-base leading-[1.4] outline-none focus:border-green" />
+          <button onClick={send} disabled={!ready} aria-label="Post reply"
+            className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-green text-white disabled:bg-line-soft disabled:text-muted"><ArrowIcon size={18} /></button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -185,7 +257,7 @@ export type QuestionActions = {
   openMenu: (q: Question) => void; openAnswerMenu: (a: Answer) => void; answer: (q: Question) => void; editAnswer: (a: Answer) => void; toggleHelpful: (a: Answer) => void;
   submitAnswer: (q: Question, text: string, people: MentionPerson[]) => Promise<boolean>;
   toast: (msg: string) => void;
-  report: (t: { type: "question" | "answer"; id: string }) => void; reported: string[]; sheets: React.ReactNode;
+  report: (t: { type: "question" | "answer" | "reply"; id: string }) => void; reported: string[]; sheets: React.ReactNode;
 };
 
 /** Answer, Helpful and the ⋯ menus: Hide / Report for others' content, Edit / Delete for your own. */
@@ -201,7 +273,7 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
   const [answering, setAnswering] = useState<Question | null>(null);
   const [ansText, setAnsText] = useState("");
   const [posting, setPosting] = useState(false);
-  const [reporting, setReporting] = useState<{ type: "question" | "answer"; id: string } | null>(null);
+  const [reporting, setReporting] = useState<{ type: "question" | "answer" | "reply"; id: string } | null>(null);
   const [reported, setReported] = useState<string[]>([]);
 
   async function me() { return (await getClient().auth.getSession()).data.session!.user.id; }
