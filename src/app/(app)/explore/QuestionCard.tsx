@@ -24,6 +24,13 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
   // ♡ likes · 💬 answers · Share. Answers live on the question page; the 💬 button opens it with the answer box ready.
   const like = useQuestionLike(q.id);
   const n = answers.length;
+  // 💬 opens the answers and the answer box right here in the card, like comments (no new screen); again closes.
+  const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(0);
+  const mine = answers.find((a) => a.is_mine);
+  const sorted = [...answers].sort((x, y) => Number(y.is_mine) - Number(x.is_mine) || y.helpful_count - x.helpful_count);
+  const shown = sorted.slice(0, 2 + more);
+  const hiddenCount = n - shown.length;
   async function share() {
     const url = `${location.origin}/explore/q/${q.id}`;
     try {
@@ -61,10 +68,26 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
             </button>}
         {detail
           ? <span className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-slate"><ChatIcon size={17} />{n}<span className="sr-only"> answers</span></span>
-          : <Link href={`/explore/q/${q.id}${q.is_mine ? "" : "?answer=1"}`} aria-label={n ? `${n} ${n === 1 ? "answer" : "answers"}` : "Answer"}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-slate"><ChatIcon size={17} />{n || "Answer"}</Link>}
+          : <button aria-expanded={open} aria-controls={`answers-${q.id}`} onClick={() => { setOpen((o) => !o); setMore(0); }}
+              aria-label={n ? `${n} ${n === 1 ? "answer" : "answers"}` : "Answer"}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold ${open ? "text-green" : "text-slate"}`}><ChatIcon size={17} />{n || "Answer"}</button>}
         <button onClick={share} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-semibold text-slate"><ShareIcon size={17} />Share</button>
       </div>
+      {!detail && open && (
+        <div id={`answers-${q.id}`} className="flex flex-col gap-2.5 border-t border-line-soft pb-2.5 pt-2.5">
+          {shown.map((a) => <AnswerItem key={a.id} a={a} photos={photos} act={act} />)}
+          {hiddenCount > 0 && (
+            <button onClick={() => setMore((m) => m + 5)} className="-my-2 inline-flex min-h-11 items-center self-start pl-9 text-[13px] font-bold text-slate">
+              View {hiddenCount === 1 ? "1 more answer" : `${Math.min(5, hiddenCount)} more of ${hiddenCount}`}
+            </button>
+          )}
+          {q.is_mine
+            ? n === 0 && <span className="text-[13px] text-muted">No answers yet. We&apos;ll let you know in Activity.</span>
+            : mine
+              ? <button onClick={() => act.editAnswer(mine)} className="flex h-11 items-center rounded-full bg-ground px-4 text-left text-[14px] text-muted">Edit your answer…</button>
+              : <InlineAnswer q={q} act={act} autoFocus />}
+        </div>
+      )}
     </article>
   );
 }

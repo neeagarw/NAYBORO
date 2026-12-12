@@ -195,16 +195,17 @@ with sync_playwright() as p:
     before = int(re.sub(r"\D", "", unans.inner_text()) or 0); assert before >= 1, before
     unans.click()
     tiffin = A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?")
-    # Feed cards end with ♡ · 💬 · Share; 💬 opens the question page with the answer box ready to type in
-    tiffin.get_by_role("link", name="Answer", exact=True).click()
-    expect(A).to_have_url(re.compile(r"/explore/q/.+\?answer=1")); expect(A.get_by_label("Your answer")).to_be_focused()
-    A.get_by_label("Your answer").fill("Try the home kitchen near Legacy and Coit, they deliver lunch boxes.")
-    A.get_by_role("button", name="Post answer").click()
-    expect(A.get_by_text("Answer posted")).to_be_visible(); expect(A.get_by_text("Try the home kitchen", exact=False).first).to_be_visible()
+    # Feed cards end with ♡ · 💬 · Share; 💬 opens the answers and the answer box right in the card (no new screen)
+    tiffin.get_by_role("button", name="Answer", exact=True).click()
+    expect(A).to_have_url(re.compile(r"/explore(\?.*)?$")); expect(tiffin.get_by_label("Your answer")).to_be_focused()
+    tiffin.get_by_label("Your answer").fill("Try the home kitchen near Legacy and Coit, they deliver lunch boxes.")
+    tiffin.get_by_role("button", name="Post answer").click()
+    expect(A.get_by_text("Answer posted")).to_be_visible(); expect(tiffin).to_contain_text("Try the home kitchen")
+    expect(tiffin.get_by_role("button", name="1 answer")).to_have_attribute("aria-expanded", "true")
     # Back on Explore the Unanswered badge has dropped and the card counts the answer
     A.goto(B + "/explore")
     expect(unans).to_have_text("Unanswered" if before == 1 else f"Unanswered{before - 1}")
-    expect(A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?").get_by_role("link", name="1 answer")).to_be_visible()
+    expect(A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?").get_by_role("button", name="1 answer")).to_be_visible()
     # Explore: Questions | Events is a real tab list: one Tab stop, arrow keys switch, each tab owns its panel
     qtab = A.get_by_role("tab", name="Questions"); qtab.focus(); A.keyboard.press("ArrowRight")
     expect(A.get_by_role("tab", name="Events")).to_be_focused(); expect(A.get_by_role("tab", name="Events")).to_have_attribute("aria-selected", "true")
@@ -382,18 +383,19 @@ with sync_playwright() as p:
     card.get_by_role("button", name=re.compile(r"^Like")).click(); expect(card.get_by_role("button", name=f"Like, {likes}")).to_have_attribute("aria-pressed", "false")
     expect(card.get_by_role("button", name="Share")).to_be_visible()
 
-    # ── @mentions: on a question page, type "@", pick someone in the question, post; they get "mentioned you" ──
-    target = feed.locator("article").filter(has=A.get_by_role("link", name=re.compile(r"^\d+ answers?$"))).filter(has=A.get_by_role("button", name=re.compile(r"^Like"))).first
-    target.get_by_role("link", name=re.compile(r"^\d+ answers?$")).click()
-    expect(A).to_have_url(re.compile(r"/explore/q/"))
-    who = re.match(r"More options for (.+)'s answer", A.get_by_role("button", name=re.compile(r"^More options for .+'s answer$")).first.get_attribute("aria-label")).group(1)
-    box = A.get_by_label("Your answer")
+    # ── @mentions: in a card's answers, type "@", pick someone in the question, post; they get "mentioned you" ──
+    target = feed.locator("article").filter(has=A.get_by_role("button", name=re.compile(r"^\d+ answers?$"))).filter(has=A.get_by_role("button", name=re.compile(r"^Like"))).first
+    ttitle = target.get_by_role("heading").inner_text()
+    target = feed.locator("article").filter(has=A.get_by_role("heading", name=ttitle, exact=True))
+    target.get_by_role("button", name=re.compile(r"^\d+ answers?$")).click()
+    who = re.match(r"More options for (.+)'s answer", target.get_by_role("button", name=re.compile(r"^More options for .+'s answer$")).first.get_attribute("aria-label")).group(1)
+    box = target.get_by_label("Your answer")
     box.press_sequentially("Good tip! @" + who[:2])
     A.get_by_role("listbox", name="People to mention").get_by_role("option", name=who).click()
     expect(box).to_have_value(f"Good tip! @{who} ")
     box.press_sequentially("thanks, I went there too.")
-    A.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
-    expect(A.locator("b", has_text=f"@{who}").first).to_be_visible()   # shown in bold
+    target.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
+    expect(target.locator("b", has_text=f"@{who}").first).to_be_visible()   # shown in bold
     assert psql(f"select count(*) from mentions m join profiles p on p.id = m.mentioned_id where p.first_name || ' ' || left(p.last_name, 1) || '.' = '{who}'") == "1"
     assert psql("select count(*) from notifications where kind = 'mention' and sent_at is not null") == "1"   # Activity only, no email
     # ── Explore: "Your roots, nearby" (a safe count, no distances) → See them opens People on that filter ──
@@ -466,9 +468,10 @@ with sync_playwright() as p:
     # (Neeraj already said hi to Sana above and she accepted; send fresh activity for the alert test)
     q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food & shopping') returning id")
     A.goto(B + "/explore")
-    A.locator("article:visible").filter(has_text="Best place for chai near Plano").get_by_role("link", name="Answer", exact=True).click()
-    A.get_by_label("Your answer").fill("Try the cafe on 15th Street, great masala chai.")
-    A.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
+    chai = A.locator("article:visible").filter(has_text="Best place for chai near Plano")
+    chai.get_by_role("button", name="Answer", exact=True).click()
+    chai.get_by_label("Your answer").fill("Try the cafe on 15th Street, great masala chai.")
+    chai.get_by_role("button", name="Post answer").click(); expect(A.get_by_text("Answer posted")).to_be_visible()
     status, res = dispatch()
     assert status == 200 and res["emails"] == 1, res
     mail = emails()[-1]
