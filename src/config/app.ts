@@ -84,7 +84,7 @@ export const EVENT_CATEGORIES = {
   show: { label: "Shows, comedy & music", chip: "Shows", icon: "nayboro-event-show-comedy", tile: "bg-orange-tint" },
   food: { label: "Food & potlucks", chip: "Food", icon: "nayboro-event-potluck-food", tile: "bg-yellow-tint" },
   meetup: { label: "Meetups", chip: "Meetups", icon: "nayboro-event-meetup-coffee", tile: "bg-green-tint" },
-  kids: { label: "Kids & family", chip: "Family", icon: "nayboro-event-kids-family", tile: "bg-orange-tint" },
+  kids: { label: "Kids & family", chip: "Kids", icon: "nayboro-event-kids-family", tile: "bg-orange-tint" },
 } as const;
 export type EventCategory = keyof typeof EVENT_CATEGORIES;
 /** Which category each event kind (as the team enters it) belongs to. */

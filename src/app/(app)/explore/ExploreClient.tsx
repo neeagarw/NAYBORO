@@ -7,7 +7,7 @@ import { useToast, signPhotosClient, TONE_CLASS, PlusIcon, ChipRow, Chip, Search
 import { UI } from "@/config/app";
 import { eventGroupOf, isThisWeekendEvent, type EventGroup } from "@/lib/event-time";
 import { EVENT_CATEGORIES, categoryOf, type EventCategory } from "@/config/app";
-import { EventRow, EventTile, useLeavingPanel } from "./EventCard";
+import { EventRow, useLeavingPanel } from "./EventCard";
 import { RootsCard, type Roots } from "./RootsCard";
 
 import { QuestionCard, useQuestionActions, type Question, type Answer } from "./QuestionCard";
@@ -105,11 +105,11 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the screen is shown, not on every toast change
   }, []);
 
-  // Events filters (design handoff, Dec 13). "Free" stays out: it read as confusing (Neeraj, Dec 10).
-  // "Near me": events in cities close to yours, worked out in the database (never a distance).
-  const eChips = ["All", "This weekend", "Near me", "Saved"];
-  // Categories (Temple, Shows, Food, Meetups, Kids & family) as a row of icon tiles under the chips; only the ones
-  // that have events. They combine with the chips ("Temple" + "This weekend"); tap again to clear.
+  // Events filters (design handoff v2, Dec 13): two chip rows that combine. Row 1, when and where (one at a
+  // time): All, This weekend, Near me (cities close to yours, worked out in the database, never a distance),
+  // Free, Saved. Row 2, category chips with their icon; tap again to clear. Only categories that have events.
+  const eChips = ["All", "This weekend", "Near me", "Free", "Saved"];
+  const isFree = (e: Event) => (e.price_label ?? "").trim().toLowerCase() === "free" || e.free === "yes";
   const cats = (Object.keys(EVENT_CATEGORIES) as EventCategory[]).filter((c) => events.some((e) => categoryOf(e.kind) === c));
   const [eCat, setECat] = useState<EventCategory | null>(initialECat && cats.includes(initialECat as EventCategory) ? initialECat as EventCategory : null);
   // The filters live in the address, so a reload or a copied link reopens the same results.
@@ -124,7 +124,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     // eslint-disable-next-line react-hooks/exhaustive-deps -- eventsUrl only reads these two
   }, [tab, eChip, eCat]);
   const eList = events.filter((e) => (!eCat || categoryOf(e.kind) === eCat) && (eChip === "All"
-    || (eChip === "This weekend" ? isThisWeekendEvent(e, tz) : eChip === "Near me" ? !!e.near_me : eChip === "Saved" ? liked.includes(e.id) : true)));
+    || (eChip === "This weekend" ? isThisWeekendEvent(e, tz) : eChip === "Near me" ? !!e.near_me : eChip === "Free" ? isFree(e) : eChip === "Saved" ? liked.includes(e.id) : true)));
   // Grouped under where each event starts (Today, Tomorrow, This weekend, Next week, months; "On now" first).
   const eGroups = (() => {
     const out: { g: EventGroup; items: Event[] }[] = [];
@@ -185,7 +185,6 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
             <Link href="/explore/ask" className="hidden h-11 flex-none items-center gap-1.5 rounded-[16px] bg-green px-4 text-[14px] font-bold text-white"><PlusIcon />Ask a question</Link>
           </div>
         )}
-        {tab === "e" && metro && <h2 className="m-0 text-[18px] font-extrabold">Events near {metro}</h2>}
         <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass="-mx-4" className="px-4">
           {tab === "q"
             ? ["All", ...topics.map((t) => t.name).filter((n) => chipTopics.includes(n) || n === qChip)].map((n) => (
@@ -200,20 +199,19 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
               </>}
         </ChipRow>
         {tab === "e" && cats.length > 1 && (
-          <div role="group" aria-label="Event categories" className="chip-row -mx-4 flex gap-1 overflow-x-auto px-3 pb-0.5">
+          <ChipRow label="Event categories" wrapClass="-mx-4 -mt-2" className="px-4">
             {cats.map((c) => {
               const on = eCat === c;
               return (
-                <button key={c} aria-pressed={on} onClick={() => setECat(on ? null : c)}
-                  className="flex w-[74px] flex-none flex-col items-center gap-1.5 rounded-[16px] py-1">
-                  <span className={`rounded-[18px] p-[3px] ${on ? "bg-green" : "bg-transparent"}`}>
-                    <EventTile kind={c} size={52} category />
+                <button key={c} type="button" aria-pressed={on} onClick={() => setECat(on ? null : c)} className="flex h-11 flex-none items-center">
+                  <span className={`inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-3.5 text-[13px] font-semibold text-ink ${on ? "border-green bg-green-tint" : "border-line bg-surface"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- small static icon from /public */}
+                    <img src={`/event-icons/${EVENT_CATEGORIES[c].icon}.svg`} alt="" width={18} height={18} />{EVENT_CATEGORIES[c].chip}
                   </span>
-                  <span className={`text-center text-[12px] leading-[1.2] ${on ? "font-bold text-green" : "font-semibold text-slate"}`}>{EVENT_CATEGORIES[c].chip}</span>
                 </button>
               );
             })}
-          </div>
+          </ChipRow>
         )}
       </div>
 
@@ -284,7 +282,8 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
                 <p>{eCat && eChip === "All" ? `No ${EVENT_CATEGORIES[eCat].label.toLowerCase()} events listed right now.`
                   : eChip === "Saved" ? "Nothing saved yet. Tap the bookmark on an event to keep it here."
                   : eChip === "This weekend" ? "No events this weekend yet."
-                  : eChip === "Near me" ? `Nothing listed close to you right now.`
+                  : eChip === "Near me" ? `Nothing listed close to you right now. All shows events across ${metro || "your area"}.`
+                  : eChip === "Free" ? "No free events listed right now."
                   : "No events listed yet. Our team picks local events and adds them here. Know one? Suggest it below."}</p>
                 {(eChip !== "All" || eCat) && <button onClick={() => { setEChip("All"); setECat(null); }} className="inline-flex min-h-11 items-center font-bold text-green underline underline-offset-2">See all events</button>}
               </div>

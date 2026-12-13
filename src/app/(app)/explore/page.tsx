@@ -50,7 +50,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
       <ExploreClient
         key={listKey(questions, (q) => `${q.id}:${q.answer_count}`)}
         initialTab={tab === "events" ? "e" : "q"}
-        initialEChip={chip === "Interested" ? "Saved" : ["This weekend", "Near me", "Saved"].includes(String(chip)) ? String(chip) : "All"}
+        initialEChip={chip === "Interested" ? "Saved" : ["This weekend", "Near me", "Free", "Saved"].includes(String(chip)) ? String(chip) : "All"}
         initialECat={typeof cat === "string" && cat in EVENT_CATEGORIES ? cat : null}
         questions={questions}
         answers={answers}
