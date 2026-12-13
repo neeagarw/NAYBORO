@@ -539,7 +539,7 @@ with sync_playwright() as p:
     A.get_by_role("button", name="Mark done").first.click(); expect(A.get_by_text("Marked done")).to_be_visible()
     A.get_by_role("button", name=re.compile(r"^Events")).click()
     A.get_by_label("Title").fill("Garba night at Plano Event Center")
-    A.get_by_label("Starts").fill("2026-12-12T19:00")
+    A.get_by_label("Starts").fill((__import__("datetime").date.today() + __import__("datetime").timedelta(days=7)).isoformat() + "T19:00")   # always a week ahead
     A.get_by_label("Place").fill("Plano Event Center")
     A.get_by_label("City").fill("Plano"); A.get_by_role("option", name=re.compile(r"^Plano, TX")).click()
     A.get_by_label("Category").select_option("Dance & culture"); A.get_by_label("Price").fill("$20")

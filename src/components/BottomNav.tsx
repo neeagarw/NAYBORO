@@ -26,12 +26,12 @@ const Badge = ({ n, className }: { n: number; className: string }) => (
 /** The four tabs at the bottom (phones and tablets). Plain markup (no data), so loading screens can show it too. */
 export function BottomNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: Me }) {
   return (
-    <nav aria-label="Main" className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-5 pt-2">
+    <nav aria-label="Main" className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1">
       {ITEMS.map(([key, href, label, icon]) => {
         const on = key === tab;
         return (
-          <TabLink key={key} href={href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-1 py-1.5 text-xs ${on ? "font-bold text-green" : "font-semibold text-muted"}`}>
-            <span className={`flex h-[30px] w-14 items-center justify-center rounded-full ${on ? "bg-green-tint" : ""}`}>{key === "you" && me ? <YouMark me={me} /> : <Icon>{icon}</Icon>}</span>
+          <TabLink key={key} href={href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 py-1 text-xs ${on ? "font-bold text-green" : "font-semibold text-muted"}`}>
+            <span className={`flex h-[28px] w-14 items-center justify-center rounded-full ${on ? "bg-green-tint" : ""}`}>{key === "you" && me ? <YouMark me={me} /> : <Icon>{icon}</Icon>}</span>
             {key === "chats" && badge > 0 && <Badge n={badge} className="absolute left-[54%] top-0.5" />}
             {label}
             {key === "chats" && badge > 0 && <span className="sr-only">, {badge} new</span>}

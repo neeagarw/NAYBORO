@@ -46,7 +46,7 @@ function Header({ tabs, title }: { tabs?: boolean; title?: string }) {
 
 function Nav() {
   return (
-    <div className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-5 pt-3">
+    <div className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1">
       {[0, 1, 2, 3].map((i) => <div key={i} className="flex flex-col items-center gap-1.5"><Bar w={24} h={22} r={6} /><Bar w={44} h={10} /></div>)}
     </div>
   );
@@ -86,7 +86,7 @@ export function ScreenSkeleton({ kind = "list", title, tab }: { kind?: "list" | 
           <div className="flex flex-1 flex-col gap-3 px-4 pt-4">
             <Bar w="55%" h={44} r={20} /><Bar w="60%" h={44} r={20} className="self-end" /><Bar w="70%" h={60} r={20} />
           </div>
-          <div className="border-t border-line-soft bg-surface px-3 pb-5 pt-2.5"><Bar h={48} r={16} /></div>
+          <div className="border-t border-line-soft bg-surface px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5"><Bar h={48} r={16} /></div>
         </>
       )}
       {kind === "form" && (

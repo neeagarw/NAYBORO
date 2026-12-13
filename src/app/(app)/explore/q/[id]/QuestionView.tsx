@@ -41,7 +41,7 @@ export function QuestionView({ question, answers: first, photos, tone }: { quest
       )}
       {/* The answer box sits at the bottom, like a comment box; once you've answered, it edits your answer. */}
       {!q.is_mine && (
-        <div className="border-t border-line-soft bg-ground px-4 pb-5 pt-2.5">
+        <div className="border-t border-line-soft bg-ground px-4 py-2">
           {mine
             ? <button onClick={() => act.editAnswer(mine)} className="flex h-11 w-full items-center rounded-full bg-surface px-4 text-left text-[14px] text-muted">Edit your answer…</button>
             : <InlineAnswer q={q} act={act} />}

@@ -191,7 +191,7 @@ export function ChatClient({ conv, me, header: h, photoUrl, initial }: { conv: s
         )}
       </main>
 
-      <div className="flex items-end gap-2 border-t border-line-soft bg-surface px-3 pb-5 pt-2.5">
+      <div className="flex items-end gap-2 border-t border-line-soft bg-surface px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
         <label htmlFor="msgInput" className="sr-only">Message</label>
         <textarea id="msgInput" ref={inputRef} rows={1} maxLength={2000} value={text} placeholder="Write a message"
           onChange={(e) => { setText(e.target.value); grow(); }}
