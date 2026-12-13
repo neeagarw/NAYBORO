@@ -70,12 +70,6 @@ export const SELLING_PATTERN = /\b(for sale|selling|buy my|dm for price|discount
 /** Event categories offered in Admin (events can still have any kind). */
 /** The one category list: Explore's Category menu and Admin's add-event form both use it. */
 export const EVENT_KINDS = EVENT_KIND_ORDER;
-/** Nayboro's own icon for each category, for events added without one (public/event-icons/). */
-export const KIND_ICON: Record<string, string> = {
-  Temple: "nayboro-icon-temple", Christmas: "nayboro-icon-christmas-lights", "Dance & culture": "nayboro-icon-dance",
-  Concert: "nayboro-icon-concert", Comedy: "nayboro-icon-comedy", Sports: "nayboro-icon-sports",
-  "New Year's Eve": "nayboro-icon-nye", Community: "nayboro-icon-gathering",
-};
 
 /** Events tab (design handoff, Dec 13): five categories, each with Nayboro's own two-tone icon on a tinted tile.
  *  Every event maps to one; anything new or unknown is "meetup" until a new icon is drawn. No event photos, ever. */

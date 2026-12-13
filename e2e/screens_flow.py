@@ -220,7 +220,7 @@ with sync_playwright() as p:
     expect(cricket).to_contain_text("Holford Park, Garland · Free")                       # line 3: place · price
     expect(popup).to_contain_text("Richardson · $15")                                    # price wins over the count
     expect(popup.locator("img[src='/event-icons/nayboro-event-potluck-food.svg']")).to_have_count(1)   # Food → potluck icon
-    expect(cricket.locator("img[src='/event-icons/nayboro-event-meetup-coffee.svg']")).to_have_count(1)  # no icon yet → Meetup
+    expect(cricket.locator("img[src='/event-icons/nayboro-event-sports-cricket.svg']")).to_have_count(1)  # its own icon, from the title
     expect(ev.locator("article img[src$='.png']")).to_have_count(0)                      # never a photo
     expect(ev).not_to_contain_text(re.compile(r"\b(MON|TUE|WED|THU|FRI|SAT|SUN), [A-Z]{3}\b"))  # sentence case, never ALL CAPS
     expect(cricket).to_contain_text(re.compile(r"Sat, [A-Z][a-z]{2} \d{1,2} · 8 AM"))     # ":00" dropped on whole hours

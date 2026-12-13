@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Sheet, ExternalIcon, useDismissed } from "@/components/ui";
 import { eventWhen } from "@/lib/event-time";
+import { eventIcon } from "@/lib/event-icon";
 import type { Event } from "./ExploreClient";
 import { EVENT_CATEGORIES, categoryOf, type EventCategory } from "@/config/app";
 
@@ -28,13 +29,15 @@ export const BookmarkIcon = ({ filled }: { filled: boolean }) => (
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z" /></svg>
 );
 
-/** The category icon on its tinted tile (56 px on the list, larger on the event page). */
-export function EventTile({ kind, size = 56, category = false }: { kind: string; size?: number; category?: boolean }) {
+/** The event's own icon (from Ankur's set, picked by eventIcon) on its category's tinted tile (56 px on the list,
+ *  larger on the event page). With `category`, `kind` is a category and the tile shows that category's icon. */
+export function EventTile({ kind, title = "", icon = null, size = 56, category = false }: { kind: string; title?: string; icon?: string | null; size?: number; category?: boolean }) {
   const c = EVENT_CATEGORIES[category ? kind as EventCategory : categoryOf(kind)];
+  const file = category ? c.icon : eventIcon({ kind, title, icon });
   return (
     <span aria-hidden="true" className={`flex flex-none items-center justify-center rounded-[16px] ${c.tile}`} style={{ width: size, height: size }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- small static icon from /public */}
-      <img src={`/event-icons/${c.icon}.svg`} alt="" width={Math.round(size * 0.68)} height={Math.round(size * 0.68)} />
+      <img src={`/event-icons/${file}.svg`} alt="" width={Math.round(size * 0.68)} height={Math.round(size * 0.68)} />
     </span>
   );
 }
@@ -44,7 +47,7 @@ export function EventTile({ kind, size = 56, category = false }: { kind: string;
 export function EventRow({ e, tz, saved, interest, onToggle }: { e: Event; tz: string; saved: boolean; interest: string; onToggle: () => void }) {
   return (
     <article className="relative flex items-center gap-3.5 py-3 pl-3.5 pr-1.5 hover:bg-ground/60">
-      <EventTile kind={e.kind} />
+      <EventTile kind={e.kind} title={e.title} icon={e.icon} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h3 className="m-0 line-clamp-2 text-[15px] font-bold leading-[1.3]">
           <Link href={`/explore/e/${e.id}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-green">{e.title}</Link>

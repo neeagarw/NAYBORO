@@ -60,7 +60,7 @@ export function EventView({ e, tz, rootsLine }: { e: Event & { description: stri
         </div>
         <section className="flex flex-col rounded-[18px] border border-line bg-surface px-4 pb-1 pt-4">
           <div className="flex items-center gap-3.5">
-            <EventTile kind={e.kind} size={64} />
+            <EventTile kind={e.kind} title={e.title} icon={e.icon} size={64} />
             <div className="flex min-w-0 flex-col gap-1">
               <span className="text-[12px] font-semibold text-muted">{EVENT_CATEGORIES[categoryOf(e.kind)].label}</span>
               <h1 className="m-0 text-[19px] font-bold leading-[1.3]">{e.title}</h1>
