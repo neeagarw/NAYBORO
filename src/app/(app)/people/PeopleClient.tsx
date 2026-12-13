@@ -151,7 +151,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
               <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">SUGGESTED FOR YOU</h2>
               {suggestions.length > 1 && <span className="text-[12px] text-muted">Swipe for more</span>}
             </div>
-            <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-4 pb-1.5 pt-0.5">
+            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1.5 pt-0.5">
               {suggestions.map((p) => {
                 const isSent = sent.includes(p.id);
                 return (

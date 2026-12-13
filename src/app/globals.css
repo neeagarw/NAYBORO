@@ -102,6 +102,10 @@ html,
 body {
   background: var(--ground);
   color: var(--ink);
+  /* The app frame fills the screen and its lists scroll inside it, so the page itself never moves: no sideways
+     wiggle from a row that is a pixel too wide, and no whole-screen bounce on iPhones (Dec 13). */
+  overflow-x: clip;
+  overscroll-behavior: none;
 }
 
 * {

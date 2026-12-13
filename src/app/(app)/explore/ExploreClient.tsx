@@ -182,7 +182,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
           </div>
         )}
         {tab === "e" && metro && <h2 className="m-0 text-[18px] font-extrabold">Events near {metro}</h2>}
-        <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass={`-mx-5 ${tab === "q" ? "" : ""}`} className="px-4">
+        <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass="-mx-4" className="px-4">
           {tab === "q"
             ? ["All", ...topics.map((t) => t.name).filter((n) => chipTopics.includes(n) || n === qChip)].map((n) => (
                 <Chip key={n} on={qChip === n} onClick={() => pickChip(n)}>

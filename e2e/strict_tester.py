@@ -301,9 +301,16 @@ with sync_playwright() as p:
         for path in ["/explore", "/explore?tab=events", "/people", "/chats", "/you", "/activity", "/explore/ask", "/you/edit", "/help"]:
             T3.goto(B + path); T3.wait_for_timeout(600)
             if T3.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"): bad.append(path)
+            # Anything sticking out past the screen edge (outside a sideways-scrolling row) lets an iPhone wiggle the page
+            out = T3.evaluate("""() => { const W = document.documentElement.clientWidth;
+              const inScroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
+              return [...document.querySelectorAll('body *')].filter(e => { if (!e.offsetParent || getComputedStyle(e).position === 'fixed') return false;
+                const b = e.getBoundingClientRect(); return (b.right > W + 0.5 || b.left < -0.5) && b.width > 0 && !inScroller(e); })
+                .slice(0, 3).map(e => (e.className?.toString?.() || e.nodeName).slice(0, 50)); }""")
+            if out: bad.append(f"{path} sticks out: {out}")
         T3.set_viewport_size({"width": 390, "height": 844})
         assert not bad, f"sideways scroll on {bad}"
-    check("320 px phone: no sideways scrolling on any main screen", no_overflow_320)
+    check("320 px phone: no sideways scrolling, nothing sticks out past the screen edge", no_overflow_320)
 
     def name_not_squeezed():
         T3.set_viewport_size({"width": 320, "height": 640}); T3.goto(B + "/explore")
