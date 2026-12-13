@@ -303,7 +303,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
       </Sheet>
       {tab === "q" && qList.length > 0 && (
         <Link href="/explore/ask" aria-label="Ask a question"
-          className={`absolute bottom-[92px] right-5 z-[2] flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
+          className={`pointer-coarse:[body:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus)_&]:hidden absolute bottom-[calc(76px+env(safe-area-inset-bottom))] right-5 z-[2] flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
           <PlusIcon /><span className={compactAsk ? "sr-only" : "whitespace-nowrap"}>Ask</span>
         </Link>
       )}

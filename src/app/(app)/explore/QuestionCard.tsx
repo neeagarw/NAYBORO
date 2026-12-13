@@ -67,7 +67,7 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-semibold ${like.i_liked ? "text-orange-text" : "text-slate"}`}>
               <HeartIcon filled={like.i_liked} />{like.like_count > 0 && like.like_count}
             </button>}
-        {detail
+        {detail || (q.is_mine && n === 0)
           ? <span className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-slate"><ChatIcon size={17} />{n}<span className="sr-only"> answers</span></span>
           : <button aria-expanded={open} aria-controls={`answers-${q.id}`} onClick={() => { setOpen((o) => !o); setMore(0); }}
               aria-label={n ? `${n} ${n === 1 ? "answer" : "answers"}` : "Answer"}

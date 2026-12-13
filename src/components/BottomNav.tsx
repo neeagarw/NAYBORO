@@ -23,10 +23,11 @@ const Badge = ({ n, className }: { n: number; className: string }) => (
   <span className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange px-[5px] text-[11px] font-extrabold text-ink ${className}`} aria-hidden="true">{n}</span>
 );
 
-/** The four tabs at the bottom (phones and tablets). Plain markup (no data), so loading screens can show it too. */
+/** The four tabs at the bottom (phones and tablets). Plain markup (no data), so loading screens can show it too.
+ *  On touch screens it hides while you type (keyboard open), like WhatsApp and Instagram, so the box isn't squeezed. */
 export function BottomNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: Me }) {
   return (
-    <nav aria-label="Main" className="grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1">
+    <nav aria-label="Main" className="pointer-coarse:[body:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus)_&]:hidden grid grid-cols-4 border-t border-line-soft bg-surface px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1">
       {ITEMS.map(([key, href, label, icon]) => {
         const on = key === tab;
         return (

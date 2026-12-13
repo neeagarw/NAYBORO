@@ -294,6 +294,30 @@ with sync_playwright() as p:
         assert re.search(r"ERROR:\s+You", msgs[0]), msgs[0]          # starts with "You…" so the app shows it
     check("Spam limit: posting questions again and again is stopped with a 'You…' message the app can show", question_rate_limit)
 
+    def own_unanswered_no_answer_button():
+        I.goto(B + "/explore")
+        own = I.locator("main:visible article").filter(has_text="Rate limit test question number 0 here?")
+        expect(own).to_be_visible()
+        expect(own.get_by_role("button", name="Answer", exact=True)).to_have_count(0)   # you can't answer yourself
+        expect(own.get_by_text("0 answers")).to_be_visible()
+    check("Own question with no answers: no 'Answer' button that does nothing; shows 💬 0", own_unanswered_no_answer_button)
+
+    def keyboard_hides_tabs():
+        ctx = browser.new_context(viewport={"width": 390, "height": 664}, is_mobile=True, has_touch=True)
+        pg, _ = sign_in(ctx, "ira2@example.com"); expect(pg).to_have_url(re.compile(r"/(explore|people)"))
+        pg.goto(B + "/explore"); pg.wait_for_timeout(800)
+        nav = pg.get_by_role("navigation", name="Main"); ask = pg.get_by_role("link", name="Ask a question")
+        expect(nav).to_be_visible(); expect(ask.first).to_be_visible()
+        title = pg.locator("main:visible article").filter(has=pg.get_by_role("button", name="Answer", exact=True)).first.get_by_role("heading").inner_text()
+        card = pg.locator("main:visible article").filter(has=pg.get_by_role("heading", name=title, exact=True))
+        card.get_by_role("button", name="Answer", exact=True).click()
+        expect(card.get_by_label("Your answer")).to_be_focused()
+        expect(nav).to_be_hidden(); expect(ask.first).to_be_hidden()      # typing: tabs and + step aside
+        pg.get_by_role("searchbox").first.blur() if False else pg.evaluate("document.activeElement.blur()")
+        expect(nav).to_be_visible(); expect(ask.first).to_be_visible()
+        ctx.close()
+    check("Phone keyboard: while typing, the tab bar and + button hide; they come back afterwards", keyboard_hides_tabs)
+
     # ── Sign out & delete ──
     def logout_back_button():
         ctx = browser.new_context(); pg, _ = sign_in(ctx, "ira2@example.com"); expect(pg).to_have_url(re.compile(r"/(explore|people)"))
