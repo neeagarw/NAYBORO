@@ -209,58 +209,68 @@ with sync_playwright() as p:
     expect(A.get_by_role("tab", name="Events")).to_be_focused(); expect(A.get_by_role("tab", name="Events")).to_have_attribute("aria-selected", "true")
     expect(A.get_by_role("tabpanel", name="Events")).to_be_visible(); expect(qtab).to_have_attribute("tabindex", "-1")
     A.keyboard.press("ArrowLeft"); expect(qtab).to_be_focused(); expect(A.get_by_role("tabpanel", name="Questions")).to_be_visible()
-    # Explore: events
+    # Explore: events (design handoff, Dec 13): rows grouped under time headers. Each row: category icon tile,
+    # title, one date line, one place line, a bookmark. No "I'm interested" button or organizer link on the list.
     A.get_by_role("tab", name="Events").click()
     expect(A).to_have_url(re.compile(r"tab=events"))
-    cricket = A.locator("article:visible").filter(has_text="Saturday morning cricket meetup")
-    expect(cricket).not_to_contain_text("interested ·"); expect(cricket).not_to_contain_text(re.compile(r"\d+ (near you|from \w+) interested"))            # 3 interested is hidden (rule 4)
-    popup = A.locator("article:visible").filter(has_text="Rajasthani food pop-up")
-    expect(popup).to_contain_text(re.compile(r"\d+ (near you|from Rajasthan) interested"))
-    expect(popup).to_contain_text("Hosted by DFW Desi Kitchens")
-    # Tapping anywhere on the card opens the event (PRD), yet it is one link for keyboards and screen readers
-    expect(popup.get_by_role("link")).to_have_count(1)
-    # The first trip to an organizer's page explains where it goes and that we aren't affiliated
-    popup.click(position={"x": 160, "y": 28})   # on the title, not on the link itself
-    panel = A.get_by_role("dialog", name=re.compile(r"^Opening the organizer.s page"))
-    expect(panel).to_contain_text("isn't affiliated"); expect(panel).to_contain_text("example.com")
-    panel.get_by_role("button", name="Cancel").click()
-    A.get_by_role("button", name="About these events").first.click()
-    expect(A.get_by_role("dialog")).to_contain_text("Our team picks these DFW events"); A.get_by_role("button", name="Got it").click()
-    cricket.get_by_role("button", name=re.compile("I'm interested")).click()
-    expect(cricket.get_by_role("button", name=re.compile("Interested"))).to_have_attribute("aria-pressed", "true")
-    # "Near me" (it replaced "Free"): cities close to Garland stay (Richardson), farther ones go (Frisco, Irving)
+    ev = A.locator("main:visible")
+    cricket = ev.locator("article").filter(has_text="Saturday morning cricket meetup")
+    popup = ev.locator("article").filter(has_text="Rajasthani food pop-up")
+    expect(cricket).not_to_contain_text(re.compile(r"\d+ (from \w+ )?interested"))          # 3 interested is hidden (rule 4)
+    expect(cricket).to_contain_text("Holford Park, Garland · Free")                       # line 3: place · price
+    expect(popup).to_contain_text("Richardson · $15")                                    # price wins over the count
+    expect(popup.locator("img[src='/event-icons/nayboro-event-potluck-food.svg']")).to_have_count(1)   # Food → potluck icon
+    expect(cricket.locator("img[src='/event-icons/nayboro-event-meetup-coffee.svg']")).to_have_count(1)  # no icon yet → Meetup
+    expect(ev.locator("article img[src$='.png']")).to_have_count(0)                      # never a photo
+    expect(ev).not_to_contain_text(re.compile(r"\b(MON|TUE|WED|THU|FRI|SAT|SUN), [A-Z]{3}\b"))  # sentence case, never ALL CAPS
+    expect(cricket).to_contain_text(re.compile(r"Sat, [A-Z][a-z]{2} \d{1,2} · 8 AM"))     # ":00" dropped on whole hours
+    expect(ev.get_by_role("button", name=re.compile("interested", re.I))).to_have_count(0)
+    expect(ev.get_by_role("link", name=re.compile("Organizer site"))).to_have_count(0)
+    expect(popup.get_by_role("link")).to_have_count(1)                                   # one link per row for keyboards
+    expect(ev.get_by_role("heading", level=3, name=re.compile(r"^(On now|Today|Tomorrow|This week|This weekend|Next week|[A-Z][a-z]+)"))).not_to_have_count(0)
+    # The bookmark saves without a question; Saved lists it, and the filter is in the address
+    save = cricket.get_by_role("button", name="Save Saturday morning cricket meetup")
+    save.click(); expect(save).to_have_attribute("aria-pressed", "true")
+    bar = A.get_by_role("toolbar", name="Filter events")
+    expect(bar.get_by_role("button")).to_have_text(["All", "This weekend", "Near me", re.compile(r"^Saved")])
+    bar.get_by_role("button", name=re.compile(r"^Saved")).click()
+    expect(ev).to_contain_text("Saturday morning cricket meetup"); expect(ev).not_to_contain_text("Rajasthani food pop-up")
+    expect(A).to_have_url(re.compile(r"chip=Saved")); A.reload()
+    expect(A.locator("main:visible")).to_contain_text("Saturday morning cricket meetup"); expect(A.locator("main:visible")).not_to_contain_text("Rajasthani food pop-up")
+    # "Near me": cities close to Garland stay (Richardson), farther ones go (Frisco, Irving); never a distance
     bar = A.get_by_role("toolbar", name="Filter events")
     bar.get_by_role("button", name="Near me").click()
     expect(A.locator("main:visible")).to_contain_text("Rajasthani food pop-up")
     expect(A.locator("main:visible")).not_to_contain_text("Winter Mela"); expect(A.locator("main:visible")).not_to_contain_text("Newcomers potluck")
-    expect(A.locator("main:visible")).not_to_contain_text(re.compile(r"\d\s?(km|mi|miles)\b"))   # never a distance
-    expect(A).to_have_url(re.compile(r"chip=Near\+me")); expect(bar.get_by_role("button", name="Free")).to_have_count(0)
-    # Price is plain words on the place line, not a green "Free" pill
-    cricket = A.locator("main:visible article").filter(has_text="Saturday morning cricket meetup")
-    expect(cricket).to_contain_text("Holford Park, Garland · Free entry")
+    expect(A.locator("main:visible")).not_to_contain_text(re.compile(r"\d\s?(km|mi|miles)\b"))
+    # "This weekend" shows the coming Fri to Sun, or says there's nothing and offers all events
+    bar.get_by_role("button", name="This weekend").click()
+    main = A.locator("main:visible")
+    if main.locator("article").count() == 0:
+        expect(main.get_by_text("No events this weekend yet.")).to_be_visible()
+        expect(main.get_by_role("button", name="See all events")).to_be_visible()
     bar.get_by_role("button", name="All", exact=True).click()
-    expect(A.locator("main:visible article").filter(has_text="Rajasthani food pop-up")).to_contain_text("Richardson · $15")
-    # Kinds live in one Category menu; the button shows the chosen one. Keyboard only, start to finish:
-    bar = A.get_by_role("toolbar", name="Filter events")
-    cat = bar.get_by_role("button", name="Category"); cat.focus(); A.keyboard.press("Enter")
-    menu = A.get_by_role("dialog")
-    expect(menu.get_by_role("radio", name="All categories")).to_be_focused()         # focus lands on the selected one
-    for _ in range(12): A.keyboard.press("Tab")
-    assert A.evaluate("document.activeElement.closest('[role=dialog]') !== null")     # Tab stays inside
-    A.keyboard.press("Escape"); expect(menu).to_be_hidden(); expect(cat).to_be_focused()   # Escape returns to Category
-    A.keyboard.press("Enter"); sports = menu.get_by_role("radio", name=re.compile(r"^Sports"))
-    for _ in range(12):
-        if A.evaluate("document.activeElement.textContent.startsWith('Sports')"): break
-        A.keyboard.press("Tab")
-    A.keyboard.press("Enter")
-    expect(bar.get_by_role("button", name="Sports")).to_have_attribute("aria-pressed", "true"); expect(bar.get_by_role("button", name="Sports")).to_be_focused()
-    expect(A.locator("main:visible")).to_contain_text("Saturday morning cricket meetup"); expect(A.locator("main:visible")).not_to_contain_text("Rajasthani food pop-up")
-    # The choice is in the address: a reload (or a copied link) reopens the same results
-    expect(A).to_have_url(re.compile(r"tab=events&cat=Sports$")); A.reload()
-    expect(A.get_by_role("toolbar", name="Filter events").get_by_role("button", name="Sports")).to_have_attribute("aria-pressed", "true")
-    expect(A.locator("main:visible")).not_to_contain_text("Rajasthani food pop-up")
-    bar = A.get_by_role("toolbar", name="Filter events")
-    bar.get_by_role("button", name="All", exact=True).click(); expect(bar.get_by_role("button", name="Category")).to_be_visible()
+    # Tapping a row opens the event page: schedule, place with directions, price, host, interest, organizer link
+    popup = A.locator("main:visible article").filter(has_text="Rajasthani food pop-up")
+    popup.click(position={"x": 120, "y": 30})
+    expect(A).to_have_url(re.compile(r"/explore/e/[0-9a-f-]{36}$"))
+    expect(A.get_by_role("heading", level=1, name="Rajasthani food pop-up")).to_be_visible()
+    expect(A.get_by_text("Hosted by")).to_be_visible(); expect(A.get_by_text("DFW Desi Kitchens", exact=True)).to_be_visible()
+    expect(A.get_by_text(re.compile(r"\d+ (people near you are|from Rajasthan) interested"))).to_be_visible()
+    expect(A.get_by_text("12 PM to 4 PM")).to_be_visible(); expect(A.get_by_text("$15", exact=True)).to_be_visible()
+    expect(A.get_by_role("link", name=re.compile("^Directions"))).to_have_attribute("href", re.compile(r"google\.com/maps/search"))
+    # The first trip to an organizer's page explains where it goes and that we aren't affiliated
+    A.get_by_role("link", name=re.compile("^Organizer site")).click()
+    panel = A.get_by_role("dialog", name=re.compile(r"^Opening the organizer.s page"))
+    expect(panel).to_contain_text("isn't affiliated"); expect(panel).to_contain_text("example.com")
+    panel.get_by_role("button", name="Cancel").click()
+    A.get_by_role("button", name="About these events").click()
+    expect(A.get_by_role("dialog")).to_contain_text("Our team picks these DFW events"); A.get_by_role("button", name="Got it").click()
+    page_save = A.get_by_role("button", name="Save", exact=True)
+    page_save.click(); expect(A.get_by_role("button", name="Saved", exact=True)).to_have_attribute("aria-pressed", "true")
+    shot(A, "s08b_event_page")
+    A.get_by_role("button", name="Back").click(); expect(A).to_have_url(re.compile(r"/explore"))
+    A.goto(B + "/explore?tab=events")
     shot(A, "s08_events")
 
     # ── Search screen: question words, answer words, typos, popular searches, nothing found → "Ask it" ──
@@ -595,13 +605,16 @@ with sync_playwright() as p:
     # Members see the seeded events with Nayboro's icons; never the team's notes
     Bp.goto(B + "/explore?tab=events"); ev = Bp.locator("main:visible")
     # (seeded events have real dates: check ones that run into January so the test doesn't age out)
-    expect(ev).to_contain_text("ICE! at Gaylord Texan"); expect(ev.locator("img[src^='/event-icons/']").first).to_be_visible()
+    expect(ev).to_contain_text("ICE! at Gaylord Texan"); expect(ev.locator("img[src^='/event-icons/nayboro-event-']").first).to_be_visible()
     expect(ev).not_to_contain_text("swap for official page"); expect(ev).not_to_contain_text("Kartika Maasa")     # waiting for a check
     # Links say where they go; a date-only event never shows a made-up midnight-to-midnight time
-    ice = ev.locator("article").filter(has_text="ICE! at Gaylord Texan")
-    expect(ice.get_by_role("link", name=re.compile(r"^Tickets"))).to_have_attribute("href", re.compile("gaylordtexan"))
-    expect(ev).not_to_contain_text("12:00 AM to 11:59 PM")
-    expect(ev.locator("article").filter(has_text="Goodyear Cotton Bowl Classic").first).to_contain_text("Time to be announced")
+    expect(ev).not_to_contain_text("12:00 AM"); expect(ev).not_to_contain_text("12 AM to 11:59 PM")
+    bowl = ev.locator("article").filter(has_text="Goodyear Cotton Bowl Classic").first
+    expect(bowl).not_to_contain_text("Time to be announced")               # the list just shows the date…
+    bowl.click(position={"x": 120, "y": 30}); expect(Bp.get_by_text("Time to be announced")).to_be_visible()   # …the page says so
+    Bp.goto(B + "/explore?tab=events"); ev = Bp.locator("main:visible")
+    ev.locator("article").filter(has_text="ICE! at Gaylord Texan").first.click(position={"x": 120, "y": 30})
+    expect(Bp.get_by_role("link", name=re.compile(r"^Tickets"))).to_have_attribute("href", re.compile("gaylordtexan"))   # links say where they go
     # A team member's profile shows the badge; their posts don't
     Bp.goto(B + "/p/d0000000-0000-0000-0000-000000000004")
     expect(Bp.get_by_text("Nayboro Team")).to_be_visible(); expect(Bp.get_by_text("Part of the team that runs Nayboro.")).to_be_visible()

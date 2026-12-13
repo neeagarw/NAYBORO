@@ -209,19 +209,27 @@ with sync_playwright() as p:
     # ── Events ──
     def event_interested_persists():
         I.goto(B + "/explore?tab=events"); I.wait_for_timeout(800)
-        btn = I.locator("main:visible").get_by_role("button", name=re.compile("interested", re.I)).first
+        btn = I.locator("main:visible").get_by_role("button", name=re.compile("^Save ")).first
         before = btn.get_attribute("aria-pressed"); btn.click(); I.wait_for_timeout(800)
         I.reload(); I.wait_for_timeout(800)
-        after = I.locator("main:visible").get_by_role("button", name=re.compile("interested", re.I)).first.get_attribute("aria-pressed")
+        after = I.locator("main:visible").get_by_role("button", name=re.compile("^Save ")).first.get_attribute("aria-pressed")
         assert before != after, (before, after)
-    check("Events: 'Interested' is remembered after a reload", event_interested_persists)
+    check("Events: the bookmark is remembered after a reload", event_interested_persists)
 
     def event_link_warns():
         I.goto(B + "/explore?tab=events"); I.wait_for_timeout(800)
-        I.locator("main:visible article").first.click()
+        I.locator("main:visible article").first.click(position={"x": 120, "y": 30})
+        expect(I).to_have_url(re.compile(r"/explore/e/"))
+        I.get_by_role("link", name=re.compile(r"^(Organizer site|Tickets|Event guide)")).click()
         expect(I.get_by_role("dialog", name=re.compile("^Opening"))).to_be_visible()
         I.keyboard.press("Escape"); expect(I.get_by_role("dialog")).to_have_count(0)
-    check("Events: tapping an event explains it opens the organizer's site; Esc closes it", event_link_warns)
+    check("Events: a row opens the event page; its organizer link explains where it goes; Esc closes it", event_link_warns)
+
+    def event_page_rules():
+        r = subprocess.run(["psql", "-d", "e2e", "-qtAc", f"set role authenticated; select set_config('request.jwt.claim.sub','{IRA}',false); select count(*) from events e where not published and event_detail(e.id) is not null;"], capture_output=True, text=True)
+        assert r.stdout.strip().splitlines()[-1] == "0", r.stdout + r.stderr
+        I.goto(B + f"/explore/e/{uuid.uuid4()}"); expect(I.get_by_text("We couldn't find that")).to_be_visible()
+    check("Event page: unpublished events never load; a wrong link says 'We couldn't find that'", event_page_rules)
 
     def event_past_hidden():
         out = psql(f"set role authenticated; select set_config('request.jwt.claim.sub','{IRA}',false); select count(*) from events_for_me() where coalesce(ends_at, starts_at) < now() - interval '1 day'")

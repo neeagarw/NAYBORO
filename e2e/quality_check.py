@@ -11,7 +11,8 @@ psql = lambda sql: subprocess.run(["psql", "-d", "e2e", "-qtAc", sql], check=Tru
 
 rohit = "d0000000-0000-0000-0000-000000000001"
 aman_conv = psql("select conversation_id from conversation_members where profile_id='d0000000-0000-0000-0000-000000000003' limit 1")
-SIGNED_IN = [("people", "/people"), ("profile", f"/p/{rohit}"), ("chats", "/chats"), ("chat", f"/chats/{aman_conv}"),
+popup_event = psql("select id from events where title='Rajasthani food pop-up' limit 1")
+SIGNED_IN = [("event", f"/explore/e/{popup_event}"), ("people", "/people"), ("profile", f"/p/{rohit}"), ("chats", "/chats"), ("chat", f"/chats/{aman_conv}"),
              ("explore", "/explore"), ("events", "/explore?tab=events"), ("ask", "/explore/ask"), ("help", "/help"),
              ("admin", "/admin"), ("setup", "/setup"), ("activity", "/activity"), ("you", "/you"), ("blocked", "/you/blocked"), ("search", "/explore/search"), ("settings", "/you/settings"), ("my-questions", "/you/questions"), ("edit-profile", "/you/edit"), ("my-area", "/you/area"), ("not_found", "/p/00000000-0000-0000-0000-000000000000")]
 SIGNED_OUT = [("welcome", "/"), ("login", "/login"), ("unsubscribed", "/unsubscribed")]

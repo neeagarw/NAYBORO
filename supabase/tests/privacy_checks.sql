@@ -598,3 +598,17 @@ select add_reply_mentions(:'rohit_reply', array['33333333-3333-3333-3333-3333333
 select add_reply_mentions(:'rohit_reply', array['33333333-3333-3333-3333-333333333333']::uuid[]);
 reset role;
 \set ON_ERROR_STOP 1
+
+\echo '79. Event page: unpublished events never load (expect 0); a signed-out caller gets nothing (expect error)'
+\set ON_ERROR_STOP 0
+reset role;
+insert into events (title, starts_at, place_name, price_label, kind, host_name, url, published)
+values ('Hidden draft event', now() + interval '2 days', 'Plano', 'Free', 'Community', 'Team', 'https://example.com', false) returning id as draft_event \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select count(*) from (select event_detail(:'draft_event') as d) x where d is not null;
+reset role;
+set role anon;
+select event_detail(:'draft_event');
+reset role;
+\set ON_ERROR_STOP 1
