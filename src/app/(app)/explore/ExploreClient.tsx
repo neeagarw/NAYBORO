@@ -23,10 +23,10 @@ export type TopicCfg = { name: string; tone: string };
 // Each list load gets a number; a reply that arrives after a newer request started is ignored.
 let loadSeq = 0;
 
-export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", initialEKind = null, metro = "", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, unanswered: firstUnanswered, roots, rootsInterest }: {
+export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", initialEKind = null, metro = "", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, roots, rootsInterest }: {
   /** Topics that have questions for this person: only those get a chip. */
   chipTopics: string[]; initialTab: "q" | "e"; initialEChip?: string; initialEKind?: string | null; metro?: string; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
-  topics: TopicCfg[]; tz: string; unanswered: number; roots: Roots | null; rootsInterest: Record<string, string>;
+  topics: TopicCfg[]; tz: string; roots: Roots | null; rootsInterest: Record<string, string>;
 }) {
   const toneOf = (name: string) => TONE_CLASS[topics.find((t) => t.name === name)?.tone ?? "grey"];
   const [questions, setQuestions] = useState(firstQs);
@@ -72,8 +72,8 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     setLoadFailed(false);
     const sb = getClient();
     const args = {
-      p_topic: chipName === "All" || chipName === "Unanswered" ? null : chipName,
-      p_unanswered: chipName === "Unanswered", p_before: before ?? null, p_limit: UI.questionsPage,
+      p_topic: chipName === "All" ? null : chipName,
+      p_unanswered: false, p_before: before ?? null, p_limit: UI.questionsPage,
     };
     // One retry; a failure is never shown as "No questions about X yet" (that would be a lie).
     let res = await sb.rpc("questions_for_me", args);
@@ -97,23 +97,11 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     setQChip(n);
     setQuestions([]); setAnswers([]);
     loadQs(n);
-    refreshUnanswered();
   }
 
-  // The "Unanswered" badge: recount whenever this screen is shown again (Next.js keeps it alive between tabs)
-  // and after any change, so it always agrees with the list.
-  const [unanswered, setUnanswered] = useState(firstUnanswered);
-  async function refreshUnanswered() {
-    const { data } = await getClient().rpc("unanswered_count");
-    if (typeof data === "number") setUnanswered(data);
-  }
   useEffect(() => {
     // A confirmation left by the screen we came from (e.g. "Question posted" after asking).
     try { const f = sessionStorage.getItem("nayboro.flash"); if (f) { sessionStorage.removeItem("nayboro.flash"); toast(f); } } catch { /* storage blocked */ }
-    refreshUnanswered();
-    const onShow = () => { if (document.visibilityState === "visible") refreshUnanswered(); };
-    document.addEventListener("visibilitychange", onShow);
-    return () => document.removeEventListener("visibilitychange", onShow);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the screen is shown, not on every toast change
   }, []);
 
@@ -154,7 +142,6 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     setAnswers, toast,
     onHidden: (q) => setQuestions((list) => list.filter((x) => x.id !== q.id)),
     onEdited: (q) => setQuestions((list) => list.map((x) => (x.id === q.id ? q : x))),
-    onAnswered: () => { refreshUnanswered(); },
   });
   async function toggleInterest(e: Event) {
     const on = liked.includes(e.id);
@@ -197,9 +184,9 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
         {tab === "e" && metro && <h2 className="m-0 text-[18px] font-extrabold">Events near {metro}</h2>}
         <ChipRow label={tab === "q" ? "Filter questions" : "Filter events"} wrapClass={`-mx-5 ${tab === "q" ? "" : ""}`} className="px-4">
           {tab === "q"
-            ? ["All", "Unanswered", ...topics.map((t) => t.name).filter((n) => chipTopics.includes(n) || n === qChip)].map((n) => (
+            ? ["All", ...topics.map((t) => t.name).filter((n) => chipTopics.includes(n) || n === qChip)].map((n) => (
                 <Chip key={n} on={qChip === n} onClick={() => pickChip(n)}>
-                  {n}{n === "Unanswered" && unanswered > 0 && <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-[5px] text-xs ${qChip === n ? "bg-surface text-green" : "bg-orange-tint text-orange-text"}`}>{unanswered}</span>}
+                  {n}
                 </Chip>
               ))
             : <>
@@ -230,8 +217,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
             {qList.length === 0 && !loadingQs && !loadFailed && (
               <div className="flex flex-col items-center gap-3 px-2.5 py-8 text-center text-sm text-muted">
                 <p>
-                  {qChip === "Unanswered" ? "Every question here has an answer. Nice!"
-                    : qChip === "All" ? "No questions here yet. Be the first to ask."
+                  {qChip === "All" ? "No questions here yet. Be the first to ask."
                     : `No questions about ${qChip} yet. Be the first to ask.`}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">

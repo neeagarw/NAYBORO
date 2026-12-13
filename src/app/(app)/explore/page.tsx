@@ -23,11 +23,10 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
 async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["searchParams"] }) {
   const { tab, chip, cat } = await searchParams;
   const supabase = await createClient();
-  const [cfg, { data: qs }, { data: evs }, { data: unanswered }, { data: rootsRow }, { data: tcounts, error: tcErr }] = await Promise.all([
+  const [cfg, { data: qs }, { data: evs }, { data: rootsRow }, { data: tcounts, error: tcErr }] = await Promise.all([
     getAppConfig(),
     supabase.rpc("questions_for_me", { p_limit: UI.questionsPage }),
     supabase.rpc("events_for_me"),
-    supabase.rpc("unanswered_count"),
     supabase.rpc("roots_nearby").maybeSingle(),
     supabase.rpc("my_topic_counts"),
   ]);
@@ -61,7 +60,6 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
         chipTopics={chipTopics.map((t) => t.name)}
         tz={cfg.metro?.timezone ?? "UTC"}
         metro={cfg.metro?.name ?? ""}
-        unanswered={unanswered ?? 0}
         roots={roots}
       />
     </AppShell>

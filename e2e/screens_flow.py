@@ -191,9 +191,8 @@ with sync_playwright() as p:
             assert t == topic, (topic, t)
         expect(A.get_by_text(f"No questions about {topic} yet")).to_have_count(0)
     A.get_by_role("toolbar", name="Filter questions").get_by_role("button", name="All", exact=True).click()
-    unans = A.get_by_role("button", name=re.compile(r"^Unanswered"))
-    before = int(re.sub(r"\D", "", unans.inner_text()) or 0); assert before >= 1, before
-    unans.click()
+    # No "Unanswered" chip: an unanswered count reads as a backlog and puts newcomers off (removed Dec 13)
+    expect(A.get_by_role("button", name=re.compile(r"^Unanswered"))).to_have_count(0)
     tiffin = A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?")
     # Feed cards end with ♡ · 💬 · Share; 💬 opens the answers and the answer box right in the card (no new screen)
     tiffin.get_by_role("button", name="Answer", exact=True).click()
@@ -202,9 +201,8 @@ with sync_playwright() as p:
     tiffin.get_by_role("button", name="Post answer").click()
     expect(A.get_by_text("Answer posted")).to_be_visible(); expect(tiffin).to_contain_text("Try the home kitchen")
     expect(tiffin.get_by_role("button", name="1 answer")).to_have_attribute("aria-expanded", "true")
-    # Back on Explore the Unanswered badge has dropped and the card counts the answer
+    # Back on Explore the card counts the answer
     A.goto(B + "/explore")
-    expect(unans).to_have_text("Unanswered" if before == 1 else f"Unanswered{before - 1}")
     expect(A.locator("article:visible").filter(has_text="Any good tiffin service in Plano?").get_by_role("button", name="1 answer")).to_be_visible()
     # Explore: Questions | Events is a real tab list: one Tab stop, arrow keys switch, each tab owns its panel
     qtab = A.get_by_role("tab", name="Questions"); qtab.focus(); A.keyboard.press("ArrowRight")
