@@ -28,8 +28,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="antialiased">
-      <body className="font-sans">{children}</body>
+    <html lang="en" className="overflow-x-clip overscroll-none antialiased">
+      <body className="overflow-x-clip overscroll-none font-sans">{children}</body>
     </html>
   );
 }
