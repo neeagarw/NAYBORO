@@ -199,7 +199,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
               </>}
         </ChipRow>
         {tab === "e" && cats.length > 1 && (
-          <ChipRow label="Event categories" wrapClass="-mx-4 -mt-2" className="px-4">
+          <ChipRow label="Event categories" wrapClass="-mx-4 -mt-3" className="px-4">
             {cats.map((c) => {
               const on = eCat === c;
               return (
@@ -258,7 +258,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
           <>
             {eGroups.map(({ g, items }, i) => (
               <section key={g.key} className="flex flex-col gap-2" aria-label={g.label}>
-                <div className="mx-1 mt-1.5 flex min-h-11 items-center justify-between gap-2">
+                <div className={`mx-1 flex min-h-11 items-center justify-between gap-2 ${i === 0 ? "-mt-2" : "mt-1"}`}>
                   <h3 className="m-0 whitespace-nowrap text-[15px] font-bold">{g.label}{g.range && <span className="font-normal text-muted"> · {g.range}</span>}</h3>
                   {i === 0 && (
                     <button onClick={leaving.openAbout} className="inline-flex min-h-11 flex-none items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold text-muted">
