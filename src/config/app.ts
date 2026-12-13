@@ -80,11 +80,11 @@ export const KIND_ICON: Record<string, string> = {
 /** Events tab (design handoff, Dec 13): five categories, each with Nayboro's own two-tone icon on a tinted tile.
  *  Every event maps to one; anything new or unknown is "meetup" until a new icon is drawn. No event photos, ever. */
 export const EVENT_CATEGORIES = {
-  temple: { label: "Temple & festivals", icon: "nayboro-event-temple", tile: "bg-green-tint" },
-  show: { label: "Shows, comedy & music", icon: "nayboro-event-show-comedy", tile: "bg-orange-tint" },
-  food: { label: "Food & potlucks", icon: "nayboro-event-potluck-food", tile: "bg-yellow-tint" },
-  meetup: { label: "Meetups", icon: "nayboro-event-meetup-coffee", tile: "bg-green-tint" },
-  kids: { label: "Kids & family", icon: "nayboro-event-kids-family", tile: "bg-orange-tint" },
+  temple: { label: "Temple & festivals", chip: "Temple", icon: "nayboro-event-temple", tile: "bg-green-tint" },
+  show: { label: "Shows, comedy & music", chip: "Shows", icon: "nayboro-event-show-comedy", tile: "bg-orange-tint" },
+  food: { label: "Food & potlucks", chip: "Food", icon: "nayboro-event-potluck-food", tile: "bg-yellow-tint" },
+  meetup: { label: "Meetups", chip: "Meetups", icon: "nayboro-event-meetup-coffee", tile: "bg-green-tint" },
+  kids: { label: "Kids & family", chip: "Family", icon: "nayboro-event-kids-family", tile: "bg-orange-tint" },
 } as const;
 export type EventCategory = keyof typeof EVENT_CATEGORIES;
 /** Which category each event kind (as the team enters it) belongs to. */

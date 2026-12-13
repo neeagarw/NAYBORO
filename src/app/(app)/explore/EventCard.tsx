@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Sheet, ExternalIcon, useDismissed } from "@/components/ui";
 import { eventWhen } from "@/lib/event-time";
 import type { Event } from "./ExploreClient";
-import { EVENT_CATEGORIES, categoryOf } from "@/config/app";
+import { EVENT_CATEGORIES, categoryOf, type EventCategory } from "@/config/app";
 
 /** What a link is, named the same way on the card, for screen readers and in the leaving panel. */
 export const LINK = {
@@ -29,8 +29,8 @@ export const BookmarkIcon = ({ filled }: { filled: boolean }) => (
 );
 
 /** The category icon on its tinted tile (56 px on the list, larger on the event page). */
-export function EventTile({ kind, size = 56 }: { kind: string; size?: number }) {
-  const c = EVENT_CATEGORIES[categoryOf(kind)];
+export function EventTile({ kind, size = 56, category = false }: { kind: string; size?: number; category?: boolean }) {
+  const c = EVENT_CATEGORIES[category ? kind as EventCategory : categoryOf(kind)];
   return (
     <span aria-hidden="true" className={`flex flex-none items-center justify-center rounded-[16px] ${c.tile}`} style={{ width: size, height: size }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- small static icon from /public */}

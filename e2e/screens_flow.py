@@ -233,6 +233,22 @@ with sync_playwright() as p:
     save.click(); expect(save).to_have_attribute("aria-pressed", "true")
     bar = A.get_by_role("toolbar", name="Filter events")
     expect(bar.get_by_role("button")).to_have_text(["All", "This weekend", "Near me", re.compile(r"^Saved")])
+    # Categories: a row of icon tiles (only those with events); they combine with the chips and survive a reload
+    cats = A.get_by_role("group", name="Event categories")
+    expect(cats.get_by_role("button")).to_have_text(["Temple", "Food", "Meetups", "Family"])
+    food = cats.get_by_role("button", name="Food", exact=True)
+    food.click(); expect(food).to_have_attribute("aria-pressed", "true")
+    ev = A.locator("main:visible")
+    expect(ev).to_contain_text("Rajasthani food pop-up"); expect(ev).to_contain_text("Newcomers potluck"); expect(ev).not_to_contain_text("Saturday morning cricket meetup")
+    bar.get_by_role("button", name="Near me").click()                                    # Food + Near me: Irving drops out
+    expect(ev).to_contain_text("Rajasthani food pop-up"); expect(ev).not_to_contain_text("Newcomers potluck")
+    expect(A).to_have_url(re.compile(r"chip=Near\+me&cat=food$")); A.reload()
+    expect(A.get_by_role("group", name="Event categories").get_by_role("button", name="Food", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(A.locator("main:visible")).not_to_contain_text("Newcomers potluck")
+    A.get_by_role("group", name="Event categories").get_by_role("button", name="Food", exact=True).click()   # tap again to clear
+    bar = A.get_by_role("toolbar", name="Filter events"); bar.get_by_role("button", name="All", exact=True).click()
+    expect(A.locator("main:visible")).to_contain_text("Saturday morning cricket meetup")
+    ev = A.locator("main:visible")
     bar.get_by_role("button", name=re.compile(r"^Saved")).click()
     expect(ev).to_contain_text("Saturday morning cricket meetup"); expect(ev).not_to_contain_text("Rajasthani food pop-up")
     expect(A).to_have_url(re.compile(r"chip=Saved")); A.reload()

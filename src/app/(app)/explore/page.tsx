@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
+import { EVENT_CATEGORIES } from "@/config/app";
 import { getAppConfig } from "@/lib/config";
 import { UI } from "@/config/app";
 import { listKey } from "@/lib/list-key";
@@ -21,7 +22,7 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
 }
 
 async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["searchParams"] }) {
-  const { tab, chip } = await searchParams;
+  const { tab, chip, cat } = await searchParams;
   const supabase = await createClient();
   const [cfg, { data: qs }, { data: evs }, { data: rootsRow }, { data: tcounts, error: tcErr }] = await Promise.all([
     getAppConfig(),
@@ -50,6 +51,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/explore">["
         key={listKey(questions, (q) => `${q.id}:${q.answer_count}`)}
         initialTab={tab === "events" ? "e" : "q"}
         initialEChip={chip === "Interested" ? "Saved" : ["This weekend", "Near me", "Saved"].includes(String(chip)) ? String(chip) : "All"}
+        initialECat={typeof cat === "string" && cat in EVENT_CATEGORIES ? cat : null}
         questions={questions}
         answers={answers}
         events={eventList}

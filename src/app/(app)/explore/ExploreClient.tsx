@@ -6,7 +6,8 @@ import { getClient } from "@/lib/supabase/client";
 import { useToast, signPhotosClient, TONE_CLASS, PlusIcon, ChipRow, Chip, SearchIcon } from "@/components/ui";
 import { UI } from "@/config/app";
 import { eventGroupOf, isThisWeekendEvent, type EventGroup } from "@/lib/event-time";
-import { EventRow, useLeavingPanel } from "./EventCard";
+import { EVENT_CATEGORIES, categoryOf, type EventCategory } from "@/config/app";
+import { EventRow, EventTile, useLeavingPanel } from "./EventCard";
 import { RootsCard, type Roots } from "./RootsCard";
 
 import { QuestionCard, useQuestionActions, type Question, type Answer } from "./QuestionCard";
@@ -22,9 +23,9 @@ export type TopicCfg = { name: string; tone: string };
 // Each list load gets a number; a reply that arrives after a newer request started is ignored.
 let loadSeq = 0;
 
-export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", metro = "", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, roots, rootsInterest }: {
+export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", initialECat = null, metro = "", questions: firstQs, answers: firstAns, events, photos: firstPhotos, topics, tz, roots, rootsInterest }: {
   /** Topics that have questions for this person: only those get a chip. */
-  chipTopics: string[]; initialTab: "q" | "e"; initialEChip?: string; metro?: string; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
+  chipTopics: string[]; initialTab: "q" | "e"; initialEChip?: string; initialECat?: string | null; metro?: string; questions: Question[]; answers: Answer[]; events: Event[]; photos: Record<string, string>;
   topics: TopicCfg[]; tz: string; roots: Roots | null; rootsInterest: Record<string, string>;
 }) {
   const toneOf = (name: string) => TONE_CLASS[topics.find((t) => t.name === name)?.tone ?? "grey"];
@@ -107,13 +108,23 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", me
   // Events filters (design handoff, Dec 13). "Free" stays out: it read as confusing (Neeraj, Dec 10).
   // "Near me": events in cities close to yours, worked out in the database (never a distance).
   const eChips = ["All", "This weekend", "Near me", "Saved"];
-  // The filter lives in the address, so a reload or a copied link reopens the same results.
-  const eventsUrl = (chip: string) => chip === "All" ? "/explore?tab=events" : `/explore?${new URLSearchParams({ tab: "events", chip })}`;
+  // Categories (Temple, Shows, Food, Meetups, Kids & family) as a row of icon tiles under the chips; only the ones
+  // that have events. They combine with the chips ("Temple" + "This weekend"); tap again to clear.
+  const cats = (Object.keys(EVENT_CATEGORIES) as EventCategory[]).filter((c) => events.some((e) => categoryOf(e.kind) === c));
+  const [eCat, setECat] = useState<EventCategory | null>(initialECat && cats.includes(initialECat as EventCategory) ? initialECat as EventCategory : null);
+  // The filters live in the address, so a reload or a copied link reopens the same results.
+  const eventsUrl = (chip: string, cat: EventCategory | null = eCat) => {
+    const q = new URLSearchParams({ tab: "events" });
+    if (chip !== "All") q.set("chip", chip);
+    if (cat) q.set("cat", cat);
+    return `/explore?${q}`;
+  };
   useEffect(() => {
-    if (tab === "e") window.history.replaceState(null, "", eventsUrl(eChip));
-  }, [tab, eChip]);
-  const eList = events.filter((e) => eChip === "All"
-    || (eChip === "This weekend" ? isThisWeekendEvent(e, tz) : eChip === "Near me" ? !!e.near_me : eChip === "Saved" ? liked.includes(e.id) : true));
+    if (tab === "e") window.history.replaceState(null, "", eventsUrl(eChip, eCat));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- eventsUrl only reads these two
+  }, [tab, eChip, eCat]);
+  const eList = events.filter((e) => (!eCat || categoryOf(e.kind) === eCat) && (eChip === "All"
+    || (eChip === "This weekend" ? isThisWeekendEvent(e, tz) : eChip === "Near me" ? !!e.near_me : eChip === "Saved" ? liked.includes(e.id) : true)));
   // Grouped under where each event starts (Today, Tomorrow, This weekend, Next week, months; "On now" first).
   const eGroups = (() => {
     const out: { g: EventGroup; items: Event[] }[] = [];
@@ -188,6 +199,22 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", me
                 ))}
               </>}
         </ChipRow>
+        {tab === "e" && cats.length > 1 && (
+          <div role="group" aria-label="Event categories" className="chip-row -mx-4 flex gap-1 overflow-x-auto px-3 pb-0.5">
+            {cats.map((c) => {
+              const on = eCat === c;
+              return (
+                <button key={c} aria-pressed={on} onClick={() => setECat(on ? null : c)}
+                  className="flex w-[74px] flex-none flex-col items-center gap-1.5 rounded-[16px] py-1">
+                  <span className={`rounded-[18px] p-[3px] ${on ? "bg-green" : "bg-transparent"}`}>
+                    <EventTile kind={c} size={52} category />
+                  </span>
+                  <span className={`text-center text-[12px] leading-[1.2] ${on ? "font-bold text-green" : "font-semibold text-slate"}`}>{EVENT_CATEGORIES[c].chip}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <main ref={mainRef} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className={`flex flex-1 flex-col gap-3 px-4 pb-[132px] pt-1.5 ${tab === "q" ? "" : ""}`}>
@@ -254,11 +281,12 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", me
             ))}
             {eList.length === 0 && (
               <div className="flex flex-col items-center gap-3 px-2.5 py-8 text-center text-sm text-muted">
-                <p>{eChip === "Saved" ? "Nothing saved yet. Tap the bookmark on an event to keep it here."
+                <p>{eCat && eChip === "All" ? `No ${EVENT_CATEGORIES[eCat].label.toLowerCase()} events listed right now.`
+                  : eChip === "Saved" ? "Nothing saved yet. Tap the bookmark on an event to keep it here."
                   : eChip === "This weekend" ? "No events this weekend yet."
                   : eChip === "Near me" ? `Nothing listed close to you right now.`
                   : "No events listed yet. Our team picks local events and adds them here. Know one? Suggest it below."}</p>
-                {eChip !== "All" && <button onClick={() => setEChip("All")} className="inline-flex min-h-11 items-center font-bold text-green underline underline-offset-2">See all events</button>}
+                {(eChip !== "All" || eCat) && <button onClick={() => { setEChip("All"); setECat(null); }} className="inline-flex min-h-11 items-center font-bold text-green underline underline-offset-2">See all events</button>}
               </div>
             )}
             <div className="flex items-center gap-3 rounded-[18px] bg-green-tint p-3.5 text-[12px] leading-[1.45]">
