@@ -5,6 +5,7 @@ Neeraj (Jaipur → Garland) gets the mockup's starting state: 3 hellos, a chat w
 Sana is a second real user. Neeraj says hi to Sana, Sana accepts, they chat both ways.
 """
 import json, os, re, subprocess, urllib.error, urllib.parse, urllib.request, uuid
+from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 
 B = "http://localhost:3123"
@@ -36,8 +37,7 @@ def join(browser, email, first, last, town, interests, city_zip):
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(B + "/login?next=/setup")
-    pg.get_by_label("Email").fill(email); pg.get_by_role("button", name="Send me a code").click()
-    pg.get_by_label("6-digit code").fill("123456"); expect(pg).to_have_url(re.compile(r"/setup$"))
+    password_sign_in(pg, email); expect(pg).to_have_url(re.compile(r"/setup$"))
     pg.get_by_label("First name").fill(first); pg.get_by_label("Last name").fill(last)
     pg.get_by_role("checkbox").check(); pg.get_by_role("button", name="Continue").click()
     pg.get_by_role("button", name="Enter my city instead").click()
@@ -654,8 +654,7 @@ with sync_playwright() as p:
     c_ctx = browser.new_context(viewport={"width": 400, "height": 860}, geolocation={"latitude": 37.5485, "longitude": -121.9886}, permissions=["geolocation"])
     C = c_ctx.new_page()
     C.goto(B + "/login?next=/setup")
-    C.get_by_label("Email").fill("maya@example.com"); C.get_by_role("button", name="Send me a code").click()
-    C.get_by_label("6-digit code").fill("123456"); expect(C).to_have_url(re.compile(r"/setup$"))
+    password_sign_in(C, "maya@example.com"); expect(C).to_have_url(re.compile(r"/setup$"))
     C.get_by_label("First name").fill("Maya"); C.get_by_role("checkbox").check(); C.get_by_role("button", name="Continue").click()
     C.get_by_role("button", name="Allow location").click()
     expect(C.get_by_text("You're in Fremont, CA")).to_be_visible()

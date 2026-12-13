@@ -33,6 +33,8 @@ def session(uid, email):
     return {"access_token": at, "token_type": "bearer", "expires_in": 3600, "expires_at": now + 3600,
             "refresh_token": f"r-{uid}|{email}", "user": user_obj(uid, email)}
 
+PASSWORDS: dict[str, str] = {}
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, code, body=None, headers=None):
@@ -75,6 +77,23 @@ class H(BaseHTTPRequestHandler):
         j = json.loads(b) if b else {}
         if p.startswith("otp"):
             return self.send(200, {})
+        # Email + password (Dec 13). Passwords live in memory; accounts made another way (code, Google, psql) have none
+        # yet, so their first password login sets it, like a test account would have one.
+        if p.startswith("signup"):
+            email = j["email"].lower(); uid = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
+            if len(j.get("password", "")) < 8: return self.send(422, {"code": 422, "error_code": "weak_password", "msg": "Password should be at least 8 characters."})
+            exists = subprocess.run(["psql", "-d", "e2e", "-qtAc", f"select count(*) from auth.users where id = '{uid}'"], capture_output=True, text=True).stdout.strip() != "0"
+            if exists: return self.send(422, {"code": 422, "error_code": "user_already_exists", "msg": "User already registered"})
+            subprocess.run(["psql", "-d", "e2e", "-qc", f"insert into auth.users (id, email) values ('{uid}', '{email}') on conflict do nothing"], check=True)
+            PASSWORDS[email] = j["password"]
+            return self.send(200, session(uid, email))
+        if p.startswith("token") and "grant_type=password" in p:
+            email = j.get("email", "").lower(); uid = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
+            exists = subprocess.run(["psql", "-d", "e2e", "-qtAc", f"select count(*) from auth.users where id = '{uid}'"], capture_output=True, text=True).stdout.strip() != "0"
+            pw = j.get("password", "")
+            if not exists or PASSWORDS.setdefault(email, pw) != pw:
+                return self.send(400, {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"})
+            return self.send(200, session(uid, email))
         if p.startswith("admin/users") and m == "POST":   # beta-code sign-in: make sure the account exists
             email = j["email"]; uid = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
             subprocess.run(["psql", "-d", "e2e", "-qc",

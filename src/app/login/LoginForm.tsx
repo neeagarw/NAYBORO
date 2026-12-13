@@ -5,10 +5,12 @@ import { safeNext } from "@/lib/safe-next";
 import Link from "next/link";
 import { getClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Logo";
+import { EMAIL_CODES, SUPPORT_EMAIL } from "@/config/app";
 
-// Email sign-in with a one-time code (no password, no magic link).
-// A code works inside an installed home-screen app, where a magic link would open the browser instead.
-// Supabase setup: Auth → Email Templates → "Magic Link" must include {{ .Token }} (see docs/SETUP.md).
+// Sign in (Dec 13): Continue with Google, or email + a password the person chooses (Log in / Create account).
+// Supabase: Authentication → Sign In / Providers → Email: "Confirm email" off, minimum password length 8.
+// Email codes (one-time 6-digit code) stay in this file behind EMAIL_CODES, for when auth email works again;
+// Supabase setup for those: Auth → Email Templates → "Magic Link" must include {{ .Token }} (see docs/SETUP.md).
 
 const RESEND_SECONDS = 30;
 const validEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -44,6 +46,40 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: { prompt: "select_account" } },
     });
     if (e) { setBusy(false); setError("Google sign-in isn't available right now. Please use your email."); }
+  }
+  // Email + password: one form, two modes. Accounts made earlier with a code or Google have no password.
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [useCode, setUseCode] = useState(false);
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  async function passwordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const v = email.trim().toLowerCase();
+    if (!validEmail(v)) return setError("Please check this email address.");
+    if (password.length < 8) return setError("Your password needs at least 8 characters.");
+    setBusy(true);
+    setError(null);
+    const sb = getClient();
+    if (mode === "signup") {
+      const { data, error: e2 } = await sb.auth.signUp({ email: v, password });
+      if (e2) {
+        setBusy(false);
+        if (/already|registered|exists/i.test(e2.message)) { setMode("login"); return setError("You already have an account with this email. Log in instead."); }
+        if (e2.status === 429) return setError("Too many tries. Please wait a minute and try again.");
+        if (/password/i.test(e2.message)) return setError("Please choose a stronger password: at least 8 characters, not easy to guess.");
+        return setError("We couldn't create your account. Please try again.");
+      }
+      if (!data.session) { setBusy(false); setMode("login"); return setError("Your account is made. Please log in."); }
+    } else {
+      const { error: e2 } = await sb.auth.signInWithPassword({ email: v, password });
+      if (e2) {
+        setBusy(false);
+        return setError(e2.status === 429 ? "Too many tries. Please wait a minute and try again."
+          : "That email and password don't match. Joined with Google before? Use Continue with Google.");
+      }
+    }
+    // Full page load: the session cookie just changed, so every server check should see it fresh.
+    window.location.assign(next);
   }
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -127,10 +163,12 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
         <Logo size={34} />
 
         {step === "email" ? (
-          <form onSubmit={betaCode ? betaSignIn : sendCode} className="flex flex-1 flex-col gap-5" noValidate>
+          <form onSubmit={betaCode ? betaSignIn : useCode ? sendCode : passwordSubmit} className="flex flex-1 flex-col gap-5" noValidate>
             <div>
-              <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">{prelaunch ? "Beta tester sign in" : "Log in or join"}</h1>
-              <p className="mt-1.5 text-[14px] leading-normal text-muted">{betaCode ? (google ? "Continue with Google, or use the email you were invited with and your beta code." : "Use the email you were invited with and the beta code we gave you.") : "We\u2019ll email you a 6-digit code. No password to remember."}</p>
+              <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">{prelaunch ? "Beta tester sign in" : betaCode || useCode ? "Log in or join" : mode === "login" ? "Welcome back" : "Create your account"}</h1>
+              <p className="mt-1.5 text-[14px] leading-normal text-muted">{betaCode ? (google ? "Continue with Google, or use the email you were invited with and your beta code." : "Use the email you were invited with and the beta code we gave you.")
+                : useCode ? "We\u2019ll email you a 6-digit code. No password to remember."
+                : mode === "login" ? "Log in with your email and password." : "Choose a password with at least 8 characters. 18+ only."}</p>
             </div>
             {google && (
               <>
@@ -156,8 +194,27 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 placeholder="you@example.com"
                 className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface px-4 text-base outline-none focus:border-green"
               />
-              {!betaCode && shownError && <span role="alert" className="text-[12px] font-semibold text-warn">{shownError}</span>}
             </div>
+            {!betaCode && !useCode && (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="password" className="text-[12px] font-bold">Password</label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPw ? "text" : "password"}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    value={password}
+                    onChange={(e) => { setPassword(e.target.value); setError(null); }}
+                    aria-describedby={mode === "signup" ? "pw-hint" : undefined}
+                    className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface pl-4 pr-[72px] text-base outline-none focus:border-green"
+                  />
+                  <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-1 my-auto flex h-11 min-w-11 items-center justify-center px-2.5 text-[13px] font-bold text-green">{showPw ? "Hide" : "Show"}</button>
+                </div>
+                {mode === "signup" && <span id="pw-hint" className="text-[12px] text-muted">At least 8 characters.</span>}
+              </div>
+            )}
+            {!betaCode && shownError && <span role="alert" className="-mt-3 text-[12px] font-semibold text-warn">{shownError}</span>}
             {betaCode && (
               <div className="flex flex-col gap-2">
                 <label htmlFor="betacode" className="text-[12px] font-bold">Beta code</label>
@@ -175,15 +232,27 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
             )}
             <div className="flex-1" />
             <div className="flex flex-col gap-2">
-              <button type="submit" disabled={busy || !email.trim() || (betaCode && !beta.trim())} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
-                {betaCode ? (busy ? "Signing in..." : "Sign in") : busy ? "Sending..." : "Send me a code"}
+              <button type="submit" disabled={busy || !email.trim() || (betaCode && !beta.trim()) || (!betaCode && !useCode && !password)} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
+                {betaCode ? (busy ? "Signing in..." : "Sign in") : useCode ? (busy ? "Sending..." : "Send me a code")
+                  : mode === "login" ? (busy ? "Logging in..." : "Log in") : (busy ? "Creating your account..." : "Create account")}
               </button>
-              {!busy && (!email.trim() || (betaCode && !beta.trim())) && <span className="text-center text-xs font-semibold text-muted">{!email.trim() ? "Enter your email to continue." : "Enter your beta code to continue."}</span>}
+              {!busy && (!email.trim() || (betaCode && !beta.trim()) || (!betaCode && !useCode && !password)) && <span className="text-center text-xs font-semibold text-muted">{!email.trim() ? "Enter your email to continue." : betaCode ? "Enter your beta code to continue." : "Enter your password to continue."}</span>}
+              {!betaCode && !useCode && (
+                <button type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); }} className="min-h-11 text-sm font-bold text-green">
+                  {mode === "login" ? "New to Nayboro? Create an account" : "Already have an account? Log in"}
+                </button>
+              )}
+              {!betaCode && !useCode && mode === "login" && (
+                <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Reset my Nayboro password")}`} className="-mt-2 flex min-h-11 items-center justify-center text-xs font-semibold text-muted underline">Forgot your password? Email us</a>
+              )}
+              {!betaCode && EMAIL_CODES && (
+                <button type="button" onClick={() => { setUseCode((u) => !u); setError(null); }} className="-mt-2 min-h-11 text-xs font-semibold text-muted underline">{useCode ? "Use a password instead" : "Email me a code instead"}</button>
+              )}
               <span className="text-center text-xs leading-[1.45] text-muted">By continuing you agree to our <Link href="/terms" className="font-semibold text-green underline">Terms</Link> and <Link href="/privacy" className="font-semibold text-green underline">Privacy policy</Link>.</span>
               {prelaunch ? (
                 <span className="text-center text-xs leading-[1.45] text-muted">Not a beta tester? <a href={joinUrl} className="font-bold text-green underline">Join the waitlist</a> and we&apos;ll email you when we open.</span>
               ) : (
-                <span className="text-center text-xs leading-[1.45] text-muted">New here? The same code creates your account. 18+ only.</span>
+                useCode ? <span className="text-center text-xs leading-[1.45] text-muted">New here? The same code creates your account. 18+ only.</span> : null
               )}
             </div>
           </form>

@@ -1,6 +1,7 @@
 """Quality gate: accessibility (axe, WCAG 2.2 AA) on every screen, and layout at four screen sizes.
 Run after screens_flow.py (reuses its users and data) via e2e/run.sh."""
 import json, os, re, subprocess
+from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 
 B = "http://localhost:3123"
@@ -62,8 +63,7 @@ def overflow(pg):
 
 def sign_in(ctx):
     pg = ctx.new_page()
-    pg.goto(B + "/login"); pg.get_by_label("Email").fill("neeraj@example.com"); pg.get_by_role("button", name="Send me a code").click()
-    pg.get_by_label("6-digit code").fill("123456"); expect(pg).to_have_url(re.compile(r"/people$"))
+    pg.goto(B + "/login"); password_sign_in(pg, "neeraj@example.com"); expect(pg).to_have_url(re.compile(r"/people$"))
     return pg
 
 report = {"axe": {}, "layout": {}}

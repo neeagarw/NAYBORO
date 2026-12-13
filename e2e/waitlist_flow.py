@@ -3,6 +3,7 @@ Run from the repo root via e2e/run.sh. Starts in waitlist mode and leaves the si
 mode for the other flows.
 """
 import json, os, re, subprocess, urllib.error, urllib.parse, urllib.request, uuid
+from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 
 B = "http://localhost:3123"
@@ -46,8 +47,7 @@ def sign_in(browser, email, next_path="/setup", heading=None):
     if heading:
         expect(pg.get_by_role("heading", name=heading)).to_be_visible()
         pg.screenshot(path=f"{OUT}/login-prelaunch.png")
-    pg.get_by_label("Email", exact=True).fill(email); pg.get_by_role("button", name="Send me a code").click()
-    pg.get_by_label("6-digit code").fill("123456")
+    password_sign_in(pg, email)
     return ctx, pg
 
 psql("update app_settings set value='\"waitlist\"' where key='site_mode'; delete from waitlist; delete from beta_testers;")

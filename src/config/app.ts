@@ -111,5 +111,11 @@ export const KIND_CATEGORY: Record<string, EventCategory> = {
   Sports: "sports", Temple: "worship", Faith: "worship", Worship: "worship", Food: "food", Potluck: "food", Family: "kids", Kids: "kids",
 };
 
+/** Email sign-in codes. Off since launch (Dec 13): the auth email (Gmail SMTP) was rejected, so people sign in with
+ *  a password they choose (or Google). Turn back on once Supabase can send email again. */
+export const EMAIL_CODES = false;
+/** Where "Forgot your password?" goes while no reset email can be sent. */
+export const SUPPORT_EMAIL = "nayboro.support@gmail.com";
+
 /** Turn on once phone sign-in exists, so the badge means something. */
 export const PHONE_VERIFICATION_LIVE = false;

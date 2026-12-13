@@ -1,6 +1,7 @@
 """End-to-end test: sign in with an email code, complete setup, edit profile, log out.
 Run from the repo root with e2e/run.sh."""
 import json, re
+from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 B='http://localhost:3123'; shots=[]
 import subprocess, os
@@ -16,10 +17,20 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type=='error' and errs.append(m.text)); pg.on('response', lambda r: r.status>=400 and errs.append(f'{r.status} {r.url}'))
     pg.goto(B+'/'); pg.get_by_role('link', name='Get started').click()
     expect(pg).to_have_url(re.compile(r'login\?next=%2Fsetup$')); shot(pg,'01_login')
-    pg.get_by_label('Email').fill('neeraj@example.com'); pg.get_by_role('button', name='Send me a code').click()
-    expect(pg.get_by_text('Check your email')).to_be_visible()
-    pg.get_by_label('6-digit code').fill('111111'); expect(pg.get_by_text("That code didn't work")).to_be_visible(); shot(pg,'02_code_wrong')
-    pg.get_by_label('6-digit code').fill('123456'); expect(pg).to_have_url(re.compile(r'setup$'))
+    # Email + password (Dec 13): log in by default; new people switch to "Create account"
+    expect(pg.get_by_role('heading', name=re.compile('Welcome back|Beta tester sign in'))).to_be_visible()
+    expect(pg.get_by_role('button', name='Send me a code')).to_have_count(0)      # codes are off until email works
+    pg.get_by_label('Email', exact=True).fill('neeraj@example.com'); pg.get_by_label('Password', exact=True).fill('whatever-123')
+    pg.get_by_role('button', name='Log in', exact=True).click()
+    expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()   # no account yet
+    pg.get_by_role('button', name='New to Nayboro? Create an account').click()
+    expect(pg.get_by_text('At least 8 characters.', exact=True)).to_be_visible()
+    pg.get_by_label('Password', exact=True).fill('short'); pg.get_by_role('button', name='Create account', exact=True).click()
+    expect(pg.get_by_text('Your password needs at least 8 characters.')).to_be_visible(); shot(pg,'02_code_wrong')
+    show = pg.get_by_role('button', name='Show password'); show.click()
+    expect(pg.get_by_label('Password', exact=True)).to_have_attribute('type', 'text'); pg.get_by_role('button', name='Hide password').click()
+    pg.get_by_label('Password', exact=True).fill('Nayboro-test-1'); pg.get_by_role('button', name='Create account', exact=True).click()
+    expect(pg).to_have_url(re.compile(r'setup$'))
     # 1 of 3: you. Continue waits for a name and the 18+ box.
     expect(pg.get_by_role('button', name='Continue')).to_be_disabled()
     pg.set_input_files('#photoInput','e2e/face.jpg')
@@ -110,8 +121,11 @@ with sync_playwright() as p:
     assert subprocess.run(['psql','-d','e2e','-tAc',"select terms_version is not null and terms_agreed_at is not null from profiles p join auth.users u on u.id=p.id where u.email='neeraj@example.com'"],capture_output=True,text=True).stdout.strip()=='t'
     # Delete my account: everything goes, and it says so
     subprocess.run(['psql','-d','e2e','-qc',"insert into waitlist (email) values ('neeraj@example.com') on conflict do nothing"],check=True)
-    pg.get_by_label('Email').fill('neeraj@example.com'); pg.get_by_role('button', name='Send me a code').click()
-    pg.get_by_label('6-digit code').fill('123456'); expect(pg).to_have_url(re.compile(r'/people$'))
+    # Logging back in: a wrong password is refused; the right one works
+    pg.get_by_label('Email', exact=True).fill('neeraj@example.com'); pg.get_by_label('Password', exact=True).fill('Wrong-pass-99')
+    pg.get_by_role('button', name='Log in', exact=True).click(); expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()
+    pg.get_by_label('Password', exact=True).fill('Nayboro-test-1'); pg.get_by_role('button', name='Log in', exact=True).click()
+    expect(pg).to_have_url(re.compile(r'/people$'))
     pg.goto(B + '/you/settings'); pg.get_by_role('button', name='Delete account').click()
     expect(pg.get_by_role('heading', name='Delete your account?')).to_be_visible(); shot(pg,'12_delete_confirm')
     pg.get_by_role('button', name='Keep my account').click(); expect(pg.get_by_role('button', name='Delete account')).to_be_visible()   # back out safely

@@ -2,6 +2,7 @@
 profile editing, sign-up rules, sign-out and account deletion. Four fresh members; every check is PASS or FAIL.
 Run after waitlist_flow.py and setup_flow.py (site open). Results: e2e/out/strict2_report.txt."""
 import os, re, subprocess, uuid
+from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 
 B = "http://localhost:3123"
@@ -27,8 +28,7 @@ def sign_in(ctx, email):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("dialog", lambda d: (errs.append("dialog: " + d.message), d.dismiss()))
     pg.goto(B + "/login?next=/setup")
-    pg.get_by_label("Email").fill(email); pg.get_by_role("button", name="Send me a code").click()
-    pg.get_by_label("6-digit code").fill("123456")
+    password_sign_in(pg, email)
     return pg, errs
 
 def join(browser, email, first, last, town, interests, city_zip):

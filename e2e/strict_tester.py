@@ -2,6 +2,7 @@
 as PASS or FAIL instead of stopping at the first problem. Run after waitlist_flow.py and setup_flow.py (site open).
 Results: e2e/out/strict_report.txt and screenshots e2e/out/t_*.png."""
 import os, re, subprocess, uuid, traceback
+from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 
 B = "http://localhost:3123"
@@ -27,8 +28,7 @@ def join(browser, email, first, last, town, interests, city_zip, w=390):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("dialog", lambda d: (errs.append("dialog: " + d.message), d.dismiss()))
     pg.goto(B + "/login?next=/setup")
-    pg.get_by_label("Email").fill(email); pg.get_by_role("button", name="Send me a code").click()
-    pg.get_by_label("6-digit code").fill("123456"); expect(pg).to_have_url(re.compile(r"/setup$"))
+    password_sign_in(pg, email); expect(pg).to_have_url(re.compile(r"/setup$"))
     pg.get_by_label("First name").fill(first); pg.get_by_label("Last name").fill(last)
     pg.get_by_role("checkbox").check(); pg.get_by_role("button", name="Continue").click()
     pg.get_by_role("button", name="Enter my city instead").click()
