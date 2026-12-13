@@ -71,11 +71,11 @@ export const SELLING_PATTERN = /\b(for sale|selling|buy my|dm for price|discount
 /** The one category list: Explore's Category menu and Admin's add-event form both use it. */
 export const EVENT_KINDS = EVENT_KIND_ORDER;
 
-/** Events tab (design handoff v3, Dec 13): 11 categories. Each event has a category (drives the filter chips) and its
+/** Events tab (design handoff v3, Dec 13): 11 categories (v4: Faith is now Worship). Each event has a category (drives the filter chips) and its
  *  own icon (see src/lib/event-icon.ts). Tiles rotate mint / peach / cream by category. No event photos, ever.
  *  `icon` is the chip's 18px icon. */
 export const EVENT_CATEGORIES = {
-  faith: { label: "Faith", chip: "Faith", icon: "nayboro-event-faith-general", tile: "bg-green-tint" },
+  worship: { label: "Worship", chip: "Worship", icon: "nayboro-event-worship-general", tile: "bg-green-tint" },
   festivals: { label: "Festivals", chip: "Festivals", icon: "nayboro-event-festival-diya", tile: "bg-orange-tint" },
   music_shows: { label: "Music & shows", chip: "Music & shows", icon: "nayboro-event-music-concert", tile: "bg-yellow-tint" },
   food: { label: "Food", chip: "Food", icon: "nayboro-event-potluck-food", tile: "bg-yellow-tint" },
@@ -92,7 +92,7 @@ export type EventCategory = keyof typeof EVENT_CATEGORIES;
 /** Which category each icon belongs to (handoff v3, "Category tags"). meetup-coffee is Social unless the
  *  team filed the event as Food. */
 export const ICON_CATEGORY: Record<string, EventCategory> = Object.fromEntries(([
-  ["faith", "faith-general temple faith-church faith-mosque faith-gurdwara faith-synagogue"],
+  ["worship", "worship-general temple worship-church worship-mosque worship-gurdwara worship-synagogue"],
   ["festivals", "festival-diya holiday-tree lunar-lantern fall-halloween fireworks-newyear celebration-party"],
   ["music_shows", "music-concert dance-garba show-comedy theater-arts movies tickets-events"],
   ["food", "potluck-food cooking-class drinks-social"],
@@ -108,7 +108,7 @@ export const ICON_CATEGORY: Record<string, EventCategory> = Object.fromEntries((
 /** Event kinds (as the team enters them) that decide the category on their own, whatever the icon:
  *  a Cowboys game is Sports even though its icon is a ticket. */
 export const KIND_CATEGORY: Record<string, EventCategory> = {
-  Sports: "sports", Temple: "faith", Faith: "faith", Food: "food", Potluck: "food", Family: "kids", Kids: "kids",
+  Sports: "sports", Temple: "worship", Faith: "worship", Worship: "worship", Food: "food", Potluck: "food", Family: "kids", Kids: "kids",
 };
 
 /** Turn on once phone sign-in exists, so the badge means something. */

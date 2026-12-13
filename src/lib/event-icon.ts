@@ -36,11 +36,11 @@ const RULES: [RegExp, string][] = [
   [/garba|dandiya|bhangra|dance|navratri/, "dance-garba"],
   [/lunar new year|lantern/, "lunar-lantern"],
   [/halloween|pumpkin|fall fest|harvest/, "fall-halloween"],
-  [/gurdwara|gurpurab|sikh/, "faith-gurdwara"],
-  [/prayer|worship|interfaith|spiritual/, "faith-general"],
-  [/mosque|\beid\b|ramadan|iftar/, "faith-mosque"],
-  [/synagogue|hanukkah|chanukah/, "faith-synagogue"],
-  [/church|carol|mass\b/, "faith-church"],
+  [/gurdwara|gurpurab|sikh/, "worship-gurdwara"],
+  [/prayer|worship|interfaith|spiritual/, "worship-general"],
+  [/mosque|\beid\b|ramadan|iftar/, "worship-mosque"],
+  [/synagogue|hanukkah|chanukah/, "worship-synagogue"],
+  [/church|carol|mass\b/, "worship-church"],
   [/temple|mandir|puja|pooja|gita|jayanti|aarti|bhajan|kirtan|aradhana|ekadashi|abhishek|satsang/, "temple"],
   [/christkindl|market|bazaar|mela|fair\b|shopping/, "market-shopping"],
   [/orchestra|symphony|\bdso\b|concert|music|choir|qawwali|ghazal|\blive in\b|\blive at\b/, "music-concert"],
@@ -89,7 +89,7 @@ export function eventIcon(e: { kind: string; title: string; icon?: string | null
   if (hit) return `nayboro-event-${hit[1]}`;
   if (e.icon && LEGACY[e.icon]) return `nayboro-event-${LEGACY[e.icon]}`;
   if (e.kind === "Temple") return "nayboro-event-temple";
-  if (e.kind === "Faith") return "nayboro-event-faith-general";
+  if (e.kind === "Faith" || e.kind === "Worship") return "nayboro-event-worship-general";
   return "nayboro-event-meetup-coffee";
 }
 

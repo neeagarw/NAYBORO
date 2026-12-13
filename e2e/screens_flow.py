@@ -240,7 +240,7 @@ with sync_playwright() as p:
     # Row 2: category chips with their icon (only those with events); they combine with row 1 and survive a reload
     cats = A.get_by_role("toolbar", name="Event categories")
     # Handoff v3: 11 categories in a fixed order; only the ones with events get a chip
-    order = ["Faith", "Festivals", "Music & shows", "Food", "Sports", "Outdoors", "Kids", "Learning", "Social", "Arts", "Community"]
+    order = ["Worship", "Festivals", "Music & shows", "Food", "Sports", "Outdoors", "Kids", "Learning", "Social", "Arts", "Community"]
     texts = cats.get_by_role("button").all_inner_texts()
     assert "Food" in texts and "Sports" in texts and texts == [c for c in order if c in texts], texts
     expect(cats.get_by_role("button", name="Food", exact=True).locator("img[src='/event-icons/nayboro-event-potluck-food.svg']")).to_have_count(1)
