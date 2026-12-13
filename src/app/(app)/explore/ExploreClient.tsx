@@ -6,7 +6,8 @@ import { getClient } from "@/lib/supabase/client";
 import { useToast, signPhotosClient, TONE_CLASS, PlusIcon, ChipRow, Chip, SearchIcon } from "@/components/ui";
 import { UI } from "@/config/app";
 import { eventGroupOf, isThisWeekendEvent, type EventGroup } from "@/lib/event-time";
-import { EVENT_CATEGORIES, categoryOf, type EventCategory } from "@/config/app";
+import { EVENT_CATEGORIES, type EventCategory } from "@/config/app";
+import { eventCategory } from "@/lib/event-icon";
 import { EventRow, useLeavingPanel } from "./EventCard";
 import { RootsCard, type Roots } from "./RootsCard";
 
@@ -105,12 +106,12 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the screen is shown, not on every toast change
   }, []);
 
-  // Events filters (design handoff v2, Dec 13): two chip rows that combine. Row 1, when and where (one at a
+  // Events filters (design handoff v3, Dec 13): two chip rows that combine. Row 1, when and where (one at a
   // time): All, This weekend, Near me (cities close to yours, worked out in the database, never a distance),
   // Free, Saved. Row 2, category chips with their icon; tap again to clear. Only categories that have events.
   const eChips = ["All", "This weekend", "Near me", "Free", "Saved"];
   const isFree = (e: Event) => (e.price_label ?? "").trim().toLowerCase() === "free" || e.free === "yes";
-  const cats = (Object.keys(EVENT_CATEGORIES) as EventCategory[]).filter((c) => events.some((e) => categoryOf(e.kind) === c));
+  const cats = (Object.keys(EVENT_CATEGORIES) as EventCategory[]).filter((c) => events.some((e) => eventCategory(e) === c));
   const [eCat, setECat] = useState<EventCategory | null>(initialECat && cats.includes(initialECat as EventCategory) ? initialECat as EventCategory : null);
   // The filters live in the address, so a reload or a copied link reopens the same results.
   const eventsUrl = (chip: string, cat: EventCategory | null = eCat) => {
@@ -123,7 +124,7 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
     if (tab === "e") window.history.replaceState(null, "", eventsUrl(eChip, eCat));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- eventsUrl only reads these two
   }, [tab, eChip, eCat]);
-  const eList = events.filter((e) => (!eCat || categoryOf(e.kind) === eCat) && (eChip === "All"
+  const eList = events.filter((e) => (!eCat || eventCategory(e) === eCat) && (eChip === "All"
     || (eChip === "This weekend" ? isThisWeekendEvent(e, tz) : eChip === "Near me" ? !!e.near_me : eChip === "Free" ? isFree(e) : eChip === "Saved" ? liked.includes(e.id) : true)));
   // Grouped under where each event starts (Today, Tomorrow, This weekend, Next week, months; "On now" first).
   const eGroups = (() => {

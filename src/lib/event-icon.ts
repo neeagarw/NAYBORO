@@ -1,8 +1,10 @@
-// Which of Nayboro's own icons an event shows (public/event-icons/nayboro-event-*.svg, Ankur's set, Dec 13).
-// Never a photo. In order: an icon the team picked for that event, the title's keywords, the team's older icon
-// choice (mapped to the new set), then its category's icon. The tile colour always follows the category.
+// Each event's two tags (Events handoff v3, Dec 13): its icon (public/event-icons/nayboro-event-*.svg, Ankur's 58)
+// and its category (drives the filter chips). Never a photo.
+// Icon, in order: one the team picked for that event, the title's keywords, the team's older icon choice (mapped
+// to the new set), then by kind; anything unmatched is meetup-coffee. Category: from the kind when it decides
+// (Sports, Temple, Food, Kids…), else from the icon (each icon belongs to one category); unmatched = Social.
 
-import { EVENT_CATEGORIES, categoryOf } from "@/config/app";
+import { ICON_CATEGORY, KIND_CATEGORY, type EventCategory } from "@/config/app";
 
 /** Title keywords → icon. First match wins, so the more specific words come first. */
 const RULES: [RegExp, string][] = [
@@ -16,6 +18,13 @@ const RULES: [RegExp, string][] = [
   [/badminton|tennis|pickleball|gym|fitness|bootcamp/, "fitness-gym"],
   [/cowboys|football|bowl\b|bowl classic|rangers|stars\b|game day/, "tickets-events"],
   [/cycling|bike ride|cyclo/, "cycling"],
+  [/swim|beach|pool party|splash/, "swimming-beach"],
+  [/road trip|day trip|\btravel\b|excursion/, "travel-trips"],
+  [/car show|cars and coffee|car meet/, "car-meetup"],
+  [/singles|speed dating|mixer for singles/, "singles-dating"],
+  [/gardening|plant swap/, "gardening"],
+  [/health fair|blood drive|clinic|vaccin|checkup|medical/, "health-medical"],
+  [/happy hour|drinks|wine|beer|brewery/, "drinks-social"],
   [/hike|hiking|trail walk/, "hiking"],
   [/yoga|meditation|wellness/, "wellness-yoga"],
   [/\bzoo\b|aquarium|safari/, "zoo-animals"],
@@ -28,6 +37,7 @@ const RULES: [RegExp, string][] = [
   [/lunar new year|lantern/, "lunar-lantern"],
   [/halloween|pumpkin|fall fest|harvest/, "fall-halloween"],
   [/gurdwara|gurpurab|sikh/, "faith-gurdwara"],
+  [/prayer|worship|interfaith|spiritual/, "faith-general"],
   [/mosque|\beid\b|ramadan|iftar/, "faith-mosque"],
   [/synagogue|hanukkah|chanukah/, "faith-synagogue"],
   [/church|carol|mass\b/, "faith-church"],
@@ -78,5 +88,13 @@ export function eventIcon(e: { kind: string; title: string; icon?: string | null
   const hit = RULES.find(([re]) => re.test(t));
   if (hit) return `nayboro-event-${hit[1]}`;
   if (e.icon && LEGACY[e.icon]) return `nayboro-event-${LEGACY[e.icon]}`;
-  return EVENT_CATEGORIES[categoryOf(e.kind)].icon;
+  if (e.kind === "Temple") return "nayboro-event-temple";
+  if (e.kind === "Faith") return "nayboro-event-faith-general";
+  return "nayboro-event-meetup-coffee";
+}
+
+/** The event's category: the kind decides when it can (a Cowboys game is Sports though its icon is a ticket),
+ *  else the icon's category; anything unmatched is Social. */
+export function eventCategory(e: { kind: string; title: string; icon?: string | null }): EventCategory {
+  return KIND_CATEGORY[e.kind] ?? ICON_CATEGORY[eventIcon(e)] ?? "social";
 }

@@ -239,8 +239,11 @@ with sync_playwright() as p:
     bar.get_by_role("button", name="All", exact=True).click()
     # Row 2: category chips with their icon (only those with events); they combine with row 1 and survive a reload
     cats = A.get_by_role("toolbar", name="Event categories")
-    expect(cats.get_by_role("button")).to_have_text(["Temple", "Food", "Meetups", "Kids"])
-    expect(cats.locator("img[src='/event-icons/nayboro-event-temple.svg']")).to_have_count(1)
+    # Handoff v3: 11 categories in a fixed order; only the ones with events get a chip
+    order = ["Faith", "Festivals", "Music & shows", "Food", "Sports", "Outdoors", "Kids", "Learning", "Social", "Arts", "Community"]
+    texts = cats.get_by_role("button").all_inner_texts()
+    assert "Food" in texts and "Sports" in texts and texts == [c for c in order if c in texts], texts
+    expect(cats.get_by_role("button", name="Food", exact=True).locator("img[src='/event-icons/nayboro-event-potluck-food.svg']")).to_have_count(1)
     food = cats.get_by_role("button", name="Food", exact=True)
     food.click(); expect(food).to_have_attribute("aria-pressed", "true")
     ev = A.locator("main:visible")

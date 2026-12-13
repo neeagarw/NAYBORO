@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Sheet, ExternalIcon, useDismissed } from "@/components/ui";
 import { eventWhen } from "@/lib/event-time";
-import { eventIcon } from "@/lib/event-icon";
+import { eventIcon, eventCategory } from "@/lib/event-icon";
 import type { Event } from "./ExploreClient";
-import { EVENT_CATEGORIES, categoryOf, type EventCategory } from "@/config/app";
+import { EVENT_CATEGORIES, type EventCategory } from "@/config/app";
 
 /** What a link is, named the same way on the card, for screen readers and in the leaving panel. */
 export const LINK = {
@@ -32,7 +32,7 @@ export const BookmarkIcon = ({ filled }: { filled: boolean }) => (
 /** The event's own icon (from Ankur's set, picked by eventIcon) on its category's tinted tile (56 px on the list,
  *  larger on the event page). With `category`, `kind` is a category and the tile shows that category's icon. */
 export function EventTile({ kind, title = "", icon = null, size = 56, category = false }: { kind: string; title?: string; icon?: string | null; size?: number; category?: boolean }) {
-  const c = EVENT_CATEGORIES[category ? kind as EventCategory : categoryOf(kind)];
+  const c = EVENT_CATEGORIES[category ? kind as EventCategory : eventCategory({ kind, title, icon })];
   const file = category ? c.icon : eventIcon({ kind, title, icon });
   return (
     <span aria-hidden="true" className={`flex flex-none items-center justify-center rounded-[16px] ${c.tile}`} style={{ width: size, height: size }}>

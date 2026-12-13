@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { BackIcon, ClockIcon, PinIcon, ExternalIcon, ShareIcon, useToast } from "@/components/ui";
 import { getClient } from "@/lib/supabase/client";
 import { eventSchedule } from "@/lib/event-time";
-import { EVENT_CATEGORIES, categoryOf } from "@/config/app";
+import { EVENT_CATEGORIES } from "@/config/app";
+import { eventCategory } from "@/lib/event-icon";
 import type { Event } from "../../ExploreClient";
 import { BookmarkIcon, EventTile, LINK, useLeavingPanel } from "../../EventCard";
 
@@ -62,7 +63,7 @@ export function EventView({ e, tz, rootsLine }: { e: Event & { description: stri
           <div className="flex items-center gap-3.5">
             <EventTile kind={e.kind} title={e.title} icon={e.icon} size={64} />
             <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-[12px] font-semibold text-muted">{EVENT_CATEGORIES[categoryOf(e.kind)].label}</span>
+              <span className="text-[12px] font-semibold text-muted">{EVENT_CATEGORIES[eventCategory(e)].label}</span>
               <h1 className="m-0 text-[19px] font-bold leading-[1.3]">{e.title}</h1>
             </div>
           </div>

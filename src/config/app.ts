@@ -71,25 +71,45 @@ export const SELLING_PATTERN = /\b(for sale|selling|buy my|dm for price|discount
 /** The one category list: Explore's Category menu and Admin's add-event form both use it. */
 export const EVENT_KINDS = EVENT_KIND_ORDER;
 
-/** Events tab (design handoff, Dec 13): five categories, each with Nayboro's own two-tone icon on a tinted tile.
- *  Every event maps to one; anything new or unknown is "meetup" until a new icon is drawn. No event photos, ever. */
+/** Events tab (design handoff v3, Dec 13): 11 categories. Each event has a category (drives the filter chips) and its
+ *  own icon (see src/lib/event-icon.ts). Tiles rotate mint / peach / cream by category. No event photos, ever.
+ *  `icon` is the chip's 18px icon. */
 export const EVENT_CATEGORIES = {
-  temple: { label: "Temple & festivals", chip: "Temple", icon: "nayboro-event-temple", tile: "bg-green-tint" },
-  show: { label: "Shows, comedy & music", chip: "Shows", icon: "nayboro-event-show-comedy", tile: "bg-orange-tint" },
-  food: { label: "Food & potlucks", chip: "Food", icon: "nayboro-event-potluck-food", tile: "bg-yellow-tint" },
-  meetup: { label: "Meetups", chip: "Meetups", icon: "nayboro-event-meetup-coffee", tile: "bg-green-tint" },
-  kids: { label: "Kids & family", chip: "Kids", icon: "nayboro-event-kids-family", tile: "bg-orange-tint" },
+  faith: { label: "Faith", chip: "Faith", icon: "nayboro-event-faith-general", tile: "bg-green-tint" },
+  festivals: { label: "Festivals", chip: "Festivals", icon: "nayboro-event-festival-diya", tile: "bg-orange-tint" },
+  music_shows: { label: "Music & shows", chip: "Music & shows", icon: "nayboro-event-music-concert", tile: "bg-yellow-tint" },
+  food: { label: "Food", chip: "Food", icon: "nayboro-event-potluck-food", tile: "bg-yellow-tint" },
+  sports: { label: "Sports", chip: "Sports", icon: "nayboro-event-sports-cricket", tile: "bg-green-tint" },
+  outdoors: { label: "Outdoors", chip: "Outdoors", icon: "nayboro-event-park-garden", tile: "bg-green-tint" },
+  kids: { label: "Kids", chip: "Kids", icon: "nayboro-event-kids-family", tile: "bg-orange-tint" },
+  learning: { label: "Learning", chip: "Learning", icon: "nayboro-event-classes-learning", tile: "bg-green-tint" },
+  social: { label: "Social", chip: "Social", icon: "nayboro-event-meetup-coffee", tile: "bg-orange-tint" },
+  arts: { label: "Arts", chip: "Arts", icon: "nayboro-event-art-workshop", tile: "bg-orange-tint" },
+  community: { label: "Community", chip: "Community", icon: "nayboro-event-volunteering", tile: "bg-yellow-tint" },
 } as const;
 export type EventCategory = keyof typeof EVENT_CATEGORIES;
-/** Which category each event kind (as the team enters it) belongs to. */
+
+/** Which category each icon belongs to (handoff v3, "Category tags"). meetup-coffee is Social unless the
+ *  team filed the event as Food. */
+export const ICON_CATEGORY: Record<string, EventCategory> = Object.fromEntries(([
+  ["faith", "faith-general temple faith-church faith-mosque faith-gurdwara faith-synagogue"],
+  ["festivals", "festival-diya holiday-tree lunar-lantern fall-halloween fireworks-newyear celebration-party"],
+  ["music_shows", "music-concert dance-garba show-comedy theater-arts movies tickets-events"],
+  ["food", "potluck-food cooking-class drinks-social"],
+  ["sports", "sports-cricket soccer basketball running cycling fitness-gym wellness-yoga swimming-beach"],
+  ["outdoors", "hiking park-garden theme-park zoo-animals winter-ice trains travel-trips"],
+  ["kids", "kids-family parenting-baby"],
+  ["learning", "classes-learning tech-coding networking-career language-exchange book-club"],
+  ["social", "board-games trivia-quiz gaming photography gardening pets-dogs car-meetup singles-dating meetup-coffee"],
+  ["arts", "art-workshop museum"],
+  ["community", "volunteering fundraiser-charity health-medical market-shopping"],
+] as [EventCategory, string][]).flatMap(([c, icons]) => icons.split(" ").map((i) => [`nayboro-event-${i}`, c])));
+
+/** Event kinds (as the team enters them) that decide the category on their own, whatever the icon:
+ *  a Cowboys game is Sports even though its icon is a ticket. */
 export const KIND_CATEGORY: Record<string, EventCategory> = {
-  Temple: "temple", Festival: "temple", Diwali: "temple",
-  Concert: "show", Comedy: "show", "Dance & culture": "show", Music: "show",
-  Food: "food", Potluck: "food",
-  Christmas: "kids", Family: "kids", Kids: "kids",
-  Community: "meetup", Meetup: "meetup", Networking: "meetup",
+  Sports: "sports", Temple: "faith", Faith: "faith", Food: "food", Potluck: "food", Family: "kids", Kids: "kids",
 };
-export const categoryOf = (kind: string): EventCategory => KIND_CATEGORY[kind] ?? "meetup";
 
 /** Turn on once phone sign-in exists, so the badge means something. */
 export const PHONE_VERIFICATION_LIVE = false;
