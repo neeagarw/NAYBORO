@@ -20,7 +20,9 @@ with sync_playwright() as p:
     # Email + password (Dec 13): log in by default; new people switch to "Create account"
     # "Get started" opens on Create account; the tabs switch between the two
     expect(pg.get_by_role('tab', name='Create account', exact=True)).to_have_attribute('aria-selected', 'true')
-    expect(pg.get_by_role('heading', name=re.compile('Create your account|Beta tester sign in'))).to_be_visible()
+    expect(pg.get_by_role('heading', name='Create your account')).to_be_visible()
+    # Launched: the page as first sent never says "Beta tester sign in" (it used to flash that before switching)
+    assert 'Beta tester sign in' not in pg.request.get(B + '/login?next=%2Fsetup').text()
     pg.get_by_role('tab', name='Log in', exact=True).click()
     expect(pg.get_by_role('tab', name='Log in', exact=True)).to_have_attribute('aria-selected', 'true')
     expect(pg.get_by_role('button', name='Email me a code instead')).to_be_visible()   # codes are an option again (Dec 13)

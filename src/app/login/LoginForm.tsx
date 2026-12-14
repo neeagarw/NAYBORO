@@ -26,11 +26,12 @@ const readParam = (k: string) => () => new URLSearchParams(window.location.searc
 export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: { joinUrl?: string; betaCode?: boolean; google?: boolean }) {
   const next = safeNext(useSyncExternalStore(noSubscribe, readParam("next"), () => ""));
   const googleFailed = useSyncExternalStore(noSubscribe, readParam("error"), () => "") === "google";
-  // Pre-launch wording by default (that's today); switches if the site reports it's open.
-  const [prelaunch, setPrelaunch] = useState(true);
+  // Launched wording by default (Nayboro is open since Dec 13), so the heading never flashes "Beta tester sign in"
+  // first; switches to pre-launch wording only if the site reports waitlist mode.
+  const [prelaunch, setPrelaunch] = useState(false);
   useEffect(() => {
     let live = true;
-    void getClient().rpc("site_mode").then(({ data }) => { if (live && data === "open") setPrelaunch(false); });
+    void getClient().rpc("site_mode").then(({ data }) => { if (live && data === "waitlist") setPrelaunch(true); });
     return () => { live = false; };
   }, []);
   const [step, setStep] = useState<"email" | "code" | "newpw">("email");
