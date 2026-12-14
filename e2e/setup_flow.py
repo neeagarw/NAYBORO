@@ -18,12 +18,16 @@ with sync_playwright() as p:
     pg.goto(B+'/'); pg.get_by_role('link', name='Get started').click()
     expect(pg).to_have_url(re.compile(r'login\?next=%2Fsetup$')); shot(pg,'01_login')
     # Email + password (Dec 13): log in by default; new people switch to "Create account"
-    expect(pg.get_by_role('heading', name=re.compile('Welcome back|Beta tester sign in'))).to_be_visible()
+    # "Get started" opens on Create account; the tabs switch between the two
+    expect(pg.get_by_role('tab', name='Create account', exact=True)).to_have_attribute('aria-selected', 'true')
+    expect(pg.get_by_role('heading', name=re.compile('Create your account|Beta tester sign in'))).to_be_visible()
+    pg.get_by_role('tab', name='Log in', exact=True).click()
+    expect(pg.get_by_role('tab', name='Log in', exact=True)).to_have_attribute('aria-selected', 'true')
     expect(pg.get_by_role('button', name='Send me a code')).to_have_count(0)      # codes are off until email works
     pg.get_by_label('Email', exact=True).fill('neeraj@example.com'); pg.get_by_label('Password', exact=True).fill('whatever-123')
     pg.get_by_role('button', name='Log in', exact=True).click()
     expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()   # no account yet
-    pg.get_by_role('button', name='New to Nayboro? Create an account').click()
+    pg.get_by_role('tab', name='Create account', exact=True).click()
     expect(pg.get_by_text('At least 8 characters.', exact=True)).to_be_visible()
     pg.get_by_label('Password', exact=True).fill('short'); pg.get_by_role('button', name='Create account', exact=True).click()
     expect(pg.get_by_text('Your password needs at least 8 characters.')).to_be_visible(); shot(pg,'02_code_wrong')

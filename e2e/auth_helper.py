@@ -13,7 +13,7 @@ def password_sign_in(pg, email, password=PASSWORD):
     """Fills the form on an open /login page and submits it."""
     pg.get_by_label("Email", exact=True).fill(email)
     new = not exists(email)
-    if new: pg.get_by_role("button", name="New to Nayboro? Create an account").click()
+    pg.get_by_role("tab", name="Create account" if new else "Log in", exact=True).click()
     pg.get_by_label("Password", exact=True).fill(password)
     pg.get_by_role("button", name="Create account" if new else "Log in", exact=True).click()
     return new

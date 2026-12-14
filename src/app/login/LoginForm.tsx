@@ -48,7 +48,9 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
     if (e) { setBusy(false); setError("Google sign-in isn't available right now. Please use your email."); }
   }
   // Email + password: one form, two modes. Accounts made earlier with a code or Google have no password.
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const startSignup = useSyncExternalStore(noSubscribe, () => { const q = new URLSearchParams(window.location.search); return q.get("signup") === "1" || q.get("next") === "/setup"; }, () => false);
+  const [modePicked, setMode] = useState<"login" | "signup" | null>(null);
+  const mode = modePicked ?? (startSignup ? "signup" : "login");
   const [useCode, setUseCode] = useState(false);
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -170,6 +172,16 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 : useCode ? "We\u2019ll email you a 6-digit code. No password to remember."
                 : mode === "login" ? "Log in with your email and password." : "Choose a password with at least 8 characters. 18+ only."}</p>
             </div>
+            {!betaCode && !useCode && (
+              <div role="tablist" aria-label="Log in or create an account" className="grid grid-cols-2 gap-1 rounded-[16px] bg-line-soft p-1">
+                {(["login", "signup"] as const).map((m) => (
+                  <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(null); }}
+                    className={`h-11 rounded-[12px] text-[15px] font-bold ${mode === m ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>
+                    {m === "login" ? "Log in" : "Create account"}
+                  </button>
+                ))}
+              </div>
+            )}
             {google && (
               <>
                 <button type="button" onClick={googleSignIn} disabled={busy}
