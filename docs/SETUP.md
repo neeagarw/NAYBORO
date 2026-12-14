@@ -17,17 +17,11 @@
    Do **not** run `supabase/demo_seed.sql` here: it adds fake people and only works on the local test setup.
 4. Database → Replication (Realtime): make sure `messages` and `hellos` are turned on, so chats update live.
 
-## 2. Email sign-in with a 6-digit code (10 min)
-1. Authentication → Sign In / Providers → **Email**: on. "Confirm email": on.
-2. Authentication → **Email Templates → Magic Link**. Replace the body so it sends the code, not a link:
-   ```html
-   <h2>Your Nayboro code</h2>
-   <p>Enter this code to log in or join:</p>
-   <p style="font-size:28px;font-weight:800;letter-spacing:6px">{{ .Token }}</p>
-   <p>It expires in 1 hour. If you didn't ask for it, ignore this email.</p>
-   ```
-   Do the same for **Confirm signup** (new users get that template).
-3. Authentication → Settings: **Email OTP length = 6**, and set the OTP expiry to 3600 seconds.
+## 2. Email sign-in: password, codes, confirm email, reset (10 min)
+Every auth email carries a 6-digit code that people type into Nayboro (no links), so it works when the email opens on another device.
+1. Authentication → Sign In / Providers → **Email**: on. "Confirm email": on. Minimum password length 8. **Email OTP length = 6** (must match `CODE_LENGTH` in `src/config/app.ts`), OTP expiry 3600 seconds.
+2. Authentication → **Emails → Templates**: **Magic link or OTP**, **Confirm sign up** and **Reset password** all show `{{ .Token }}` in a big box (Nayboro style: teal `nayboro` heading, code on `#E0EFEC`), not `{{ .ConfirmationURL }}`. Reset password subject: "Your Nayboro password reset code: {{ .Token }}".
+3. Rate limits: "Rate limit for sending emails" is 30 an hour for the whole project. Raise it if a launch push brings more sign-ups than that (Gmail allows about 500 a day).
 4. **Custom SMTP (required before beta).** Supabase's built-in email only sends a handful of emails an hour, which breaks sign-in once more than a few people try. Create a free Resend account, verify your domain, then Authentication → SMTP Settings → host `smtp.resend.com`, port 465, user `resend`, password = Resend API key, sender `hello@<your domain>`.
 5. Authentication → URL Configuration: Site URL = your Vercel URL (later your domain).
 

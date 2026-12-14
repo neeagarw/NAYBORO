@@ -111,10 +111,12 @@ export const KIND_CATEGORY: Record<string, EventCategory> = {
   Sports: "sports", Temple: "worship", Faith: "worship", Worship: "worship", Food: "food", Potluck: "food", Family: "kids", Kids: "kids",
 };
 
-/** Email sign-in codes. Off since launch (Dec 13): the auth email (Gmail SMTP) was rejected, so people sign in with
- *  a password they choose (or Google). Turn back on once Supabase can send email again. */
-export const EMAIL_CODES = false;
-/** Where "Forgot your password?" goes while no reset email can be sent. */
+/** Email sign-in codes ("Email me a code instead"). Back on Dec 13 once Gmail SMTP accepted the App Password. */
+export const EMAIL_CODES = true;
+/** Digits in every emailed code (sign-in, confirm email, reset password).
+ *  Must match Supabase → Authentication → Sign In / Providers → Email → "Email OTP Length". */
+export const CODE_LENGTH = 6;
+/** Support address (Help, and the fallback when an email can't be sent). */
 export const SUPPORT_EMAIL = "nayboro.support@gmail.com";
 
 /** Turn on once phone sign-in exists, so the badge means something. */

@@ -5,12 +5,15 @@ import { safeNext } from "@/lib/safe-next";
 import Link from "next/link";
 import { getClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Logo";
-import { EMAIL_CODES, SUPPORT_EMAIL } from "@/config/app";
+import { CODE_LENGTH, EMAIL_CODES } from "@/config/app";
 
-// Sign in (Dec 13): Continue with Google, or email + a password the person chooses (Log in / Create account).
-// Supabase: Authentication → Sign In / Providers → Email: "Confirm email" off, minimum password length 8.
-// Email codes (one-time 6-digit code) stay in this file behind EMAIL_CODES, for when auth email works again;
-// Supabase setup for those: Auth → Email Templates → "Magic Link" must include {{ .Token }} (see docs/SETUP.md).
+// Sign in: Continue with Google, email + a password the person chooses (Log in / Create account), or an emailed code.
+// Every email carries a code the person types here (not a link), so it works when the email opens on another device.
+//   - "Email me a code instead": signInWithOtp → verifyOtp type "email".
+//   - Create account: signUp; with "Confirm email" on, no session yet → code → verifyOtp type "signup".
+//   - "Forgot your password?": resetPasswordForEmail → code → verifyOtp type "recovery" → choose a new password.
+// Supabase setup (docs/SETUP.md): Email Templates "Magic Link", "Confirm signup" and "Reset Password" show {{ .Token }};
+// Email OTP Length = CODE_LENGTH; minimum password length 8.
 
 const RESEND_SECONDS = 30;
 const validEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -30,7 +33,9 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
     void getClient().rpc("site_mode").then(({ data }) => { if (live && data === "open") setPrelaunch(false); });
     return () => { live = false; };
   }, []);
-  const [step, setStep] = useState<"email" | "code">("email");
+  const [step, setStep] = useState<"email" | "code" | "newpw">("email");
+  // Which email the code came from: a sign-in code, a new account's confirmation, or a password reset.
+  const [codeKind, setCodeKind] = useState<"email" | "signup" | "recovery">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,13 +76,16 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
         if (/password/i.test(e2.message)) return setError("Please choose a stronger password: at least 8 characters, not easy to guess.");
         return setError("We couldn't create your account. Please try again.");
       }
-      if (!data.session) { setBusy(false); setMode("login"); return setError("Your account is made. Please log in."); }
+      // Supabase hides whether an email is taken: an existing account comes back with no identities and no email sent.
+      if (data.user && data.user.identities?.length === 0) { setBusy(false); setMode("login"); return setError("You already have an account with this email. Log in instead."); }
+      if (!data.session) { setBusy(false); setEmail(v); return toCode("signup"); }
     } else {
       const { error: e2 } = await sb.auth.signInWithPassword({ email: v, password });
       if (e2) {
         setBusy(false);
         return setError(e2.status === 429 ? "Too many tries. Please wait a minute and try again."
-          : "That email and password don't match. Joined with Google before? Use Continue with Google.");
+          : /confirm/i.test(e2.message) ? "Please confirm your email first: tap Forgot your password? to get a new code."
+          : "That email and password don't match. Joined with Google before? Use Continue with Google. No password yet? Tap Forgot your password?");
       }
     }
     // Full page load: the session cookie just changed, so every server check should see it fresh.
@@ -108,54 +116,80 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
     setError(j?.error ?? "We couldn't sign you in. Please try again.");
   }
 
-  async function sendCode(e?: React.FormEvent) {
-    e?.preventDefault();
-    const v = email.trim().toLowerCase();
-    if (!validEmail(v)) return setError("Please check this email address.");
-    setBusy(true);
-    setError(null);
-    const { error } = await getClient().auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } });
-    setBusy(false);
-    if (error) {
-      setError(error.status === 429 ? "Too many tries. Please wait a minute and try again." : "We couldn't send the code. Please try again.");
-      return;
-    }
-    setEmail(v);
+  function toCode(kind: "email" | "signup" | "recovery") {
+    setCodeKind(kind);
     setStep("code");
     setCode("");
     setWait(RESEND_SECONDS);
     setTimeout(() => codeRef.current?.focus(), 50);
   }
 
+  // Sends (or re-sends) the email for `kind`. Unknown emails get no reset email, but we don't say so (no account lookup).
+  async function sendCode(e?: React.FormEvent, kind: "email" | "signup" | "recovery" = step === "code" ? codeKind : "email") {
+    e?.preventDefault();
+    const v = email.trim().toLowerCase();
+    if (!validEmail(v)) return setError(kind === "recovery" ? "Enter your email above, then tap Forgot your password?" : "Please check this email address.");
+    setBusy(true);
+    setError(null);
+    const auth = getClient().auth;
+    const { error } = kind === "recovery" ? await auth.resetPasswordForEmail(v)
+      : kind === "signup" ? await auth.resend({ type: "signup", email: v })
+      : await auth.signInWithOtp({ email: v, options: { shouldCreateUser: true } });
+    setBusy(false);
+    if (error) {
+      setError(error.status === 429 ? "Too many tries. Please wait a minute and try again." : "We couldn't send the email. Please try again.");
+      return;
+    }
+    setEmail(v);
+    toCode(kind);
+  }
+
   async function verify(value: string) {
     setBusy(true);
     setError(null);
-    const { error } = await getClient().auth.verifyOtp({ email, token: value, type: "email" });
+    const { error } = await getClient().auth.verifyOtp({ email, token: value, type: codeKind });
     if (error) {
       setBusy(false);
       setError("That code didn't work. Check it, or send a new one.");
       return;
     }
+    if (codeKind === "recovery") { setBusy(false); setPassword(""); setShowPw(false); setStep("newpw"); return; }
     // Full page load: the session cookie just changed, so every server check should see it fresh.
     window.location.assign(next);
   }
 
+  // After a reset code: the person is signed in; they choose the password they'll use from now on.
+  async function savePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (password.length < 8) return setError("Your password needs at least 8 characters.");
+    setBusy(true);
+    setError(null);
+    const { error } = await getClient().auth.updateUser({ password });
+    if (error) {
+      setBusy(false);
+      return setError(/different|same/i.test(error.message) ? "That's your current password. Choose a new one, or just continue."
+        : /password/i.test(error.message) ? "Please choose a stronger password: at least 8 characters, not easy to guess."
+        : "We couldn't save your password. Please try again.");
+    }
+    window.location.assign(next);
+  }
+
   function onCode(v: string) {
-    const digits = v.replace(/\D/g, "").slice(0, 8);
+    const digits = v.replace(/\D/g, "").slice(0, CODE_LENGTH);
     setCode(digits);
     setError(null);
-    if (digits.length === 6 && !busy) verify(digits);
+    if (digits.length === CODE_LENGTH && !busy) verify(digits);
   }
 
   return (
     <div className="app-frame">
       <div className="px-4 pt-4">
-        {step === "email" ? (
+        {step !== "code" ? (
           <Link href="/" aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface">
             <BackIcon />
           </Link>
         ) : (
-          <button type="button" aria-label="Back" onClick={() => { setStep("email"); setError(null); }} className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface">
+          <button type="button" aria-label="Back" onClick={() => { setStep("email"); setError(null); setCode(""); }} className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface">
             <BackIcon />
           </button>
         )}
@@ -169,7 +203,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
             <div>
               <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">{prelaunch ? "Beta tester sign in" : betaCode || useCode ? "Log in or join" : mode === "login" ? "Welcome back" : "Create your account"}</h1>
               <p className="mt-1.5 text-[14px] leading-normal text-muted">{betaCode ? (google ? "Continue with Google, or use the email you were invited with and your beta code." : "Use the email you were invited with and the beta code we gave you.")
-                : useCode ? "We\u2019ll email you a 6-digit code. No password to remember."
+                : useCode ? `We\u2019ll email you a ${CODE_LENGTH}-digit code. No password to remember.`
                 : mode === "login" ? "Log in with your email and password." : "Choose a password with at least 8 characters. 18+ only."}</p>
             </div>
             {!betaCode && !useCode && (
@@ -255,7 +289,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 </button>
               )}
               {!betaCode && !useCode && mode === "login" && (
-                <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Reset my Nayboro password")}`} className="-mt-2 flex min-h-11 items-center justify-center text-xs font-semibold text-muted underline">Forgot your password? Email us</a>
+                <button type="button" disabled={busy} onClick={() => sendCode(undefined, "recovery")} className="-mt-2 min-h-11 text-xs font-semibold text-muted underline">Forgot your password?</button>
               )}
               {!betaCode && EMAIL_CODES && (
                 <button type="button" onClick={() => { setUseCode((u) => !u); setError(null); }} className="-mt-2 min-h-11 text-xs font-semibold text-muted underline">{useCode ? "Use a password instead" : "Email me a code instead"}</button>
@@ -268,16 +302,16 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
               )}
             </div>
           </form>
-        ) : (
+        ) : step === "code" ? (
           <div className="flex flex-1 flex-col gap-5">
             <div>
-              <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">Check your email</h1>
+              <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">{codeKind === "signup" ? "Confirm your email" : codeKind === "recovery" ? "Reset your password" : "Check your email"}</h1>
               <p className="mt-1.5 text-[14px] leading-normal text-muted">
-                We sent a code to <b className="text-ink">{email}</b>. It can take a minute. Check spam too.
+                {codeKind === "recovery" ? "If there\u2019s an account for " : "We sent a code to "}<b className="text-ink">{email}</b>{codeKind === "recovery" ? ", we sent it a code." : codeKind === "signup" ? " to check it\u2019s yours." : "."} It can take a minute. Check spam too.
               </p>
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="code" className="text-[12px] font-bold">6-digit code</label>
+              <label htmlFor="code" className="text-[12px] font-bold">{CODE_LENGTH}-digit code</label>
               <input
                 id="code"
                 ref={codeRef}
@@ -286,23 +320,53 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 pattern="[0-9]*"
                 value={code}
                 onChange={(e) => onCode(e.target.value)}
-                placeholder="••••••"
+                placeholder={"\u2022".repeat(CODE_LENGTH)}
                 className="h-[58px] w-full rounded-[18px] border-2 border-line bg-surface px-4 text-center font-display text-[22px] font-extrabold tracking-[10px] outline-none focus:border-green"
               />
               {error && <span role="alert" className="text-[12px] font-semibold text-warn">{error}</span>}
             </div>
             <div className="flex items-center justify-between">
-              <button type="button" onClick={() => setStep("email")} className="min-h-11 text-sm font-bold text-green">Use a different email</button>
+              <button type="button" onClick={() => { setStep("email"); setError(null); setCode(""); }} className="min-h-11 text-sm font-bold text-green">Use a different email</button>
               <button type="button" disabled={wait > 0 || busy} onClick={() => sendCode()} className="min-h-11 text-sm font-bold text-green disabled:text-muted">
                 {wait > 0 ? `Send again in ${wait}s` : "Send a new code"}
               </button>
             </div>
             <div className="flex-1" />
-            <button type="button" disabled={busy || code.length < 6} onClick={() => verify(code)} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
+            <button type="button" disabled={busy || code.length < CODE_LENGTH} onClick={() => verify(code)} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
               {busy ? "Checking..." : "Continue"}
             </button>
-            {!busy && code.length < 6 && <span className="text-center text-xs font-semibold text-muted">Enter the 6-digit code from the email.</span>}
+            {!busy && code.length < CODE_LENGTH && <span className="text-center text-xs font-semibold text-muted">Enter the {CODE_LENGTH}-digit code from the email.</span>}
           </div>
+        ) : (
+          <form onSubmit={savePassword} className="flex flex-1 flex-col gap-5" noValidate>
+            <div>
+              <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.5px]">Choose a new password</h1>
+              <p className="mt-1.5 text-[14px] leading-normal text-muted">You&apos;re signed in as <b className="text-ink">{email}</b>. Use this password next time you log in.</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="newpw" className="text-[12px] font-bold">New password</label>
+              <div className="relative">
+                <input
+                  id="newpw"
+                  type={showPw ? "text" : "password"}
+                  autoComplete="new-password"
+                  autoFocus
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); setError(null); }}
+                  aria-describedby="newpw-hint"
+                  className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface pl-4 pr-[72px] text-base outline-none focus:border-green"
+                />
+                <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-1 my-auto flex h-11 min-w-11 items-center justify-center px-2.5 text-[13px] font-bold text-green">{showPw ? "Hide" : "Show"}</button>
+              </div>
+              <span id="newpw-hint" className="text-[12px] text-muted">At least 8 characters.</span>
+              {error && <span role="alert" className="text-[12px] font-semibold text-warn">{error}</span>}
+            </div>
+            <div className="flex-1" />
+            <button type="submit" disabled={busy || !password} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
+              {busy ? "Saving..." : "Save password"}
+            </button>
+          </form>
         )}
       </div>
     </div>

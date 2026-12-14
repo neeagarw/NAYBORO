@@ -34,6 +34,8 @@ def session(uid, email):
             "refresh_token": f"r-{uid}|{email}", "user": user_obj(uid, email)}
 
 PASSWORDS: dict[str, str] = {}
+# "Confirm email" is on in production (Dec 13): a new account gets no session until its emailed code (123456 here) is typed.
+UNCONFIRMED: set[str] = set()
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -75,7 +77,8 @@ class H(BaseHTTPRequestHandler):
     def auth(self, m, p):
         b = self.body()
         j = json.loads(b) if b else {}
-        if p.startswith("otp"):
+        if p.startswith("otp") or p.startswith("recover") or p.startswith("resend"):
+            LOG.write(f"EMAIL {p.split('?')[0]} {j.get('email', '')}\n"); LOG.flush()
             return self.send(200, {})
         # Email + password (Dec 13). Passwords live in memory; accounts made another way (code, Google, psql) have none
         # yet, so their first password login sets it, like a test account would have one.
@@ -86,13 +89,16 @@ class H(BaseHTTPRequestHandler):
             if exists: return self.send(422, {"code": 422, "error_code": "user_already_exists", "msg": "User already registered"})
             subprocess.run(["psql", "-d", "e2e", "-qc", f"insert into auth.users (id, email) values ('{uid}', '{email}') on conflict do nothing"], check=True)
             PASSWORDS[email] = j["password"]
-            return self.send(200, session(uid, email))
+            UNCONFIRMED.add(email)
+            return self.send(200, {**user_obj(uid, email), "email_confirmed_at": None, "identities": [{"id": uid, "provider": "email"}]})
         if p.startswith("token") and "grant_type=password" in p:
             email = j.get("email", "").lower(); uid = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
             exists = subprocess.run(["psql", "-d", "e2e", "-qtAc", f"select count(*) from auth.users where id = '{uid}'"], capture_output=True, text=True).stdout.strip() != "0"
             pw = j.get("password", "")
             if not exists or PASSWORDS.setdefault(email, pw) != pw:
                 return self.send(400, {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"})
+            if email in UNCONFIRMED:
+                return self.send(400, {"code": 400, "error_code": "email_not_confirmed", "msg": "Email not confirmed"})
             return self.send(200, session(uid, email))
         if p.startswith("admin/users") and m == "POST":   # beta-code sign-in: make sure the account exists
             email = j["email"]; uid = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
@@ -110,7 +116,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, session(uid, email))
         if p.startswith("verify"):
             if j.get("token") != "123456": return self.send(403, {"code": 403, "error_code": "otp_expired", "msg": "Token has expired or is invalid"})
-            email = j["email"]; uid = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
+            email = j["email"].lower(); UNCONFIRMED.discard(email); uid = str(uuid.uuid5(uuid.NAMESPACE_URL, email))
             subprocess.run(["psql", "-d", "e2e", "-qc",
                             f"insert into auth.users (id, email) values ('{uid}', '{email}') on conflict do nothing"], check=True)
             return self.send(200, session(uid, email))
@@ -122,6 +128,9 @@ class H(BaseHTTPRequestHandler):
         if p.startswith("user"):
             c = self.claims()
             if not c or c.get("role") != "authenticated": return self.send(401, {"code": 401, "msg": "invalid JWT"})
+            if m == "PUT" and "password" in j:
+                if len(j["password"]) < 8: return self.send(422, {"code": 422, "error_code": "weak_password", "msg": "Password should be at least 8 characters."})
+                PASSWORDS[c.get("email", "").lower()] = j["password"]
             return self.send(200, user_obj(c["sub"], c.get("email")))
         if p.startswith("logout"): return self.send(204)
         self.send(404, {"msg": "auth route"})

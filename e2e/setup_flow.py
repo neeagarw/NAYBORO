@@ -23,7 +23,7 @@ with sync_playwright() as p:
     expect(pg.get_by_role('heading', name=re.compile('Create your account|Beta tester sign in'))).to_be_visible()
     pg.get_by_role('tab', name='Log in', exact=True).click()
     expect(pg.get_by_role('tab', name='Log in', exact=True)).to_have_attribute('aria-selected', 'true')
-    expect(pg.get_by_role('button', name='Send me a code')).to_have_count(0)      # codes are off until email works
+    expect(pg.get_by_role('button', name='Email me a code instead')).to_be_visible()   # codes are an option again (Dec 13)
     pg.get_by_label('Email', exact=True).fill('neeraj@example.com'); pg.get_by_label('Password', exact=True).fill('whatever-123')
     pg.get_by_role('button', name='Log in', exact=True).click()
     expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()   # no account yet
@@ -34,6 +34,12 @@ with sync_playwright() as p:
     show = pg.get_by_role('button', name='Show password'); show.click()
     expect(pg.get_by_label('Password', exact=True)).to_have_attribute('type', 'text'); pg.get_by_role('button', name='Hide password').click()
     pg.get_by_label('Password', exact=True).fill('Nayboro-test-1'); pg.get_by_role('button', name='Create account', exact=True).click()
+    # "Confirm email" is on: the account waits for the emailed code; a wrong one is refused, a new one can be sent
+    expect(pg.get_by_role('heading', name='Confirm your email')).to_be_visible(); shot(pg,'02b_confirm_email')
+    expect(pg.get_by_text('neeraj@example.com', exact=True)).to_be_visible()
+    pg.get_by_label('6-digit code').fill('000000'); expect(pg.get_by_text("That code didn't work")).to_be_visible()
+    expect(pg.get_by_role('button', name=re.compile('Send again in'))).to_be_disabled()
+    pg.get_by_label('6-digit code').fill('123456')
     expect(pg).to_have_url(re.compile(r'setup$'))
     # 1 of 3: you. Continue waits for a name and the 18+ box.
     expect(pg.get_by_role('button', name='Continue')).to_be_disabled()
@@ -130,6 +136,24 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Log in', exact=True).click(); expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()
     pg.get_by_label('Password', exact=True).fill('Nayboro-test-1'); pg.get_by_role('button', name='Log in', exact=True).click()
     expect(pg).to_have_url(re.compile(r'/people$'))
+    # Forgot your password? A code by email, then a new password; the old one stops working
+    pg.goto(B + '/you'); pg.get_by_role('button', name='Log out').click(); expect(pg).to_have_url(B+'/')
+    pg.goto(B + '/login?next=%2Fpeople')
+    pg.get_by_role('button', name='Forgot your password?').click(); expect(pg.get_by_text('Enter your email above, then tap Forgot your password?')).to_be_visible()
+    pg.get_by_label('Email', exact=True).fill('neeraj@example.com'); pg.get_by_role('button', name='Forgot your password?').click()
+    expect(pg.get_by_role('heading', name='Reset your password')).to_be_visible(); shot(pg,'12a_reset_code')
+    pg.get_by_label('6-digit code').fill('123456')
+    expect(pg.get_by_role('heading', name='Choose a new password')).to_be_visible()
+    pg.get_by_label('New password').fill('short'); pg.get_by_role('button', name='Save password').click()
+    expect(pg.get_by_text('Your password needs at least 8 characters.')).to_be_visible()
+    pg.get_by_label('New password').fill('Nayboro-new-22'); shot(pg,'12b_new_password'); pg.get_by_role('button', name='Save password').click()
+    expect(pg).to_have_url(re.compile(r'/people$'))
+    pg.goto(B + '/you'); pg.get_by_role('button', name='Log out').click(); expect(pg).to_have_url(B+'/')
+    pg.goto(B + '/login?next=%2Fpeople')
+    pg.get_by_label('Email', exact=True).fill('neeraj@example.com'); pg.get_by_label('Password', exact=True).fill('Nayboro-test-1')
+    pg.get_by_role('button', name='Log in', exact=True).click(); expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()
+    pg.get_by_label('Password', exact=True).fill('Nayboro-new-22'); pg.get_by_role('button', name='Log in', exact=True).click()
+    expect(pg).to_have_url(re.compile(r'/people$'))
     pg.goto(B + '/you/settings'); pg.get_by_role('button', name='Delete account').click()
     expect(pg.get_by_role('heading', name='Delete your account?')).to_be_visible(); shot(pg,'12_delete_confirm')
     pg.get_by_role('button', name='Keep my account').click(); expect(pg.get_by_role('button', name='Delete account')).to_be_visible()   # back out safely
@@ -138,5 +162,11 @@ with sync_playwright() as p:
     left = subprocess.run(['psql','-d','e2e','-tAc',"select (select count(*) from auth.users where email='neeraj@example.com') + (select count(*) from waitlist where email='neeraj@example.com')"],capture_output=True,text=True).stdout.strip()
     assert left == '0', f'left behind: {left}'
     pg.goto(B+'/people'); expect(pg).to_have_url(re.compile(r'login\?next=%2Fpeople$'))   # signed out
+    # "Email me a code instead": no password; the same code makes a new account
+    pg.get_by_role('button', name='Email me a code instead').click()
+    expect(pg.get_by_label('Password', exact=True)).to_have_count(0)
+    pg.get_by_label('Email', exact=True).fill('codeperson@example.com'); pg.get_by_role('button', name='Send me a code').click()
+    expect(pg.get_by_role('heading', name='Check your email')).to_be_visible()
+    pg.get_by_label('6-digit code').fill('123456'); expect(pg).to_have_url(re.compile(r'/setup$'))
     print('ALL STEPS PASSED'); print('browser errors:', errs or 'none')
     b.close()
