@@ -333,7 +333,7 @@ function Seed({ team, waiting, seed, busy, run, toast }: {
     <>
       <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-3.5">
         <b className="text-[15px]">Nayboro Team accounts</b>
-        <span className="text-[12px] text-muted">Real team members who post the seeded questions and answers (3 to 5). Their profile shows a small &ldquo;Nayboro Team&rdquo; badge; their posts look like anyone&apos;s.</span>
+        <span className="text-[12px] text-muted">Real team members who post the seeded questions and answers (3 to 5). Their profile and their posts show a small &ldquo;Nayboro Team&rdquo; badge.</span>
         {team.map((t) => (
           <div key={t.id} className="flex items-center justify-between gap-2 border-t border-line-soft pt-2 text-sm">
             <span className="flex min-w-0 flex-col"><b>{t.display_name}</b><span className="truncate text-xs text-muted">{t.email} · {t.questions} questions · {t.answers} answers</span></span>

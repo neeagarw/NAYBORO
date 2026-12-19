@@ -3,6 +3,7 @@ import { ScreenSkeleton } from "@/components/Skeleton";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/user";
 import { createClient } from "@/lib/supabase/server";
+import { isBetaSite, publicSiteUrl } from "@/lib/store";
 import { SetupFlow, type Area, type InterestGroup, type Place, type Initial } from "./SetupFlow";
 
 export const metadata = { title: "Set up your profile" };
@@ -21,7 +22,7 @@ async function Setup({ searchParams }: { searchParams: Promise<{ step?: string }
   const { step } = await searchParams;
   const supabase = await createClient();
   const user = await getUser();
-  if (!user) redirect("/login?next=/setup");
+  if (!user) redirect("/?next=%2Fsetup");
   const { data: allowed } = await supabase.rpc("can_enter");
   if (!allowed) redirect("/?notyet=1");
   // Finished accounts never see the sign-up wizard again: editing has its own screens.
@@ -84,5 +85,5 @@ async function Setup({ searchParams }: { searchParams: Promise<{ step?: string }
   const full = (meta.full_name ?? meta.name ?? "").trim();
   const gFirst = (meta.given_name ?? full.split(/\s+/)[0] ?? "").slice(0, 40);
   const gLast = (meta.family_name ?? (full.includes(" ") ? full.slice(full.indexOf(" ") + 1) : "")).slice(0, 40);
-  return <SetupFlow key={key} startStep={startStep} userId={user.id} initialArea={initialArea ?? prefill?.area ?? null} prefillRoot={prefill?.root ?? null} prefillFirst={prefill?.first || gFirst} prefillLast={gLast} groups={groups} initial={initial} minInterests={setting("min_interests", 3)} maxHometowns={setting("max_hometowns", 3)} />;
+  return <SetupFlow key={key} startStep={startStep} userId={user.id} initialArea={initialArea ?? prefill?.area ?? null} prefillRoot={prefill?.root ?? null} prefillFirst={prefill?.first || gFirst} prefillLast={gLast} groups={groups} initial={initial} minInterests={setting("min_interests", 3)} maxHometowns={setting("max_hometowns", 3)} inviteBase={isBetaSite() ? publicSiteUrl() : ""} />;
 }

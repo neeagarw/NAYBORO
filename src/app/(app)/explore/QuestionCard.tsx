@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTeamIds } from "@/lib/team";
 import { LinkText } from "@/components/LinkText";
 import { useState } from "react";
 import { getClient } from "@/lib/supabase/client";
@@ -21,6 +22,7 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
   /** On the question's own page every answer shows, with no toggle. */
   detail?: boolean;
 }) {
+  const team = useTeamIds();
   // Feed card (design, Dec 11): who and when, the topic on the right, the question, two lines of details, then
   // ♡ likes · 💬 answers · Share. Answers live on the question page; the 💬 button opens it with the answer box ready.
   const like = useQuestionLike(q.id);
@@ -48,7 +50,7 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
           : <Avatar id={q.author_id ?? q.id} name={q.author_name} url={q.author_photo ? photos[q.author_photo] ?? null : null} size={32} radius={999} />}
         <span className="flex min-w-[5.5rem] flex-1 flex-col leading-tight">
           {q.is_mine && q.is_anonymous ? <b className="text-[13px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
-            <Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="truncate text-[13px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>
+            <span className="flex min-w-0 items-center"><Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="truncate text-[13px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>{team.has(q.author_id) && <TeamBadge />}</span>
           ) : <b className="text-[13px]">{q.author_name}</b>}
           <span className="whitespace-nowrap text-[12px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}</span>
         </span>
@@ -125,6 +127,7 @@ export function InlineAnswer({ q, act, autoFocus = false, onDone }: { q: Questio
 /** One answer. Feed: a Facebook-style bubble (photo, then name and text in a grey bubble, then time · Helpful · ⋯).
  *  Question page: a card of its own. */
 export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos: Record<string, string>; act: QuestionActions; card?: boolean }) {
+  const team = useTeamIds();
   const [open, setOpen] = useState(false);
   // null = no reply box; otherwise the text it opens with ("@Priya S. " when you reply to someone, like Facebook).
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -152,7 +155,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
         <span aria-hidden="true" className="mt-0.5 flex-none"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="self-start rounded-[18px] bg-ground px-3 py-2">
-            <Link href={href} className="text-[12px] font-bold underline-offset-2 hover:underline">{a.is_mine ? "You" : a.display_name}</Link>
+            <Link href={href} className="text-[12px] font-bold underline-offset-2 hover:underline">{a.is_mine ? "You" : a.display_name}</Link>{team.has(a.author_id) && <TeamBadge />}
             <p className={`m-0 whitespace-pre-wrap text-[13px] leading-[1.4] ${long && !open ? "line-clamp-4" : ""}`}><LinkText text={a.body} /></p>
             {long && <button onClick={() => setOpen((o) => !o)} className="-my-2 inline-flex min-h-11 items-center text-[12px] font-bold text-slate">{open ? "See less" : "See more"}</button>}
           </div>
@@ -175,7 +178,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
             <Link href={href} className="group flex min-w-0 flex-1 items-center gap-2">
               <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="text-[13px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>
+                <span className="flex items-center"><span className="text-[13px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>{team.has(a.author_id) && <TeamBadge />}</span>
                 <span className="text-[12px] text-muted"><span className="sr-only">, </span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
               </span>
             </Link>
@@ -195,6 +198,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
 /** Replies under an answer (one level, like replies to a comment): small bubbles, "View N more replies",
  *  and a small reply box when you tap Reply. Your own reply can be deleted; anyone else's can be reported. */
 function ReplyThread({ answer, act, replyTo, onReply, onDone, card }: { answer: Answer; act: QuestionActions; replyTo: string | null; onReply: (start: string) => void; onDone: () => void; card: boolean }) {
+  const team = useTeamIds();
   const { replies, reload } = useReplies(answer.id);
   const [all, setAll] = useState(false);
   const shown = all ? replies : replies.slice(-2);
@@ -216,7 +220,7 @@ function ReplyThread({ answer, act, replyTo, onReply, onDone, card }: { answer: 
           <span aria-hidden="true" className="mt-0.5 flex-none"><Avatar id={r.author_id} name={r.display_name} url={null} size={22} radius={999} /></span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div className="self-start rounded-[16px] bg-ground px-2.5 py-1.5">
-              <Link href={r.is_mine ? "/you" : `/p/${r.author_id}`} className="text-[12px] font-bold underline-offset-2 hover:underline">{r.is_mine ? "You" : r.display_name}</Link>
+              <Link href={r.is_mine ? "/you" : `/p/${r.author_id}`} className="text-[12px] font-bold underline-offset-2 hover:underline">{r.is_mine ? "You" : r.display_name}</Link>{team.has(r.author_id) && <TeamBadge />}
               <p className="m-0 whitespace-pre-wrap text-[13px] leading-[1.4]"><LinkText text={r.body} /></p>
             </div>
             <span className="flex items-center gap-3 pl-2.5 text-[11px] text-muted">
@@ -449,4 +453,9 @@ export function useQuestionActions({ setAnswers, onHidden, onAnswered, onEdited,
     editAnswer: (a) => { setEditing({ kind: "answer", a }); setEditText(a.body); }, toggleHelpful,
     report: setReporting, reported, sheets,
   };
+}
+
+/** "Nayboro Team" next to a Team member's name on posts (Dec 19). */
+function TeamBadge() {
+  return <span className="ml-1 inline-flex flex-none items-center rounded-full bg-green-tint px-1.5 py-px align-middle text-[10px] font-bold text-green">Nayboro Team</span>;
 }

@@ -37,7 +37,8 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
   const [loadingQs, setLoadingQs] = useState(false);
   const [toast, toastNode] = useToast();
   const [tab, setTab] = useState(initialTab);
-  // The Ask button shrinks to a round "+" while scrolling down (covers less), and opens up again on the way up.
+  // The Ask button steps out of the way while scrolling down (it used to sit on cards' titles and Share), and comes
+  // back on the way up or at the top (Dec 19 review).
   const mainRef = useRef<HTMLElement>(null);
   const [compactAsk, setCompactAsk] = useState(false);
   useEffect(() => {
@@ -299,9 +300,9 @@ export function ExploreClient({ chipTopics, initialTab, initialEChip = "All", in
 
       {leaving.panel}
       {tab === "q" && qList.length > 0 && (
-        <Link href="/explore/ask" aria-label="Ask a question"
-          className={`pointer-coarse:[body:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus)_&]:hidden absolute bottom-[calc(76px+env(safe-area-inset-bottom))] right-5 z-[2] flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] transition-[width,padding] duration-200 motion-reduce:transition-none ${compactAsk ? "w-14 px-0" : "w-[112px] pl-[16px] pr-[20px]"}`}>
-          <PlusIcon /><span className={compactAsk ? "sr-only" : "whitespace-nowrap"}>Ask</span>
+        <Link href="/explore/ask" aria-label="Ask a question" aria-hidden={compactAsk || undefined} tabIndex={compactAsk ? -1 : undefined}
+          className={`pointer-coarse:[body:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus)_&]:hidden absolute bottom-[calc(76px+env(safe-area-inset-bottom))] right-5 z-[2] flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-green text-base font-bold text-white shadow-[0_8px_20px_rgba(30,107,74,.35)] w-[112px] pl-[16px] pr-[20px] transition-[transform,opacity] duration-200 motion-reduce:transition-none ${compactAsk ? "pointer-events-none translate-y-[140%] opacity-0" : ""}`}>
+          <PlusIcon /><span className="whitespace-nowrap">Ask</span>
         </Link>
       )}
 

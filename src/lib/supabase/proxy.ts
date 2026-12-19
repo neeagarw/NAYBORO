@@ -8,7 +8,8 @@ const PUBLIC = [/^\/$/, /^\/login$/, /^\/auth\//, /^\/api\//, /^\/unsubscribed$/
 
 /**
  * Refreshes the Supabase session cookie on every request and sends signed-out
- * visitors to /login (keeping where they were going in ?next=).
+ * visitors to the home page (keeping where they were going in ?next=). Dec 19: a shared link to /explore used to
+ * land new people on "Welcome back" with no pitch; the home page explains Nayboro and has passwordless joining.
  * The "finished setup?" check lives in src/app/(app)/layout.tsx, not here.
  */
 export async function updateSession(request: NextRequest) {
@@ -41,7 +42,7 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = "/";
     url.search = `?next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(url);
   }

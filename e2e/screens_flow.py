@@ -639,7 +639,7 @@ with sync_playwright() as p:
     Bp.goto(B + "/explore?tab=events"); ev = Bp.locator("main:visible")
     ev.locator("article").filter(has_text="ICE! at Gaylord Texan").first.click(position={"x": 120, "y": 30})
     expect(Bp.get_by_role("link", name=re.compile(r"^Tickets"))).to_have_attribute("href", re.compile("gaylordtexan"))   # links say where they go
-    # A team member's profile shows the badge; their posts don't
+    # A team member's profile shows the badge, and so do their posts (Dec 19)
     Bp.goto(B + "/p/d0000000-0000-0000-0000-000000000004")
     expect(Bp.get_by_text("Nayboro Team")).to_be_visible(); expect(Bp.get_by_text("Part of the team that runs Nayboro.")).to_be_visible()
     # Team profile layout (design, Dec 9): no Joined / New here / in-common / interests; a plain "Say hi"
@@ -648,7 +648,23 @@ with sync_playwright() as p:
     expect(Bp.get_by_role("button", name="Say hi", exact=True)).to_be_visible()
     expect(Bp.get_by_role("button", name="More options", exact=False)).to_be_visible()   # block and report stay one tap away
     shot(Bp, "s20_team_profile")
-    Bp.goto(B + "/explore"); expect(Bp.locator("main:visible")).not_to_contain_text("Nayboro Team")
+    Bp.goto(B + "/explore"); expect(Bp.locator("main:visible").get_by_text("Nayboro Team").first).to_be_visible()   # Team posts are labelled (Dec 19)
+
+    # ── "Someone from your state just joined near you" (Dec 19): one email; never for a hidden hometown ──
+    psql("update notifications set sent_at = now() where sent_at is null")
+    nisha = "d0000000-0000-0000-0000-000000000007"
+    psql(f"update profiles set onboarded_at = null where id = '{nisha}'"); psql(f"update profiles set onboarded_at = now() where id = '{nisha}'")
+    status, res = dispatch(); assert status == 200, res
+    got = [m for m in emails() if m["subject"] == "Nisha T. from Rajasthan just joined near Allen on Nayboro"]
+    assert got, [m["subject"] for m in emails()[-5:]]                                  # members from Rajasthan around DFW
+    mail = got[-1]
+    # one a day at most: whoever already heard about someone today is not emailed again
+    assert psql("select count(*) from (select recipient_id from notifications where kind = 'neighbor' and created_at > now() - interval '20 hours' group by 1 having count(*) > 1) x") == "0"
+    assert f"/p/{nisha}" in mail["html"] and "Say hi" in mail["html"]
+    priya = psql("select id from profiles where id::text like 'd0000000%' and first_name = 'Priya'")
+    psql(f"update profiles set root_level = 'hidden', onboarded_at = null where id = '{priya}'"); psql(f"update profiles set onboarded_at = now() where id = '{priya}'")
+    assert psql(f"select count(*) from notifications where kind = 'neighbor' and actor_id = '{priya}'") == "0"
+    psql(f"update profiles set root_level = 'city' where id = '{priya}'")
 
     # ── Nationwide: someone in Fremont, CA uses "Find my city" ──
     c_ctx = browser.new_context(viewport={"width": 400, "height": 860}, geolocation={"latitude": 37.5485, "longitude": -121.9886}, permissions=["geolocation"])
@@ -674,7 +690,9 @@ with sync_playwright() as p:
     for i in ["Running", "Cooking", "Book club"]: C.get_by_role("button", name=i, exact=True).click()
     C.get_by_role("button", name="Finish").click()
     expect(C.get_by_role("heading", name="You're in, Maya!")).to_be_visible()
-    C.get_by_role("button", name="Start exploring").click(); expect(C).to_have_url(re.compile(r"/explore$"))
+    expect(C.get_by_text("You're one of the first here.", exact=False)).to_be_visible()     # nobody from Maharashtra in the Bay Area yet
+    C.get_by_role("button", name="See everyone near you").click(); expect(C).to_have_url(re.compile(r"/people$"))
+    C.goto(B + "/explore")
     expect(C.locator("main:visible")).not_to_contain_text("methi and curry leaves")   # DFW questions stay in DFW
     C.goto(B + "/people"); expect(C.locator("main:visible")).not_to_contain_text("Kavya")   # DFW people are a different community
     C.goto(B + "/explore/ask"); expect(C.get_by_text("Visible to people around Fremont")).to_be_visible()

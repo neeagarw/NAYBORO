@@ -6,6 +6,7 @@ import { getClient } from "@/lib/supabase/client";
 import { LogoMark } from "@/components/Logo";
 import { shrinkImage } from "@/lib/geo";
 import { APP, UI } from "@/config/app";
+import { FirstActions } from "./FirstActions";
 
 // Sign-up (Phase 0 redesign): 1 of 3 = you (photo, name, 18+) then location; 2 of 3 = hometown; 3 of 3 = interests.
 // Steps: 0 profile · 1 location · 2 hometown · 3 interests · 4 done.
@@ -29,7 +30,7 @@ function newPhotoPath(userId: string) {
 const PART = [1, 1, 2, 3];
 const VISIBLE = UI.interestsVisible;
 
-export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userId, initialArea, prefillRoot = null, prefillFirst = "", prefillLast = "", groups, initial, minInterests: MIN_INTERESTS, maxHometowns }: { mode?: "flow" | "edit" | "area"; photoUrl?: string | null; startStep?: number; userId: string; initialArea: Area | null; prefillRoot?: Place | null; prefillFirst?: string; prefillLast?: string; groups: InterestGroup[]; initial: Initial | null; minInterests: number; maxHometowns: number }) {
+export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userId, initialArea, prefillRoot = null, prefillFirst = "", prefillLast = "", groups, initial, minInterests: MIN_INTERESTS, maxHometowns, inviteBase = "" }: { inviteBase?: string; mode?: "flow" | "edit" | "area"; photoUrl?: string | null; startStep?: number; userId: string; initialArea: Area | null; prefillRoot?: Place | null; prefillFirst?: string; prefillLast?: string; groups: InterestGroup[]; initial: Initial | null; minInterests: number; maxHometowns: number }) {
   const router = useRouter();
   // The edit screens (/you/edit, /you/area) edit a finished profile; sign-up never does (the 18+ box is never pre-ticked there).
   const editing = !!initial && mode !== "flow";
@@ -203,8 +204,7 @@ export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userI
   else if (step === 2) next = { label: "Continue", disabled: roots.length === 0, onClick: () => go(3) };
   else if (step === 3) next = { label: saving ? "Saving..." : editing ? "Save" : "Finish", disabled: saving || picked.length < MIN_INTERESTS, onClick: finish };
   // Full page load: the profile just changed, so every screen (and this one, if reopened) starts fresh.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate fresh load
-  else next = { label: editing ? "Back to Nayboro" : "Start exploring", disabled: false, onClick: () => window.location.assign("/explore") };
+  else next = { label: editing ? "Back to Nayboro" : "See everyone near you", disabled: false, onClick: () => window.location.assign(editing ? "/explore" : "/people") };
 
   // Edit screens: why Save is greyed out, shown next to it.
   const why = mode === "area" ? (!now ? "Pick your city first." : null)
@@ -439,7 +439,9 @@ export function SetupFlow({ mode = "flow", photoUrl = null, startStep = 0, userI
         )}
 
         {/* ───────── DONE ───────── */}
-        {flow && step === 4 && (
+        {/* Sign-up: one first action (Dec 19 review). Editing keeps the "how your profile looks" card. */}
+        {flow && step === 4 && !editing && <FirstActions first={first} inviteBase={inviteBase} />}
+        {flow && step === 4 && editing && (
           <>
             <LogoMark size={72} />
             <Heading title={editing ? "Profile saved" : `You're in, ${first.trim() || "friend"}!`} lead="Here's how your profile looks to others." />

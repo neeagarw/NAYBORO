@@ -116,6 +116,8 @@ export const EMAIL_CODES = true;
 /** Digits in every emailed code (sign-in, confirm email, reset password).
  *  Must match Supabase → Authentication → Sign In / Providers → Email → "Email OTP Length". */
 export const CODE_LENGTH = 6;
+/** Where the landing page keeps the invite code a visitor arrived with (/r/CODE → /?ref=CODE), until setup claims it. */
+export const REF_KEY = "nayboro_ref";
 /** Support address (Help, and the fallback when an email can't be sent). */
 export const SUPPORT_EMAIL = "nayboro.support@gmail.com";
 

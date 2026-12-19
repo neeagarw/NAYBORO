@@ -17,7 +17,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 async function Gate({ children }: { children: React.ReactNode }) {
   const user = await getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/");
   // Start the tab bar's data now (badge, bell dot, your photo); the page picks it up from cache when it renders.
   void shellData();
 

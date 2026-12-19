@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type Alert = {
   id: number; recipient_id: string; email: string; first_name: string;
-  kind: "hello" | "accepted" | "answer"; actor_name: string | null; detail: string | null; link_path: string;
+  kind: "hello" | "accepted" | "answer" | "neighbor"; actor_name: string | null; detail: string | null; link_path: string;
 };
 
 const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -37,6 +37,11 @@ function line(a: Alert) {
     case "hello": return { title: `${who} said hi`, body: a.detail ? `“${clip(a.detail)}”` : "Open Nayboro to accept or say not now." };
     case "accepted": return { title: `${who} accepted your hello`, body: "You can chat now." };
     case "answer": return { title: `${who} answered your question`, body: a.detail ? `“${clip(a.detail)}”` : "" };
+    case "neighbor": {
+      // detail = "<home state>\t<their city>" (the state you share, never finer than they chose)
+      const [region, city] = (a.detail ?? "").split("\t");
+      return { title: `${who}${region ? ` from ${region}` : ""} just joined${city ? ` near ${city}` : ""}`, body: "Say hi while they're new here." };
+    }
   }
 }
 
@@ -47,8 +52,8 @@ export function buildEmail(items: Alert[]) {
     n === 1 ? `${line(first).title} on Nayboro`
     : items.every((i) => i.kind === "hello") ? `${n} people said hi on Nayboro`
     : `You have ${n} new things on Nayboro`;
-  const cta = n === 1 ? { hello: "See who said hi", accepted: "Open chat", answer: "See the answer" }[first.kind] : "Open Nayboro";
-  const url = `${site()}${n === 1 ? first.link_path : first.kind === "answer" ? "/explore" : "/chats"}`;
+  const cta = n === 1 ? { hello: "See who said hi", accepted: "Open chat", answer: "See the answer", neighbor: "Say hi" }[first.kind] : "Open Nayboro";
+  const url = `${site()}${n === 1 ? first.link_path : first.kind === "answer" ? "/explore" : first.kind === "neighbor" ? "/people" : "/chats"}`;
   const unsub = `${site()}/api/unsubscribe?u=${first.recipient_id}&t=${unsubscribeToken(first.recipient_id)}`;
 
   const rows = items.slice(0, 5).map((i) => {

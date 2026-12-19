@@ -71,7 +71,7 @@ with sync_playwright() as p:
     def signed_out_redirect():
         ctx = browser.new_context(); pg = ctx.new_page()
         for path in ["/explore", "/chats", "/you/settings", f"/p/{UMA}"]:
-            pg.goto(B + path); expect(pg).to_have_url(re.compile(r"/login\?next="))
+            pg.goto(B + path); expect(pg).to_have_url(re.compile(r"/\?next="))
         ctx.close()
     check("Signed out: every private screen sends you to sign-in", signed_out_redirect)
 
@@ -322,7 +322,9 @@ with sync_playwright() as p:
         expect(card.get_by_label("Your answer")).to_be_focused()
         expect(nav).to_be_hidden(); expect(ask.first).to_be_hidden()      # typing: tabs and + step aside
         pg.get_by_role("searchbox").first.blur() if False else pg.evaluate("document.activeElement.blur()")
-        expect(nav).to_be_visible(); expect(ask.first).to_be_visible()
+        expect(nav).to_be_visible()
+        # The + steps aside while scrolling down (it used to cover cards); scrolling back up brings it back
+        pg.mouse.move(200, 300); pg.mouse.wheel(0, -600); expect(ask.first).to_be_visible()
         ctx.close()
     check("Phone keyboard: while typing, the tab bar and + button hide; they come back afterwards", keyboard_hides_tabs)
 
@@ -331,7 +333,7 @@ with sync_playwright() as p:
         ctx = browser.new_context(); pg, _ = sign_in(ctx, "ira2@example.com"); expect(pg).to_have_url(re.compile(r"/(explore|people)"))
         pg.goto(B + "/chats"); pg.goto(B + "/you"); pg.get_by_role("button", name="Log out").click(); expect(pg).to_have_url(B + "/")
         pg.go_back(); pg.wait_for_timeout(800)
-        pg.goto(B + "/chats"); expect(pg).to_have_url(re.compile(r"/login\?next="))
+        pg.goto(B + "/chats"); expect(pg).to_have_url(re.compile(r"/\?next="))
         ctx.close()
     check("Log out: going back to Chats afterwards asks you to sign in", logout_back_button)
 

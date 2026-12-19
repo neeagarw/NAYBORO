@@ -612,3 +612,24 @@ set role anon;
 select event_detail(:'draft_event');
 reset role;
 \set ON_ERROR_STOP 1
+
+\echo '80. New-neighbor email: a hidden hometown never triggers one (expect 0); shown at state level it does (expect 1)'
+reset role;
+delete from notifications where kind = 'neighbor';
+update profiles set root_level = 'hidden', onboarded_at = null where id = '22222222-2222-2222-2222-222222222222';
+update profiles set onboarded_at = now() where id = '22222222-2222-2222-2222-222222222222';
+select count(*) from notifications where kind = 'neighbor' and actor_id = '22222222-2222-2222-2222-222222222222';
+update profiles set root_level = 'state', onboarded_at = null where id = '22222222-2222-2222-2222-222222222222';
+update profiles set onboarded_at = now() where id = '22222222-2222-2222-2222-222222222222';
+select count(*) from notifications where kind = 'neighbor' and actor_id = '22222222-2222-2222-2222-222222222222';
+
+\echo '81. Invite codes: you get your own (expect t); nobody reads anyone''s code or inviter (expect 0); your own code never credits you (expect null)'
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select my_invite_code() is not null;
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+select count(*) from profiles where invite_code is not null or referred_by is not null;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select claim_invite((select my_invite_code()));
+reset role;
+select referred_by from profiles where id = '11111111-1111-1111-1111-111111111111';

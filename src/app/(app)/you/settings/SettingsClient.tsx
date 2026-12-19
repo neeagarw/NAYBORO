@@ -13,7 +13,7 @@ type Place = { city: string; region: string; country: string };
 const SWITCHES: [keyof Prefs, string, string][] = [
   ["answers", "Answers to my questions", "When someone answers or replies"],
   ["hellos", "Hi requests and messages", "New hi and when someone says yes"],
-  ["new_people", "New people from home", "A weekly roundup, never more"],
+  ["new_people", "New people from home", "When someone from your home state joins near you (one email a day at most), plus a weekly roundup"],
   ["events", "Events near me", "New events this weekend"],
 ];
 

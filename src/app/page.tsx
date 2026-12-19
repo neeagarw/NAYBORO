@@ -35,7 +35,7 @@ async function HomeInner({ searchParams }: { searchParams: PageProps<"/">["searc
       Your account and everything in it has been deleted.
     </div>
   ) : null;
-  if (mode === "open") return <>{deleted}<Welcome /></>;
+  if (mode === "open") return <>{deleted}<Welcome google={process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1"} /></>;
   if (isBetaSite()) return <>{deleted}<BetaGate notListedEmail={sp.notyet ? user?.email ?? null : null} joinUrl={publicSiteUrl()} year={year} /></>;
 
   return <>{deleted}<ComingSoon refCode={ref} signedInEmail={sp.notyet ? user?.email ?? null : null} guessedCity={null} year={year} showLogin /></>;

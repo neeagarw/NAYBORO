@@ -15,8 +15,18 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type=='error' and errs.append(m.text)); pg.on('response', lambda r: r.status>=400 and errs.append(f'{r.status} {r.url}'))
-    pg.goto(B+'/'); pg.get_by_role('link', name='Get started').click()
-    expect(pg).to_have_url(re.compile(r'login\?next=%2Fsetup$')); shot(pg,'01_login')
+    # Dec 19: a shared link to an app page lands signed-out people on the home page (the pitch + passwordless join),
+    # never on a bare "Welcome back" login
+    pg.goto(B+'/explore'); expect(pg).to_have_url(re.compile(r'/\?next=%2Fexplore$'))
+    expect(pg.get_by_role('heading', name=re.compile('Find your people'))).to_be_visible()
+    expect(pg.get_by_role('button', name='Join free with your email')).to_be_visible(); shot(pg,'00_landing')
+    expect(pg.get_by_text('We email you when someone from your home state joins near you')).to_be_visible()
+    # A friend's personal invite link (/r/CODE) lands on the same page; the code is credited after setup
+    subprocess.run(['psql','-d','e2e','-qc',"update profiles set invite_code = 'TESTREF1' where id = 'd0000000-0000-0000-0000-000000000007'"],check=True)
+    pg.goto(B+'/r/TESTREF1'); expect(pg).to_have_url(re.compile(r'/\?ref=TESTREF1$'))
+    expect(pg.get_by_role('button', name='Join free with your email')).to_be_visible()
+    # Returning members still have Log in; password accounts are tested there
+    pg.goto(B+'/login?next=%2Fsetup'); shot(pg,'01_login')
     # Email + password (Dec 13): log in by default; new people switch to "Create account"
     # "Get started" opens on Create account; the tabs switch between the two
     expect(pg.get_by_role('tab', name='Create account', exact=True)).to_have_attribute('aria-selected', 'true')
@@ -81,8 +91,19 @@ with sync_playwright() as p:
     for n in ['Tennis','Cricket','Chai meetups']: pg.get_by_role('button', name=n, exact=True).click()
     shot(pg,'07_interests')
     pg.get_by_role('button', name='Finish').click()
-    expect(pg.get_by_text("You're in, Neeraj!")).to_be_visible(); shot(pg,'09_done')
-    pg.get_by_role('button', name='Start exploring').click(); expect(pg).to_have_url(re.compile(r'explore$'))
+    expect(pg.get_by_text("You're in, Neeraj!")).to_be_visible()
+    # One promise, then one first action: say hi to someone from home, answer a question, or invite a friend
+    expect(pg.get_by_text("We'll email you when someone from Rajasthan joins near Garland, or when your question gets an answer.")).to_be_visible()
+    hi = pg.get_by_role('region', name='Say hi to someone from home')
+    expect(hi.get_by_role('link').first).to_contain_text('Both from')
+    expect(pg.get_by_role('region', name='Answer a question').get_by_role('link', name='Answer it')).to_be_visible()
+    inv = pg.get_by_role('region', name='Invite a friend from Rajasthan')
+    expect(inv).to_contain_text(re.compile(r'/r/[A-Z0-9]{8}')); shot(pg,'09_done')
+    me_id = subprocess.run(['psql','-d','e2e','-tAc',"select id from auth.users where email='neeraj@example.com'"],capture_output=True,text=True).stdout.strip()
+    assert subprocess.run(['psql','-d','e2e','-tAc',f"select referred_by from profiles where id='{me_id}'"],capture_output=True,text=True).stdout.strip() == 'd0000000-0000-0000-0000-000000000007'   # the invite was credited
+    # Joining told Rajasthan people around DFW (they get one email)
+    assert int(subprocess.run(['psql','-d','e2e','-tAc',f"select count(*) from notifications where kind='neighbor' and actor_id='{me_id}'"],capture_output=True,text=True).stdout.strip()) > 0
+    pg.get_by_role('button', name='See everyone near you').click(); expect(pg).to_have_url(re.compile(r'/people$'))
     # You tab: card, then Edit (pre-filled), with an About line this time
     pg.get_by_role('link', name='You', exact=True).click()
     expect(pg.get_by_text('From Jaipur · Lives near Dallas–Fort Worth')).to_be_visible(); shot(pg,'11_you')
@@ -128,12 +149,13 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Cancel', exact=True).click(); expect(pg).to_have_url(re.compile(r'/you/settings$'))
     # Log out
     pg.goto(B + '/you'); pg.get_by_role('button', name='Log out').click(); expect(pg).to_have_url(B+'/')
-    pg.goto(B+'/people'); expect(pg).to_have_url(re.compile(r'login\?next=%2Fpeople$'))
+    pg.goto(B+'/people'); expect(pg).to_have_url(re.compile(r'/\?next=%2Fpeople$'))
     # Agreement was recorded with the Terms version
     assert subprocess.run(['psql','-d','e2e','-tAc',"select terms_version is not null and terms_agreed_at is not null from profiles p join auth.users u on u.id=p.id where u.email='neeraj@example.com'"],capture_output=True,text=True).stdout.strip()=='t'
     # Delete my account: everything goes, and it says so
     subprocess.run(['psql','-d','e2e','-qc',"insert into waitlist (email) values ('neeraj@example.com') on conflict do nothing"],check=True)
-    # Logging back in: a wrong password is refused; the right one works
+    # Logging back in (Log in, top of the home page): a wrong password is refused; the right one works
+    pg.get_by_role('link', name='Log in').click(); expect(pg).to_have_url(re.compile(r'/login$'))
     pg.get_by_label('Email', exact=True).fill('neeraj@example.com'); pg.get_by_label('Password', exact=True).fill('Wrong-pass-99')
     pg.get_by_role('button', name='Log in', exact=True).click(); expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()
     pg.get_by_label('Password', exact=True).fill('Nayboro-test-1'); pg.get_by_role('button', name='Log in', exact=True).click()
@@ -163,7 +185,14 @@ with sync_playwright() as p:
     expect(pg.get_by_role('status').filter(has_text='has been deleted')).to_be_visible(); shot(pg,'13_deleted')
     left = subprocess.run(['psql','-d','e2e','-tAc',"select (select count(*) from auth.users where email='neeraj@example.com') + (select count(*) from waitlist where email='neeraj@example.com')"],capture_output=True,text=True).stdout.strip()
     assert left == '0', f'left behind: {left}'
-    pg.goto(B+'/people'); expect(pg).to_have_url(re.compile(r'login\?next=%2Fpeople$'))   # signed out
+    pg.goto(B+'/people'); expect(pg).to_have_url(re.compile(r'/\?next=%2Fpeople$'))   # signed out
+    # Passwordless join from the landing page: a shared /explore link, email, code, then setup
+    pg.goto(B+'/explore'); pg.get_by_label('Your email').fill('landing@example.com')
+    pg.get_by_role('button', name='Join free with your email').click()
+    expect(pg.get_by_role('heading', name='Check your email')).to_be_visible()
+    pg.get_by_label('6-digit code').fill('123456'); expect(pg).to_have_url(re.compile(r'/setup$'))
+    pg.goto(B+'/you'); expect(pg).to_have_url(re.compile(r'/setup$'))   # not set up yet: back to setup
+    pg.context.clear_cookies(); pg.goto(B+'/login')
     # "Email me a code instead": no password; the same code makes a new account
     pg.get_by_role('button', name='Email me a code instead').click()
     expect(pg.get_by_label('Password', exact=True)).to_have_count(0)

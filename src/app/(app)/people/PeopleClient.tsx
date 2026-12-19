@@ -31,7 +31,8 @@ function joinedLine(iso: string) {
   if (days < 30) return `Joined ${Math.floor(days / 7)} ${days < 14 ? "week" : "weeks"} ago`;
   return `Joined in ${new Date(iso).toLocaleString("en-US", { month: "long" })}`;
 }
-const fromLine = (p: Person) => (p.shown_root ? `From ${p.shown_root}` : null);
+/** "From Gujarat · Plano": hometown at the level its owner chose, and the city they live in (Dec 19 review). */
+const fromLine = (p: Person) => [p.shown_root ? `From ${p.shown_root}` : null, p.area_name].filter(Boolean).join(" · ") || null;
 
 const noSubscribe = () => () => {};
 
@@ -121,7 +122,10 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
   // Invites always go to the public site (the beta site is private: friends couldn't get in there).
   const origin = useSyncExternalStore(noSubscribe, () => location.origin, () => "");
   const base = inviteBase || origin;
-  const inviteUrl = base ? `${base}/?ref=invite` : "";
+  // Your personal link (/r/CODE): whoever joins through it is counted as yours (Dec 19).
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => { void getClient().rpc("my_invite_code").then(({ data }) => { if (typeof data === "string") setCode(data); }); }, []);
+  const inviteUrl = base ? (code ? `${base}/r/${code}` : `${base}/?ref=invite`) : "";
   const inviteText = `Join me on Nayboro to meet people from ${counts?.city ?? "home"} around ${metro}: ${inviteUrl}`;
   async function copyInvite() {
     try { await navigator.clipboard.writeText(inviteText); toast("Link copied"); } catch { toast("Couldn't copy. Press and hold the link to copy it."); }

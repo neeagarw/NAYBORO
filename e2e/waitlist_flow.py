@@ -231,7 +231,7 @@ with sync_playwright() as p:
     fresh = browser.new_context().new_page()
     fresh.goto(B + "/")
     expect(fresh.get_by_role("heading", name="Join the waitlist")).to_have_count(0)
-    expect(fresh.get_by_role("link", name=re.compile("Get started|Sign up|Join", re.I)).first).to_be_visible()
+    expect(fresh.get_by_role("button", name="Join free with your email")).to_be_visible()   # passwordless join, right on the page
 
     browser.close()
 
