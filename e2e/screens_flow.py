@@ -331,7 +331,7 @@ with sync_playwright() as p:
     expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Still needed: details, a topic.")).to_be_visible()
     A.get_by_label("Details").fill("We play tape-ball on Sunday mornings and need a regular group.")
     expect(A.get_by_role("button", name="Post question")).to_be_disabled(); expect(A.get_by_text("Still needed: a topic.")).to_be_visible()
-    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Things to do").click()
+    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Friends, sports & weekends").click()
     A.get_by_role("switch", name=re.compile("^Ask anonymously")).click()
     expect(A.get_by_text("Posting as Anonymous")).to_be_visible()
     # The draft survives a refresh: text, details, topic and anonymity come back together
@@ -506,7 +506,7 @@ with sync_playwright() as p:
     psql("update notifications set sent_at = now() where sent_at is null")  # ignore alerts to demo people
     A.goto(B + f"/p/{sana}")
     # (Neeraj already said hi to Sana above and she accepted; send fresh activity for the alert test)
-    q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food & shopping') returning id")
+    q = psql(f"insert into questions (author_id, body, topic) values ('{sana}', 'Best place for chai near Plano on weekends?', 'Food & groceries') returning id")
     A.goto(B + "/explore")
     chai = A.locator("article:visible").filter(has_text="Best place for chai near Plano")
     chai.get_by_role("button", name="Answer", exact=True).click()
@@ -541,7 +541,7 @@ with sync_playwright() as p:
     A.goto(B + "/explore/ask")
     A.get_by_label("Your question").fill("Any badminton courts open late in Garland?")
     A.get_by_label("Details").fill("Looking for somewhere to play after 9 PM on weekdays.")
-    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Things to do").click()
+    A.get_by_role("group", name=re.compile("^Topic")).get_by_role("button", name="Friends, sports & weekends").click()
     A.get_by_role("button", name="Post question").click()
     expect(A.get_by_text("You have asked 5 questions today. Try again tomorrow.")).to_be_visible()
 
@@ -586,7 +586,7 @@ with sync_playwright() as p:
     Bp.goto(B + "/explore")
     expect(Bp.locator("main:visible")).not_to_contain_text("Count me in! What time do you start?")   # paused person's answer gone
 
-    # ── Seed content (PRD Phase 0): mark 3 real team accounts, import 500 questions (drip) and 45 events ──
+    # ── Seed content (PRD Phase 0): mark 3 real team accounts, import 30 questions (drip) and 45 events ──
     for n, pid in enumerate(["d0000000-0000-0000-0000-000000000001", "d0000000-0000-0000-0000-000000000004", "d0000000-0000-0000-0000-000000000011"]):
         psql(f"update auth.users set email = 'team{n}@example.com' where id = '{pid}'")
     A.goto(B + "/admin"); A.get_by_role("button", name=re.compile(r"^Seed content")).click()
@@ -595,8 +595,8 @@ with sync_playwright() as p:
         A.get_by_label("Team member's email").fill(f"team{n}@example.com"); A.get_by_role("button", name="Add", exact=True).click()
         expect(A.get_by_text(f"team{n}@example.com")).to_be_visible()
     A.get_by_role("button", name="Import seeded questions").click()
-    expect(A.get_by_text(re.compile(r"Imported 500 questions"))).to_be_visible(timeout=60000)
-    assert psql("select count(*) from questions where seed_key is not null") == "500"
+    expect(A.get_by_text(re.compile(r"Imported 30 questions"))).to_be_visible(timeout=60000)
+    assert psql("select count(*) from questions where seed_key is not null") == "30"
     live = int(psql("select count(*) from questions where seed_key is not null and created_at <= now()"))
     assert 1 <= live < 150, live                                                         # a drip, not a dump
     assert psql("select count(*) from questions where seed_key is not null and created_at < now() - interval '1 minute'") == "0"   # never backdated
@@ -604,9 +604,9 @@ with sync_playwright() as p:
     assert psql("select count(*) from answers a join questions q on q.id = a.question_id where a.seed_key is not null and a.author_id = q.author_id") == "0"
     assert psql("select count(*) from notifications n join questions q on q.id = n.ref_id where q.seed_key is not null") == "0"   # no alerts
     A.reload(); A.get_by_role("button", name="Seed content").click()
-    expect(A.get_by_text(re.compile(r"500 imported"))).to_be_visible(); expect(A.get_by_text("Not imported yet.")).to_have_count(0)   # admins see the real count
+    expect(A.get_by_text(re.compile(r"30 imported"))).to_be_visible(); expect(A.get_by_text("Not imported yet.")).to_have_count(0)   # admins see the real count
     A.get_by_role("button", name="Import any missing").click()
-    expect(A.get_by_text(re.compile(r"Imported 0 questions \(500 already there\)"))).to_be_visible(timeout=60000)
+    expect(A.get_by_text(re.compile(r"Imported 0 questions \(30 already there\)"))).to_be_visible(timeout=60000)
     # Two more join the team after the import: the questions not live yet are shared so everyone posts
     before = psql("select string_agg(id::text || author_id::text, ',' order by id) from questions where seed_key is not null and created_at <= now()")
     for n, pid in [(3, "d0000000-0000-0000-0000-000000000012"), (4, "d0000000-0000-0000-0000-000000000013")]:

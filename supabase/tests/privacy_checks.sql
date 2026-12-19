@@ -10,7 +10,7 @@ insert into profiles (id, first_name, last_name, area_id, root_level, is_adult, 
  ('22222222-2222-2222-2222-222222222222','Rohit','Gupta',:richardson,'state',true,now()),
  ('33333333-3333-3333-3333-333333333333','Aman','Kumar',:garland,'city',true,now());
 insert into profile_roots values ('11111111-1111-1111-1111-111111111111',1,1),('22222222-2222-2222-2222-222222222222',3,1),('33333333-3333-3333-3333-333333333333',10,1);
-insert into questions (author_id,is_anonymous,body,topic,area_id) values ('22222222-2222-2222-2222-222222222222',true,'Laid off on H-1B last month. How long to find a sponsor?','Money & work',:richardson);
+insert into questions (author_id,is_anonymous,body,topic,area_id) values ('22222222-2222-2222-2222-222222222222',true,'Laid off on H-1B last month. How long to find a sponsor?','Money, jobs & taxes',:richardson);
 insert into events (title,starts_at,place_name,area_id,kind,host_name,url) values ('Cricket',now(),'Holford Park',:garland,'Sports','GWC','https://x'),('Mela',now(),'Frisco',:frisco,'Festival','FCA','https://y');
 insert into auth.users select gen_random_uuid() from generate_series(1,5);
 insert into profiles (id, first_name, is_adult) select id,'X',true from auth.users where id::text not like '1111%' and id::text not like '2222%' and id::text not like '3333%';

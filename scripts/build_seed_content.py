@@ -7,6 +7,10 @@
 The .xlsx files stay out of git (the repo is public; organizer image links are reference only).
 Admin › Seed content imports these (admin_seed_questions / admin_seed_events). Never hand-edit the JSON: change the
 Sheet, download it as .xlsx into data/seed/, and run  python3 scripts/build_seed_content.py
+
+Dec 19: questions.json now holds the Team's 30 starter questions (the "Nayboro top 30 questions with answers" Sheet,
+up to three answers each: a1, a2, a3), posted by migration 20261219000000_top30_feed.sql. Running the questions step
+of this script would replace them with the old 500, so only do that on purpose.
 """
 import datetime, json, re, sys
 from collections import OrderedDict, defaultdict
@@ -18,16 +22,16 @@ OUT = ROOT / "src/data/seed"
 
 # The Sheet's 31 topics → the feed's 10 chips (decided Nov 29).
 TOPIC = {
-    "Moving": "Moving & city", "City guide": "Moving & city", "Local": "Moving & city", "Weather": "Moving & city",
-    "Getting around": "Moving & city", "Transport": "Moving & city",
+    "Moving": "Neighborhoods & moving", "City guide": "Neighborhoods & moving", "Local": "Neighborhoods & moving", "Weather": "Neighborhoods & moving",
+    "Getting around": "Cars & getting around", "Transport": "Cars & getting around",
     "Housing": "Housing & home", "Home": "Housing & home", "Help at home": "Housing & home", "Pets": "Housing & home",
     "Kids": "Kids & schools", "Schools": "Kids & schools",
-    "Food": "Food & shopping", "Shopping": "Food & shopping",
-    "Health": "Health", "Healthcare": "Health",
-    "Finance": "Money & work", "Money": "Money & work", "Jobs": "Money & work", "Career": "Money & work", "Legal": "Money & work",
+    "Food": "Food & groceries", "Shopping": "Food & groceries",
+    "Health": "Health & doctors", "Healthcare": "Health & doctors",
+    "Finance": "Money, jobs & taxes", "Money": "Money, jobs & taxes", "Jobs": "Money, jobs & taxes", "Career": "Money, jobs & taxes", "Legal": "Money, jobs & taxes",
     "India": "India & family", "India from US": "India & family", "Parents": "India & family", "Travel": "India & family",
-    "Religion": "Festivals & temples", "Festivals": "Festivals & temples", "Events": "Festivals & temples",
-    "Outings": "Things to do", "Social": "Things to do", "Sports": "Things to do",
+    "Religion": "Festivals & faith", "Festivals": "Festivals & faith", "Events": "Festivals & faith",
+    "Outings": "Friends, sports & weekends", "Social": "Friends, sports & weekends", "Sports": "Friends, sports & weekends",
 }
 
 def questions():

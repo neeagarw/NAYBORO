@@ -74,7 +74,7 @@ with sync_playwright() as p:
     def ask_unicode_double_tap():
         T1.goto(B + "/explore/ask")
         T1.get_by_label("Your question").fill(Q1); T1.get_by_label("Details").fill("Looking for spicy पानी पुरी near Firewheel, weekends.")
-        T1.get_by_role("button", name="Food & shopping", exact=True).click()
+        T1.get_by_role("button", name="Food & groceries", exact=True).click()
         T1.get_by_role("button", name="Post question").dblclick()
         T1.wait_for_timeout(1500)
         n = psql(f"select count(*) from questions where author_id = '{uid('t1@example.com')}' and body like 'Best place for%'")
@@ -85,7 +85,7 @@ with sync_playwright() as p:
         T1.goto(B + "/explore/ask")
         T1.get_by_label("Your question").fill("Has anyone used this tiffin site?")
         T1.get_by_label("Details").fill("Found https://example-tiffin.com while searching, is it any good?")
-        T1.get_by_role("button", name="Food & shopping", exact=True).click()
+        T1.get_by_role("button", name="Food & groceries", exact=True).click()
         T1.get_by_role("button", name="Post question").click()
         expect(T1.get_by_text(re.compile("New accounts can.t post links"))).to_be_visible()
     check("Ask: a 1-day-old account can't post a link (clear message)", ask_link_new_account)
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     T2.goto(B + "/explore")
     def feed_card_shows():
         c = card(T2, Q1); expect(c).to_be_visible()
-        expect(c.get_by_text("Food & shopping")).to_be_visible()
+        expect(c.get_by_text("Food & groceries")).to_be_visible()
         expect(c.get_by_role("button", name="Answer", exact=True)).to_be_visible()
         expect(c.get_by_role("button", name=re.compile(r"^Like, 0$"))).to_be_visible()
         expect(c.get_by_role("button", name="Share")).to_be_visible()
