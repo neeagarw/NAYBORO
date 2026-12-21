@@ -1,10 +1,16 @@
 import type { MetadataRoute } from "next";
+import { APP } from "@/config/app";
 
-// Only the public welcome page should appear in search. Everything else is private to members.
+// The public pages (home, legal, help) belong in search. Member pages stay private.
 export default function robots(): MetadataRoute.Robots {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? APP.publicUrl).replace(/\/$/, "");
   return {
-    rules: [{ userAgent: "*", allow: "/$", disallow: ["/people", "/p/", "/chats", "/explore", "/help", "/admin", "/setup", "/login", "/api/", "/unsubscribed"] }],
-    ...(site ? { host: site } : {}),
+    rules: [{
+      userAgent: "*",
+      allow: ["/$", "/terms", "/privacy", "/guidelines", "/help"],
+      disallow: ["/people", "/p/", "/chats", "/explore", "/admin", "/setup", "/login", "/api/", "/unsubscribed"],
+    }],
+    sitemap: `${base}/sitemap.xml`,
+    host: base,
   };
 }

@@ -19,12 +19,12 @@ with sync_playwright() as p:
     # never on a bare "Welcome back" login
     pg.goto(B+'/explore'); expect(pg).to_have_url(re.compile(r'/\?next=%2Fexplore$'))
     expect(pg.get_by_role('heading', name=re.compile('Find your people'))).to_be_visible()
-    expect(pg.get_by_role('button', name='Join free with your email')).to_be_visible(); shot(pg,'00_landing')
-    expect(pg.get_by_text('We email you when someone from your home state joins near you')).to_be_visible()
+    expect(pg.get_by_role('link', name='Get started')).to_be_visible(); shot(pg,'00_landing')
+    expect(pg.get_by_text('Free · 18+ · Your exact location is never shared')).to_be_visible()
     # A friend's personal invite link (/r/CODE) lands on the same page; the code is credited after setup
     subprocess.run(['psql','-d','e2e','-qc',"update profiles set invite_code = 'TESTREF1' where id = 'd0000000-0000-0000-0000-000000000007'"],check=True)
     pg.goto(B+'/r/TESTREF1'); expect(pg).to_have_url(re.compile(r'/\?ref=TESTREF1$'))
-    expect(pg.get_by_role('button', name='Join free with your email')).to_be_visible()
+    expect(pg.get_by_role('link', name='Get started')).to_be_visible()
     # Returning members still have Log in; password accounts are tested there
     pg.goto(B+'/login?next=%2Fsetup'); shot(pg,'01_login')
     # Email + password (Dec 13): log in by default; new people switch to "Create account"
@@ -40,9 +40,14 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Log in', exact=True).click()
     expect(pg.get_by_text(re.compile("email and password don.t match"))).to_be_visible()   # no account yet
     pg.get_by_role('tab', name='Create account', exact=True).click()
-    expect(pg.get_by_text('At least 8 characters.', exact=True)).to_be_visible()
-    pg.get_by_label('Password', exact=True).fill('short'); pg.get_by_role('button', name='Create account', exact=True).click()
-    expect(pg.get_by_text('Your password needs at least 8 characters.')).to_be_visible(); shot(pg,'02_code_wrong')
+    expect(pg.get_by_text(re.compile('At least 8 characters\\.'))).to_be_visible()   # the rule shows before typing
+    pg.get_by_label('Password', exact=True).fill('short')
+    expect(pg.get_by_role('button', name='Create account', exact=True)).to_be_disabled()
+    expect(pg.get_by_text("Confirm you're 18 or older to continue.")).to_be_visible()
+    pg.get_by_role('checkbox', name="I confirm I'm 18 or older").check(); shot(pg,'02_code_wrong')
+    expect(pg.get_by_text(re.compile('Add 3 more characters'))).to_be_visible()       # inline length feedback once the field is left
+    pg.get_by_role('button', name='Create account', exact=True).click()
+    expect(pg.get_by_text(re.compile('at least 8 characters')).first).to_be_visible()  # short password refused under the field
     show = pg.get_by_role('button', name='Show password'); show.click()
     expect(pg.get_by_label('Password', exact=True)).to_have_attribute('type', 'text'); pg.get_by_role('button', name='Hide password').click()
     pg.get_by_label('Password', exact=True).fill('Nayboro-test-1'); pg.get_by_role('button', name='Create account', exact=True).click()
@@ -186,9 +191,13 @@ with sync_playwright() as p:
     left = subprocess.run(['psql','-d','e2e','-tAc',"select (select count(*) from auth.users where email='neeraj@example.com') + (select count(*) from waitlist where email='neeraj@example.com')"],capture_output=True,text=True).stdout.strip()
     assert left == '0', f'left behind: {left}'
     pg.goto(B+'/people'); expect(pg).to_have_url(re.compile(r'/\?next=%2Fpeople$'))   # signed out
-    # Passwordless join from the landing page: a shared /explore link, email, code, then setup
-    pg.goto(B+'/explore'); pg.get_by_label('Your email').fill('landing@example.com')
-    pg.get_by_role('button', name='Join free with your email').click()
+    # Join from the landing page: a shared /explore link, Get started, email code, then setup
+    pg.goto(B+'/explore'); pg.get_by_role('link', name='Get started').click()
+    expect(pg).to_have_url(re.compile(r'/login\?next=%2Fsetup$'))
+    pg.get_by_role('button', name='Email me a code instead').click()
+    pg.locator('#email').fill('landing@example.com')
+    pg.get_by_role('checkbox', name="I confirm I'm 18 or older").check()
+    pg.get_by_role('button', name='Send me a code').click()
     expect(pg.get_by_role('heading', name='Check your email')).to_be_visible()
     pg.get_by_label('6-digit code').fill('123456'); expect(pg).to_have_url(re.compile(r'/setup$'))
     pg.goto(B+'/you'); expect(pg).to_have_url(re.compile(r'/setup$'))   # not set up yet: back to setup
@@ -196,7 +205,9 @@ with sync_playwright() as p:
     # "Email me a code instead": no password; the same code makes a new account
     pg.get_by_role('button', name='Email me a code instead').click()
     expect(pg.get_by_label('Password', exact=True)).to_have_count(0)
-    pg.locator('#email').fill('codeperson@example.com'); pg.get_by_role('button', name='Send me a code').click()
+    pg.locator('#email').fill('codeperson@example.com')
+    pg.get_by_role('checkbox', name="I confirm I'm 18 or older").check()   # a code can create an account, so 18+ applies here too
+    pg.get_by_role('button', name='Send me a code').click()
     expect(pg.get_by_role('heading', name='Check your email')).to_be_visible()
     pg.get_by_label('6-digit code').fill('123456'); expect(pg).to_have_url(re.compile(r'/setup$'))
     print('ALL STEPS PASSED'); print('browser errors:', errs or 'none')

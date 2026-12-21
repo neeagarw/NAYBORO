@@ -633,3 +633,13 @@ select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111'
 select claim_invite((select my_invite_code()));
 reset role;
 select referred_by from profiles where id = '11111111-1111-1111-1111-111111111111';
+\echo '82. Waitlist city_text: a typed "Another city" is stored and returned; anon still cannot join (expect error):'
+set role anon;
+\set ON_ERROR_STOP 0
+select * from join_waitlist('anon-city@example.com', null, null, null, null, null, 'Tulsa');
+\set ON_ERROR_STOP 1
+reset role;
+set role service_role;
+select city, metro_name, already from join_waitlist('tulsa@example.com', 'Surat', null, null, null, 'iphash-city', 'Tulsa');
+reset role;
+select email, city_text, area_id is null as no_area from waitlist where email = 'tulsa@example.com';

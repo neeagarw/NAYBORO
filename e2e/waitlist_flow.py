@@ -59,7 +59,7 @@ before = 0  # set after the friend joins
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME") or None)
 
-    # ── A visitor joins from a phone ──
+    # ── The landing page: open to everyone, minimal, no waitlist form ──
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -68,50 +68,25 @@ with sync_playwright() as p:
     before = len(emails())
     pg.goto(B + "/r/" + friend["refCode"])                       # short invite link
     expect(pg).to_have_url(re.compile(r"/\?ref=" + friend["refCode"] + "$"))
-    expect(pg.get_by_role("heading", name="Join the waitlist")).to_be_visible()
     pg.wait_for_load_state("networkidle")
-    expect(pg.get_by_text("Coming soon to Dallas-Fort Worth")).to_be_visible()
-    pg.screenshot(path=f"{OUT}/waitlist-phone.png", full_page=True)
+    expect(pg.get_by_role("heading", name="Find your people, wherever you are.")).to_be_visible()
+    expect(pg.get_by_text("Meet people from your hometown who live near you.")).to_be_visible()
+    expect(pg.get_by_role("link", name="Get started")).to_be_in_viewport()          # CTA visible on a phone without scrolling
+    expect(pg.get_by_label("Email", exact=True)).to_have_count(0)                    # no waitlist form on the landing
+    expect(pg.get_by_text(re.compile("Dallas-Fort Worth|Now open in"))).to_have_count(0)   # not Dallas-only messaging (footer's "Dallas, Texas" is the entity line)
+    pg.screenshot(path=f"{OUT}/landing-phone.png", full_page=True)
+    pg.get_by_role("link", name="Get started").click()
+    expect(pg).to_have_url(re.compile(r"/login\?next=%2Fsetup$"))                   # open signup, no city gate
+    pg.go_back(); pg.wait_for_load_state("networkidle")
 
-    pg.get_by_role("button", name="Join the waitlist").click()
-    expect(pg.locator("form p[role=alert]")).to_have_text("Please check your email address and confirm you're 18 or older.")   # both problems at once
-    pg.get_by_label("Email", exact=True).fill("priya@example.com")
-    pg.get_by_role("button", name="Join the waitlist").click()
-    expect(pg.locator("form p[role=alert]")).to_have_text(re.compile("18 or older"))
-
-    # First name up front (optional), one hometown picked from the list
-    pg.get_by_label("First name").fill("Priya")
-    home1 = pg.get_by_role("combobox", name="Hometown")
-    # Worldwide hometowns: a US city and an old Indian city name both work
-    home1.fill("Chicago"); expect(pg.get_by_role("option", name=re.compile("^Chicago.*Illinois")).first).to_be_visible()
-    home1.fill("Bangalore"); expect(pg.get_by_role("option", name=re.compile("^Bengaluru")).first).to_be_visible()
-    home1.fill("Calcutta"); expect(pg.get_by_role("option").first).to_contain_text("Kolkata")   # old name of a big city ranks first
-    # A neighbourhood, a PIN and "City, State" all find the city (only the city is kept)
-    home1.fill("Salt Lake"); expect(pg.get_by_role("option").first).to_have_text(re.compile("^Salt Lake.*Kolkata, West Bengal"))
-    home1.fill("700091"); expect(pg.get_by_role("option").first).to_have_text(re.compile("^700091.*Kolkata"))
-    home1.fill("Mumbai, India"); expect(pg.get_by_role("option").first).to_have_text(re.compile("^Mumbai"))
-    home1.fill("Andheri"); pg.get_by_role("option").first.click(); expect(home1).to_have_value("Mumbai, Maharashtra")
-    home1.fill("Jai")
-    pg.get_by_role("option", name=re.compile("^Jaipur")).first.click()
-    expect(home1).to_have_value(re.compile("^Jaipur"))
-    # Address-style typing: "Plano, TX" narrows by state; a full ZIP picks its city without tapping the list
-    pg.get_by_label("Current city").fill("Plano, TX"); expect(pg.get_by_role("option").first).to_have_text(re.compile("^Plano, TX"))
-    pg.get_by_label("Current city").fill("75024"); expect(pg.get_by_label("Current city")).to_have_value("Plano, TX")
-    expect(pg.get_by_text("Part of Dallas")).to_be_visible()
-    pg.get_by_label("Current city").fill("Fremont")
-    pg.get_by_role("option", name=re.compile(r"^Fremont, CA")).first.click()
-    expect(pg.get_by_text("Part of San Francisco Bay Area")).to_be_visible()
-    pg.get_by_role("checkbox").check()
-    pg.get_by_role("button", name="Join the waitlist").click()
-    expect(pg.get_by_role("heading", name="You're on the list.")).to_be_visible()
-    expect(pg.get_by_role("status").get_by_text("San Francisco Bay Area")).to_be_visible()
+    # The waitlist backend still works through the API (kept in code, off the landing)
+    s, j = api_join({"email": "priya@example.com", "firstName": "Priya", "hometown": "Jaipur, Rajasthan",
+                     "cityText": "Fremont", "ref": friend["refCode"], "adult": True}, ip="192.0.2.51")
+    assert s == 200 and j.get("metro") == "San Francisco Bay Area", j
     code = psql("select ref_code from waitlist where email='priya@example.com'")
-    expect(pg.get_by_text(f"localhost:3123/r/{code}")).to_be_visible()
-    expect(pg.get_by_text("What happens next")).to_be_visible()
-    pg.screenshot(path=f"{OUT}/waitlist-joined.png", full_page=True)
     assert psql("select referred_by || '|' || metro || '|' || hometown from waitlist where email='priya@example.com'") == friend["refCode"] + "|41860|Jaipur, Rajasthan", psql("select * from waitlist")
 
-    # The first name typed in the form was saved with the sign-up
+    # The first name sent with the sign-up was saved
     assert psql("select first_name from waitlist where email='priya@example.com'") == "Priya"
     req = urllib.request.Request(B + "/api/waitlist", data=json.dumps({"email": "priya@example.com", "refCode": "WRONGCOD", "firstName": "X"}).encode(), method="PATCH", headers={"Content-Type": "application/json"})
     try: urllib.request.urlopen(req); assert False, "wrong code must not save"
@@ -142,6 +117,16 @@ with sync_playwright() as p:
     s, j = api_join({"email": "bot@example.com", "adult": True, "website": "spam.example"})
     assert s == 200 and psql("select count(*) from waitlist where email='bot@example.com'") == "0"
 
+    # A typed "Another city" is kept even with no matching area; a typed DFW suburb resolves to its metro
+    s, j = api_join({"email": "nowhere@example.com", "adult": True, "cityText": "Nowhereville"}, ip="192.0.2.71")
+    assert s == 200 and j.get("city") == "Nowhereville", j
+    assert psql("select city_text || '|' || (area_id is null) from waitlist where email='nowhere@example.com'") == "Nowhereville|true"
+    s, j = api_join({"email": "plano@example.com", "adult": True, "cityText": "Plano"}, ip="192.0.2.72")
+    assert s == 200 and j.get("city") == "Plano, TX" and j.get("metro") == "Dallas–Fort Worth", j
+    assert psql("select count(*) from waitlist where email='plano@example.com' and area_id is not null") == "1"
+    s, j = api_join({"email": "badcity@example.com", "adult": True, "cityText": "x" * 121}, ip="192.0.2.73")
+    assert s == 400 and j.get("field") == "city", j
+
     # Rate limit: at most 5 new sign-ups per network per hour
     codes = [api_join({"email": f"fill{i}@example.com", "adult": True}, ip="198.51.100.7")[0] for i in range(6)]
     assert codes == [200] * 5 + [429], codes
@@ -156,27 +141,15 @@ with sync_playwright() as p:
     expect(pg.get_by_role("heading", name="You've left the list")).to_be_visible()
     assert psql("select count(*) from waitlist where email='priya@example.com'") == "0"
 
-    # Laptop layout. One location method (same as the app's setup): nothing is guessed from the network;
-    # "Use my location" asks the browser once (here Frisco, TX).
-    wide = browser.new_context(viewport={"width": 1600, "height": 1250}, geolocation={"latitude": 33.1507, "longitude": -96.8236}, permissions=["geolocation"],
-                               extra_http_headers={"x-vercel-ip-latitude": "33.5779", "x-vercel-ip-longitude": "-101.8552"}).new_page()
+    # Desktop layout: designed and centered, same minimal landing, no waitlist form.
+    wide = browser.new_context(viewport={"width": 1920, "height": 1080}).new_page()
     wide.goto(B + "/")
-    expect(wide.get_by_role("heading", name="Join the waitlist")).to_be_visible()
-    expect(wide.get_by_label("Current city")).to_have_value("")                      # no Lubbock guess from the network
-    wide.get_by_role("button", name="Use my location").click()
-    expect(wide.get_by_label("Current city")).to_have_value("Frisco, TX")
-    expect(wide.get_by_text("We're starting in")).to_have_count(0)        # Dallas area: no "not here yet" note
-    # Keyboard: ↓ then Enter picks a hometown suggestion
-    wide.get_by_label("Hometown").fill("Bangalore"); expect(wide.get_by_role("option").first).to_be_visible()
-    wide.get_by_label("Hometown").press("ArrowDown"); wide.get_by_label("Hometown").press("Enter")
-    expect(wide.get_by_label("Hometown")).to_have_value("Bengaluru, Karnataka")
-    wide.get_by_label("Hometown").fill("")
-    far = browser.new_context(viewport={"width": 1440, "height": 900}, geolocation={"latitude": 33.5779, "longitude": -101.8552}, permissions=["geolocation"]).new_page()
-    far.goto(B + "/"); far.get_by_role("button", name="Use my location").click()
-    expect(far.get_by_text(re.compile("We're starting in Dallas-Fort Worth. Join anyway"))).to_be_visible()   # Lubbock visitor
-    far.context.close()
     wide.wait_for_load_state("networkidle")
-    wide.screenshot(path=f"{OUT}/waitlist-laptop.png", full_page=True)
+    expect(wide.get_by_role("heading", name="Find your people, wherever you are.")).to_be_visible()
+    expect(wide.get_by_role("link", name="Get started")).to_be_in_viewport()
+    expect(wide.get_by_label("Email", exact=True)).to_have_count(0)
+    expect(wide.get_by_text("Free · 18+ · Your exact location is never shared")).to_be_visible()
+    wide.screenshot(path=f"{OUT}/landing-desktop.png", full_page=True)
     wide.get_by_role("link", name="Privacy policy").first.click()
     expect(wide.get_by_role("heading", name="Privacy policy")).to_be_visible()
 
@@ -187,7 +160,7 @@ with sync_playwright() as p:
     # (sign_in typed the code already; the login screen said "Beta tester sign in" before launch)
     expect(S).to_have_url(re.compile(r"/\?notyet=1$"))
     expect(S.get_by_text("isn't open for everyone yet")).to_be_visible()
-    expect(S.get_by_label("Email", exact=True)).to_have_value("stranger@example.com")
+    expect(S.get_by_role("link", name="Get started")).to_be_visible()   # the open landing, no waitlist form
     S.goto(B + "/people"); expect(S).to_have_url(re.compile(r"/\?notyet=1$"))
 
     # ── The founder's first time: beta tester first (so setup is allowed), then admin ──
@@ -232,14 +205,14 @@ with sync_playwright() as p:
 
     fresh = browser.new_context().new_page()
     fresh.goto(B + "/")
-    # One launched page from the first paint: the open hero, and the waitlist only for people outside the metro
-    expect(fresh.get_by_role("heading", level=1)).to_contain_text("Find your people")
+    # One open page from the first paint: minimal landing, no waitlist anywhere on it
+    expect(fresh.get_by_role("heading", level=1)).to_contain_text("Find your people, wherever you are.")
     expect(fresh.get_by_text("Coming soon to", exact=False)).to_have_count(0)
-    expect(fresh.locator("#elsewhere").get_by_role("heading", name="Join the waitlist")).to_be_visible()
+    expect(fresh.get_by_role("heading", name="Join the waitlist")).to_have_count(0)
     html = urllib.request.urlopen(B + "/").read().decode()          # the HTML as first sent, before any script runs
-    assert "Find" in html and "your people" in html and "Coming soon" not in html, "home page must not stream the waitlist placeholder first"
-    assert "For Indian families and professionals across" in html
-    expect(fresh.get_by_role("button", name="Join free with your email")).to_be_visible()   # passwordless join, right on the page
+    assert "Find your people, wherever you are." in html and "Coming soon" not in html, "home page must not stream the waitlist placeholder first"
+    assert "Dallas-Fort Worth" not in html, "landing must not be Dallas-only"
+    expect(fresh.get_by_role("link", name="Get started")).to_be_visible()
 
     browser.close()
 
