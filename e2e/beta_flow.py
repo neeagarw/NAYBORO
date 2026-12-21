@@ -27,7 +27,7 @@ def sign_in(browser, email, code="TEST-CODE-42"):
     pg.goto(B + "/")
     expect(pg.get_by_role("heading", name="You're early.")).to_be_visible()
     expect(pg.get_by_label("Email", exact=True)).to_have_count(0)          # no waitlist form here
-    expect(pg.get_by_role("link", name="Join the waitlist")).to_have_attribute("href", "https://nayboro.example")
+    expect(pg.get_by_role("link", name="Join Nayboro")).to_have_attribute("href", "https://nayboro.example")
     pg.get_by_role("link", name="Beta tester sign in").click()
     expect(pg.get_by_role("heading", name="Beta tester sign in")).to_be_visible()
     pg.get_by_label("Email", exact=True).fill(email)
@@ -64,7 +64,7 @@ with sync_playwright() as p:
     G.goto(B + "/"); expect(G.get_by_role("heading", name="You're early.")).to_be_visible(); G.screenshot(path=f"{OUT}/beta-home.png")
     # Laptop: the front page explains Nayboro and how to become a tester (not a lone phone card)
     L = browser.new_context(viewport={"width": 1440, "height": 800}).new_page()
-    L.goto(B + "/"); expect(L.get_by_role("heading", name="Your people are closer than you think.")).to_be_visible()
+    L.goto(B + "/"); expect(L.get_by_role("heading", name="Find your people, wherever you are.")).to_be_visible()
     expect(L.get_by_text("Want to help test?")).to_be_visible()
     expect(L.get_by_role("link", name="Beta tester sign in")).to_be_in_viewport()
     L.screenshot(path=f"{OUT}/beta-home-laptop.png")

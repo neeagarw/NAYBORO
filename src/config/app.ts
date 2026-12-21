@@ -5,15 +5,17 @@
 export const APP = {
   name: "Nayboro",
   tagline: "Find your people, wherever you are.",
-  description: "Meet people from your hometown who live nearby, get answers from people who have been there, and find things to do together.",
+  description: "Meet people from your hometown who live near you. Nayboro is open to everyone, wherever you live.",
   emergency: "In immediate danger? Call 911 first.",
   /** Public links on the coming-soon page. Change these to the real ones before launch. */
   // A real inbox. Switch to hello@nayboro.com once that address receives mail (no inbox there yet).
   contactEmail: "nayboro.support@gmail.com",
   /** Bump when the Terms or Privacy policy change in a way people must agree to again (stored per profile). */
-  termsVersion: "2026-11-24",
-  /** Shown as "Last updated" on the legal pages. */
-  termsUpdated: "November 29, 2026",
+  termsVersion: "2026-12-21",
+  /** Shown as "Last updated" on the Terms page. */
+  termsUpdated: "December 21, 2026",
+  /** Shown as "Last updated" on the Privacy policy page. */
+  privacyUpdated: "November 29, 2026",
   instagramUrl: "https://www.instagram.com/nayborohq/",
   /** The public site (waitlist now, the app later). The beta links here for "Join the waitlist" and invites. */
   publicUrl: "https://nayboro.com",

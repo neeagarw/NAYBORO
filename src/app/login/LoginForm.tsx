@@ -5,7 +5,9 @@ import { safeNext } from "@/lib/safe-next";
 import Link from "next/link";
 import { getClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Logo";
+import { PublicFooter } from "@/components/PublicFooter";
 import { CODE_LENGTH, EMAIL_CODES } from "@/config/app";
+type SiteMode = "open" | "waitlist";
 
 // Sign in: Continue with Google, email + a password the person chooses (Log in / Create account), or an emailed code.
 // Every email carries a code the person types here (not a link), so it works when the email opens on another device.
@@ -18,22 +20,28 @@ import { CODE_LENGTH, EMAIL_CODES } from "@/config/app";
 const RESEND_SECONDS = 30;
 const validEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
+/** Plain strength wording from length and variety; guidance only, the 8-character rule is the gate. */
+function pwStrength(pw: string): string {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return score <= 2 ? "weak, add length or mix letters, numbers and symbols" : score === 3 ? "okay" : "strong";
+}
+
 const noSubscribe = () => () => {};
 const readParam = (k: string) => () => new URLSearchParams(window.location.search).get(k) ?? "";
 
-// The page around this form is static (it shows instantly). The few request-time details come from the browser:
-// where to go after signing in (?next=), a failed Google sign-in (?error=google), and whether Nayboro is open yet.
-export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: { joinUrl?: string; betaCode?: boolean; google?: boolean }) {
+// The launch state arrives from the server (cached), so the heading is right on first paint.
+// Request-time details from the browser: where to go after signing in (?next=) and a failed
+// Google sign-in (?error=google). Errors sit with their field: emailError under the email input,
+// passwordError under the password input, formError only for account-level failures.
+export function LoginForm({ joinUrl = "/", betaCode = false, google = false, siteMode = "open" }: { joinUrl?: string; betaCode?: boolean; google?: boolean; siteMode?: SiteMode }) {
   const next = safeNext(useSyncExternalStore(noSubscribe, readParam("next"), () => ""));
   const googleFailed = useSyncExternalStore(noSubscribe, readParam("error"), () => "") === "google";
-  // Launched wording by default (Nayboro is open since Dec 13), so the heading never flashes "Beta tester sign in"
-  // first; switches to pre-launch wording only if the site reports waitlist mode.
-  const [prelaunch, setPrelaunch] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void getClient().rpc("site_mode").then(({ data }) => { if (live && data === "waitlist") setPrelaunch(true); });
-    return () => { live = false; };
-  }, []);
+  const prelaunch = siteMode === "waitlist";
   const [step, setStep] = useState<"email" | "code" | "newpw">("email");
   // Which email the code came from: a sign-in code, a new account's confirmation, or a password reset.
   const [codeKind, setCodeKind] = useState<"email" | "signup" | "recovery">("email");
@@ -41,14 +49,24 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [adultError, setAdultError] = useState<string | null>(null);
+  const [adult, setAdult] = useState(false);
+  const [pwTouched, setPwTouched] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const adultRef = useRef<HTMLInputElement>(null);
   const shownError = error ?? (googleFailed ? "Google sign-in didn't finish. Please try again, or use your email." : null);
-  // An error about the email address shows under the email field, which turns red (Dec 21 review).
-  const emailError = !!shownError && /email/i.test(shownError) && !/password|google/i.test(shownError);
+
+  function clearErrors() { setError(null); setEmailError(null); setPasswordError(null); setAdultError(null); }
+  function failEmail(message: string) { setEmailError(message); emailRef.current?.focus(); }
+  function failPassword(message: string) { setPasswordError(message); passwordRef.current?.focus(); }
 
   // "Continue with Google": Google confirms the email; /auth/callback turns that into a session.
   // The beta tester list and the 18+ box still apply afterwards.
   async function googleSignIn() {
-    setBusy(true); setError(null);
+    setBusy(true); clearErrors();
     const { error: e } = await getClient().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: { prompt: "select_account" } },
@@ -62,13 +80,28 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
   const [useCode, setUseCode] = useState(false);
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
+  // Creating an account (password sign-up, or a code that creates one) needs the visible 18+ attestation.
+  const needsAdult = !betaCode && (useCode || mode === "signup");
+  const pwLiveError = pwTouched && password.length > 0 && password.length < 8
+    ? `Add ${8 - password.length} more character${8 - password.length === 1 ? "" : "s"} (at least 8).` : null;
+  const pwShownError = passwordError ?? pwLiveError;
+
+  // The tab title follows the active tab/step, not just the page's static "Log in".
+  useEffect(() => {
+    document.title = step === "code" ? "Check your email · Nayboro"
+      : step === "newpw" ? "Choose a new password · Nayboro"
+      : prelaunch ? "Beta tester sign in · Nayboro"
+      : mode === "signup" && !useCode ? "Create account · Nayboro" : "Log in · Nayboro";
+  }, [step, mode, useCode, prelaunch]);
+
   async function passwordSubmit(e: React.FormEvent) {
     e.preventDefault();
     const v = email.trim().toLowerCase();
-    if (!validEmail(v)) return setError("Please check this email address.");
-    if (password.length < 8) return setError("Your password needs at least 8 characters.");
+    if (!validEmail(v)) return failEmail("Please check this email address.");
+    if (mode === "signup" && !adult) { setAdultError("Please confirm you're 18 or older."); adultRef.current?.focus(); return; }
+    if (password.length < 8) return failPassword("Your password needs at least 8 characters.");
     setBusy(true);
-    setError(null);
+    clearErrors();
     const sb = getClient();
     if (mode === "signup") {
       const { data, error: e2 } = await sb.auth.signUp({ email: v, password });
@@ -76,7 +109,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
         setBusy(false);
         if (/already|registered|exists/i.test(e2.message)) { setMode("login"); return setError("You already have an account with this email. Log in instead."); }
         if (e2.status === 429) return setError("Too many tries. Please wait a minute and try again.");
-        if (/password/i.test(e2.message)) return setError("Please choose a stronger password: at least 8 characters, not easy to guess.");
+        if (/password/i.test(e2.message)) return failPassword("Please choose a stronger password: at least 8 characters, not easy to guess.");
         return setError("We couldn't create your account. Please try again.");
       }
       // Supabase hides whether an email is taken: an existing account comes back with no identities and no email sent.
@@ -105,13 +138,15 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
 
   // Private beta: email + shared beta code, no email sent.
   const [beta, setBeta] = useState("");
+  const [betaError, setBetaError] = useState<string | null>(null);
+  const betaRef = useRef<HTMLInputElement>(null);
   async function betaSignIn(e: React.FormEvent) {
     e.preventDefault();
     const v = email.trim().toLowerCase();
-    if (!validEmail(v)) return setError("Please check this email address.");
-    if (!beta.trim()) return setError("Enter the beta code you were given.");
+    if (!validEmail(v)) return failEmail("Please check this email address.");
+    if (!beta.trim()) { setBetaError("Enter the beta code you were given."); betaRef.current?.focus(); return; }
     setBusy(true);
-    setError(null);
+    clearErrors(); setBetaError(null);
     const r = await fetch("/api/beta-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: v, code: beta }) }).catch(() => null);
     if (r?.ok) return window.location.assign(next);
     const j = await r?.json().catch(() => null);
@@ -131,9 +166,11 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
   async function sendCode(e?: React.FormEvent, kind: "email" | "signup" | "recovery" = step === "code" ? codeKind : "email") {
     e?.preventDefault();
     const v = email.trim().toLowerCase();
-    if (!validEmail(v)) return setError(kind === "recovery" ? "Enter your email above, then tap Forgot your password?" : "Please check this email address.");
+    if (!validEmail(v)) return failEmail(kind === "recovery" ? "Enter your email above, then tap Forgot your password?" : "Please check this email address.");
+    // A sign-in code creates an account for a new email, so it needs the 18+ attestation first.
+    if (kind === "email" && useCode && !adult) { setAdultError("Please confirm you're 18 or older."); adultRef.current?.focus(); return; }
     setBusy(true);
-    setError(null);
+    clearErrors();
     const auth = getClient().auth;
     const { error } = kind === "recovery" ? await auth.resetPasswordForEmail(v)
       : kind === "signup" ? await auth.resend({ type: "signup", email: v })
@@ -149,7 +186,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
 
   async function verify(value: string) {
     setBusy(true);
-    setError(null);
+    clearErrors();
     const { error } = await getClient().auth.verifyOtp({ email, token: value, type: codeKind });
     if (error) {
       setBusy(false);
@@ -164,15 +201,15 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
   // After a reset code: the person is signed in; they choose the password they'll use from now on.
   async function savePassword(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 8) return setError("Your password needs at least 8 characters.");
+    if (password.length < 8) return failPassword("Your password needs at least 8 characters.");
     setBusy(true);
-    setError(null);
+    clearErrors();
     const { error } = await getClient().auth.updateUser({ password });
     if (error) {
       setBusy(false);
-      return setError(/different|same/i.test(error.message) ? "That's your current password. Choose a new one, or just continue."
-        : /password/i.test(error.message) ? "Please choose a stronger password: at least 8 characters, not easy to guess."
-        : "We couldn't save your password. Please try again.");
+      if (/different|same/i.test(error.message)) return setError("That's your current password. Choose a new one, or just continue.");
+      if (/password/i.test(error.message)) return failPassword("Please choose a stronger password: at least 8 characters, not easy to guess.");
+      return setError("We couldn't save your password. Please try again.");
     }
     window.location.assign(next);
   }
@@ -180,7 +217,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
   function onCode(v: string) {
     const digits = v.replace(/\D/g, "").slice(0, CODE_LENGTH);
     setCode(digits);
-    setError(null);
+    clearErrors();
     if (digits.length === CODE_LENGTH && !busy) verify(digits);
   }
 
@@ -192,7 +229,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
             <BackIcon />
           </Link>
         ) : (
-          <button type="button" aria-label="Back" onClick={() => { setStep("email"); setError(null); setCode(""); }} className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface">
+          <button type="button" aria-label="Back" onClick={() => { setStep("email"); clearErrors(); setCode(""); }} className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface">
             <BackIcon />
           </button>
         )}
@@ -212,7 +249,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
             {!betaCode && !useCode && (
               <div role="tablist" aria-label="Log in or create an account" className="grid grid-cols-2 gap-1 rounded-[16px] bg-line-soft p-1">
                 {(["login", "signup"] as const).map((m) => (
-                  <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(null); }}
+                  <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); clearErrors(); }}
                     className={`h-11 rounded-[12px] text-[15px] font-bold ${mode === m ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>
                     {m === "login" ? "Log in" : "Create account"}
                   </button>
@@ -234,17 +271,19 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
               <label htmlFor="email" className="text-[12px] font-bold">Email</label>
               <input
                 id="email"
+                ref={emailRef}
                 type="email"
                 inputMode="email"
                 autoComplete="email"
                 autoFocus
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                onChange={(e) => { setEmail(e.target.value); setEmailError(null); setError(null); }}
                 placeholder="you@example.com"
-                aria-invalid={emailError || undefined} aria-describedby={emailError ? "email-err" : undefined}
-                className={`h-[52px] w-full rounded-2xl border-2 bg-surface px-4 text-base outline-none ${emailError ? "border-warn" : "border-line focus:border-green"}`}
+                aria-invalid={!!emailError}
+                aria-describedby={emailError ? "email-error" : undefined}
+                className={`h-[52px] w-full rounded-2xl border-2 bg-surface px-4 text-base outline-none focus:border-green ${emailError ? "border-warn" : "border-line"}`}
               />
-              {!betaCode && emailError && <span id="email-err" role="alert" className="text-[12px] font-semibold text-warn">{shownError}</span>}
+              {emailError && <span id="email-error" role="alert" className="text-[12px] font-semibold text-warn">{emailError}</span>}
             </div>
             {!betaCode && !useCode && (
               <div className="flex flex-col gap-2">
@@ -252,44 +291,62 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 <div className="relative">
                   <input
                     id="password"
+                    ref={passwordRef}
                     type={showPw ? "text" : "password"}
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
                     value={password}
-                    onChange={(e) => { setPassword(e.target.value); setError(null); }}
-                    aria-describedby={mode === "signup" ? "pw-hint" : undefined}
-                    className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface pl-4 pr-[72px] text-base outline-none focus:border-green"
+                    onChange={(e) => { setPassword(e.target.value); setPasswordError(null); setError(null); }}
+                    onBlur={() => setPwTouched(true)}
+                    aria-invalid={!!pwShownError}
+                    aria-describedby={mode === "signup" ? (pwShownError ? "pw-hint pw-error" : "pw-hint") : pwShownError ? "pw-error" : undefined}
+                    className={`h-[52px] w-full rounded-2xl border-2 bg-surface pl-4 pr-[72px] text-base outline-none focus:border-green ${pwShownError ? "border-warn" : "border-line"}`}
                   />
                   <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}
                     className="absolute inset-y-0 right-1 my-auto flex h-11 min-w-11 items-center justify-center px-2.5 text-[13px] font-bold text-green">{showPw ? "Hide" : "Show"}</button>
                 </div>
-                {mode === "signup" && <span id="pw-hint" className="text-[12px] text-muted">At least 8 characters.</span>}
+                {mode === "signup" && <span id="pw-hint" className="text-[12px] text-muted">At least 8 characters.{password.length >= 8 ? ` Strength: ${pwStrength(password)}.` : ""}</span>}
+                {pwShownError && <span id="pw-error" role="alert" className="text-[12px] font-semibold text-warn">{pwShownError}</span>}
               </div>
             )}
-            {!betaCode && shownError && !emailError && <span role="alert" className="-mt-3 text-[12px] font-semibold text-warn">{shownError}</span>}
+            {needsAdult && (
+              <div className="flex flex-col gap-2">
+                <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[14px] font-semibold">
+                  <input ref={adultRef} type="checkbox" checked={adult} aria-invalid={!!adultError} aria-describedby={adultError ? "adult-error" : undefined}
+                    onChange={(e) => { setAdult(e.target.checked); setAdultError(null); }} className="m-0 h-6 w-6 flex-none accent-green" />
+                  I confirm I&apos;m 18 or older
+                </label>
+                {adultError && <span id="adult-error" role="alert" className="text-[12px] font-semibold text-warn">{adultError}</span>}
+              </div>
+            )}
+            {!betaCode && shownError && <span role="alert" className="text-[12px] font-semibold text-warn">{shownError}</span>}
             {betaCode && (
               <div className="flex flex-col gap-2">
                 <label htmlFor="betacode" className="text-[12px] font-bold">Beta code</label>
                 <input
                   id="betacode"
+                  ref={betaRef}
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
                   value={beta}
-                  onChange={(e) => { setBeta(e.target.value); setError(null); }}
-                  className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface px-4 text-base uppercase tracking-[2px] outline-none focus:border-green"
+                  onChange={(e) => { setBeta(e.target.value); setBetaError(null); setError(null); }}
+                  aria-invalid={!!betaError}
+                  aria-describedby={betaError ? "beta-error" : undefined}
+                  className={`h-[52px] w-full rounded-2xl border-2 bg-surface px-4 text-base uppercase tracking-[2px] outline-none focus:border-green ${betaError ? "border-warn" : "border-line"}`}
                 />
+                {betaError && <span id="beta-error" role="alert" className="text-[12px] font-semibold text-warn">{betaError}</span>}
                 {shownError && <span role="alert" className="text-[12px] font-semibold text-warn">{shownError}</span>}
               </div>
             )}
             <div className="flex-1" />
             <div className="flex flex-col gap-2">
-              <button type="submit" disabled={busy || !email.trim() || (betaCode && !beta.trim()) || (!betaCode && !useCode && !password)} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
+              <button type="submit" disabled={busy || !email.trim() || (betaCode && !beta.trim()) || (!betaCode && !useCode && !password) || (needsAdult && !adult)} className="flex h-12 items-center justify-center rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
                 {betaCode ? (busy ? "Signing in..." : "Sign in") : useCode ? (busy ? "Sending..." : "Send me a code")
                   : mode === "login" ? (busy ? "Logging in..." : "Log in") : (busy ? "Creating your account..." : "Create account")}
               </button>
-              {!busy && (!email.trim() || (betaCode && !beta.trim()) || (!betaCode && !useCode && !password)) && <span className="text-center text-xs font-semibold text-muted">{!email.trim() ? "Enter your email to continue." : betaCode ? "Enter your beta code to continue." : "Enter your password to continue."}</span>}
+              {!busy && (!email.trim() || (betaCode && !beta.trim()) || (!betaCode && !useCode && !password) || (needsAdult && !adult)) && <span className="text-center text-xs font-semibold text-muted">{!email.trim() ? "Enter your email to continue." : betaCode ? "Enter your beta code to continue." : needsAdult && !adult ? "Confirm you're 18 or older to continue." : "Enter your password to continue."}</span>}
               {!betaCode && !useCode && (
-                <button type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); }} className="min-h-11 text-sm font-bold text-green">
+                <button type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); clearErrors(); }} className="min-h-11 text-sm font-bold text-green">
                   {mode === "login" ? "New to Nayboro? Create an account" : "Already have an account? Log in"}
                 </button>
               )}
@@ -297,14 +354,15 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 <button type="button" disabled={busy} onClick={() => sendCode(undefined, "recovery")} className="-mt-2 min-h-11 text-xs font-semibold text-muted underline">Forgot your password?</button>
               )}
               {!betaCode && EMAIL_CODES && (
-                <button type="button" onClick={() => { setUseCode((u) => !u); setError(null); }} className="-mt-2 min-h-11 text-xs font-semibold text-muted underline">{useCode ? "Use a password instead" : "Email me a code instead"}</button>
+                <button type="button" onClick={() => { setUseCode((u) => !u); clearErrors(); }} className="-mt-2 min-h-11 text-xs font-semibold text-muted underline">{useCode ? "Use a password instead" : "Email me a code instead"}</button>
               )}
               <span className="text-center text-xs leading-[1.45] text-muted">By continuing you agree to our <Link href="/terms" className="font-semibold text-green underline">Terms</Link> and <Link href="/privacy" className="font-semibold text-green underline">Privacy policy</Link>.</span>
               {prelaunch ? (
-                <span className="text-center text-xs leading-[1.45] text-muted">Not a beta tester? <a href={joinUrl} className="font-bold text-green underline">Join the waitlist</a> and we&apos;ll email you when we open.</span>
+                <span className="text-center text-xs leading-[1.45] text-muted">Not a beta tester? <a href={joinUrl} className="font-bold text-green underline">Join Nayboro</a> — it&apos;s open to everyone.</span>
               ) : (
                 useCode ? <span className="text-center text-xs leading-[1.45] text-muted">New here? The same code creates your account. 18+ only.</span> : null
               )}
+              <PublicFooter compact />
             </div>
           </form>
         ) : step === "code" ? (
@@ -331,7 +389,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
               {error && <span role="alert" className="text-[12px] font-semibold text-warn">{error}</span>}
             </div>
             <div className="flex items-center justify-between">
-              <button type="button" onClick={() => { setStep("email"); setError(null); setCode(""); }} className="min-h-11 text-sm font-bold text-green">Use a different email</button>
+              <button type="button" onClick={() => { setStep("email"); clearErrors(); setCode(""); }} className="min-h-11 text-sm font-bold text-green">Use a different email</button>
               <button type="button" disabled={wait > 0 || busy} onClick={() => sendCode()} className="min-h-11 text-sm font-bold text-green disabled:text-muted">
                 {wait > 0 ? `Send again in ${wait}s` : "Send a new code"}
               </button>
@@ -353,18 +411,22 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
               <div className="relative">
                 <input
                   id="newpw"
+                  ref={passwordRef}
                   type={showPw ? "text" : "password"}
                   autoComplete="new-password"
                   autoFocus
                   value={password}
-                  onChange={(e) => { setPassword(e.target.value); setError(null); }}
-                  aria-describedby="newpw-hint"
-                  className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface pl-4 pr-[72px] text-base outline-none focus:border-green"
+                  onChange={(e) => { setPassword(e.target.value); setPasswordError(null); setError(null); }}
+                  onBlur={() => setPwTouched(true)}
+                  aria-invalid={!!pwShownError}
+                  aria-describedby={pwShownError ? "newpw-hint newpw-error" : "newpw-hint"}
+                  className={`h-[52px] w-full rounded-2xl border-2 bg-surface pl-4 pr-[72px] text-base outline-none focus:border-green ${pwShownError ? "border-warn" : "border-line"}`}
                 />
                 <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}
                   className="absolute inset-y-0 right-1 my-auto flex h-11 min-w-11 items-center justify-center px-2.5 text-[13px] font-bold text-green">{showPw ? "Hide" : "Show"}</button>
               </div>
-              <span id="newpw-hint" className="text-[12px] text-muted">At least 8 characters.</span>
+              <span id="newpw-hint" className="text-[12px] text-muted">At least 8 characters.{password.length >= 8 ? ` Strength: ${pwStrength(password)}.` : ""}</span>
+              {pwShownError && <span id="newpw-error" role="alert" className="text-[12px] font-semibold text-warn">{pwShownError}</span>}
               {error && <span role="alert" className="text-[12px] font-semibold text-warn">{error}</span>}
             </div>
             <div className="flex-1" />

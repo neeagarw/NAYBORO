@@ -71,6 +71,6 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function Privacy() {
-  return <LegalPage title="Privacy policy" updated={APP.termsUpdated} sections={SECTIONS}
+  return <LegalPage title="Privacy policy" updated={APP.privacyUpdated} sections={SECTIONS}
     intro="The short version: we collect as little as we can, we use it only to run Nayboro and keep people safe, we never sell it, and you can delete your account any time." />;
 }

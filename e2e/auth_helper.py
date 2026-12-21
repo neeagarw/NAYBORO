@@ -15,6 +15,7 @@ def password_sign_in(pg, email, password=PASSWORD):
     new = not exists(email)
     pg.get_by_role("tab", name="Create account" if new else "Log in", exact=True).click()
     pg.get_by_label("Password", exact=True).fill(password)
+    if new: pg.get_by_role("checkbox", name="I confirm I'm 18 or older").check()
     pg.get_by_role("button", name="Create account" if new else "Log in", exact=True).click()
     if new:   # "Confirm email" is on: the new account confirms with the emailed code (123456 locally)
         pg.get_by_role("heading", name="Confirm your email").wait_for()

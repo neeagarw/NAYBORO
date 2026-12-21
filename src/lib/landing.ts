@@ -37,3 +37,10 @@ export async function landingPreview(): Promise<LandingPreview> {
   const { data } = await anon().rpc("landing_preview");
   return (data ?? { question: null, event: null }) as LandingPreview;
 }
+
+/** Footer year, cached with the shell (Cache Components forbids `new Date()` in static scope). */
+export async function footerYear(): Promise<number> {
+  "use cache";
+  cacheLife({ stale: 86400, revalidate: 3600, expire: 604800 });
+  return new Date().getFullYear();
+}

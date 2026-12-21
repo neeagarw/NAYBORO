@@ -35,27 +35,18 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(B + "/r/" + friend["refCode"])
-    expect(pg.get_by_role("heading", name="Join the waitlist")).to_be_visible()
     pg.wait_for_load_state("networkidle")
-    expect(pg.get_by_label("Current city")).to_have_value("")
-    pg.get_by_role("button", name="Use my location").click()                     # works without a database too
-    expect(pg.get_by_label("Current city")).to_have_value("Garland, TX")
+    # The landing is the same minimal open page; the waitlist backend is exercised via the API.
+    expect(pg.get_by_role("heading", name="Find your people, wherever you are.")).to_be_visible()
+    expect(pg.get_by_role("link", name="Get started")).to_be_in_viewport()
+    expect(pg.get_by_label("Email", exact=True)).to_have_count(0)                  # no waitlist form on the landing
     expect(pg.get_by_role("link", name="Beta tester log in")).to_have_count(0)   # no app to log in to yet
 
-    pg.get_by_label("Email", exact=True).fill("priya@example.com")
-    pg.get_by_label("First name").fill("Priya")
-    home = pg.get_by_role("combobox", name="Hometown")
-    # Worldwide hometowns: a US city and an old Indian city name both work
-    home.fill("Chicago"); expect(pg.get_by_role("option", name=re.compile("^Chicago.*Illinois")).first).to_be_visible()
-    home.fill("Bangalore"); expect(pg.get_by_role("option", name=re.compile("^Bengaluru")).first).to_be_visible()
-    home.fill("Calcutta"); expect(pg.get_by_role("option").first).to_contain_text("Kolkata")   # old name of a big city ranks first
-    home.fill("Salt Lake"); expect(pg.get_by_role("option").first).to_have_text(re.compile("^Salt Lake.*Kolkata, West Bengal"))
-    home.fill("700091"); expect(pg.get_by_role("option").first).to_have_text(re.compile("^700091.*Kolkata"))
-    home.fill("Jai"); pg.get_by_role("option", name=re.compile("^Jaipur")).first.click()
-    pg.get_by_role("checkbox").check()
-    pg.get_by_role("button", name="Join the waitlist").click()
-    expect(pg.get_by_role("heading", name="You're on the list.")).to_be_visible()
-    expect(pg.get_by_role("status").get_by_text(re.compile("Dallas.Fort Worth"))).to_be_visible()
+    garland = get_json("/api/geo?kind=city&q=75040")[0]
+    jaipur = next(x for x in get_json("/api/geo?kind=home&q=Jai") if x["city"] == "Jaipur")
+    s, j = api("POST", {"email": "priya@example.com", "firstName": "Priya", "hometown": "Jaipur, Rajasthan",
+                        "place_id": jaipur["id"], "area_id": garland["id"], "ref": friend["refCode"], "adult": True}, ip="192.0.2.52")
+    assert s == 200 and not j["already"], j
 
     r = row("priya@example.com")
     assert r, rows()
@@ -63,7 +54,6 @@ with sync_playwright() as p:
     assert r[3] == "Garland, TX" and r[4].startswith("Dallas") and r[5] == "Jaipur, Rajasthan" and r[7] == friend["refCode"], r
     assert len(r[8]) == 32 and "203.0" not in r[8]   # scrambled network, never the address
     assert row("aman@example.com")[9] == 1, row("aman@example.com")   # friend credited
-    expect(pg.get_by_text(f"localhost:3124/r/{code}")).to_be_visible()
 
     assert row("priya@example.com")[2] == "Priya"
     assert api("PATCH", {"email": "priya@example.com", "refCode": "wrongcod", "firstName": "X"})[0] == 404

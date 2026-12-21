@@ -8,7 +8,7 @@ import { waitlistStore } from "@/lib/store";
 import { areaById } from "@/lib/places";
 import { sheet, SheetError } from "@/lib/sheet";
 
-// POST /api/waitlist  { email, firstName?, hometown?, place_id?, area_id?, ref?, adult: true }
+// POST /api/waitlist  { email, firstName?, hometown?, place_id?, area_id?, cityText?, ref?, adult: true }
 // PATCH /api/waitlist { email, refCode, firstName }
 // Runs on the server so it can rate-limit by network (a salted hash of the IP, never the IP itself)
 // and send the confirmation email. Sign-ups go to the Google Sheet or the database (src/lib/store.ts).
@@ -38,15 +38,19 @@ export async function POST(req: NextRequest) {
   if (!b) return NextResponse.json({ error: "Bad request." }, { status: 400 });
 
   const email = String(b.email ?? "").trim().toLowerCase();
-  if (!EMAIL.test(email) || email.length > 254) return NextResponse.json({ error: "Please check your email address." }, { status: 400 });
-  if (b.adult !== true) return NextResponse.json({ error: "Nayboro is for people 18 and older." }, { status: 400 });
+  if (!EMAIL.test(email) || email.length > 254) return NextResponse.json({ error: "Please check your email address.", field: "email" }, { status: 400 });
+  if (b.adult !== true) return NextResponse.json({ error: "Nayboro is for people 18 and older.", field: "adult" }, { status: 400 });
   if (typeof b.website === "string" && b.website) return NextResponse.json({ ok: true, refCode: "", city: null, metro: null, people: null }); // bot trap
   // Mistyped domains ("gmil.com"): the form offers the fix; the person can still say "it's right" (emailChecked).
   const fix = emailTypoFix(email);
   if (fix && b.emailChecked !== true) return NextResponse.json({ error: `Did you mean ${fix}?`, suggestion: fix }, { status: 400 });
-  if (!(await domainTakesMail(email))) return NextResponse.json({ error: "That email address can't receive mail. Please check it." }, { status: 400 });
+  if (!(await domainTakesMail(email))) return NextResponse.json({ error: "That email address can't receive mail. Please check it.", field: "email" }, { status: 400 });
 
   const num = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
+  // The typed city ("Plano" from the DFW select, or free text for "Another city"). The form
+  // requires a city; the API stays lenient for older clients, but a typed city is always kept.
+  const cityText = typeof b.cityText === "string" ? b.cityText.trim().slice(0, 120) : "";
+  if (typeof b.cityText === "string" && b.cityText.trim().length > 120) return NextResponse.json({ error: "That city name is too long. Please shorten it.", field: "city" }, { status: 400 });
   const hometown = typeof b.hometown === "string" ? b.hometown.slice(0, 200) : null;
   const ref = typeof b.ref === "string" ? b.ref.slice(0, 16) : null;
   const firstName = typeof b.firstName === "string" ? b.firstName.trim().slice(0, 40) : "";
@@ -55,7 +59,7 @@ export async function POST(req: NextRequest) {
   // ── Google Sheet ──
   if (waitlistStore() === "sheet") {
     const area = num(b.area_id) ? areaById(num(b.area_id)!) : null;
-    const city = area ? `${area.name}, ${area.state}` : null, metro = area?.metro_name ?? null;
+    const city = area ? `${area.name}, ${area.state}` : cityText || null, metro = area?.metro_name ?? null;
     try {
       // The email needs the invite code, which the sheet makes: build it with a placeholder and fill it in there.
       const mail = mailVia === "sheet" ? buildWaitlistEmail({ email, city, metro, refCode: "{{CODE}}" }) : null;
@@ -71,8 +75,17 @@ export async function POST(req: NextRequest) {
   }
 
   // ── Supabase ──
+  // Resolve a typed DFW suburb to its area server-side, so metro counts stay real even when the
+  // browser only sent the select's text. An unmatched typed city is kept as city_text instead.
+  let areaId = num(b.area_id);
+  if (!areaId && cityText) {
+    const { data: hits } = await createAdminClient().rpc("search_areas", { p_q: cityText, p_limit: 8 });
+    const rows = (hits ?? []) as { id: number; name: string; state: string }[];
+    const exact = rows.find((r) => r.name.toLowerCase() === cityText.toLowerCase()) ?? rows.find((r) => `${r.name}, ${r.state}`.toLowerCase() === cityText.toLowerCase());
+    if (exact) areaId = exact.id;
+  }
   const { data, error } = await createAdminClient().rpc("join_waitlist", {
-    p_email: email, p_hometown: hometown, p_place: num(b.place_id), p_area: num(b.area_id), p_ref: ref, p_ip_hash: ipHash(req),
+    p_email: email, p_hometown: hometown, p_place: num(b.place_id), p_area: areaId, p_ref: ref, p_ip_hash: ipHash(req), p_city_text: cityText || null,
   });
   if (error) return fail(error.message);
   const row = (data as { ref_code: string; city: string | null; metro_name: string | null; people_in_metro: number | null; already: boolean }[])[0];
