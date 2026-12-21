@@ -446,3 +446,11 @@ function Joined({ done }: { done: Done }) {
     </div>
   );
 }
+
+/** The waitlist form on its own, for the launched home page's "Not in Dallas-Fort Worth?" block (Dec 21 review):
+ *  people outside the launch metro still have a low-commitment way in, as the Privacy policy describes. */
+export function WaitlistJoin() {
+  const [done, setDone] = useState<Done | null>(null);
+  const [ref] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("ref")));
+  return done ? <Joined done={done} /> : <JoinForm refCode={ref} onDone={setDone} defaultEmail="" guessedCity={null} />;
+}

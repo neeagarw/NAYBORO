@@ -3,6 +3,7 @@ Run from the repo root via e2e/run.sh. Starts in waitlist mode and leaves the si
 mode for the other flows.
 """
 import json, os, re, subprocess, urllib.error, urllib.parse, urllib.request, uuid
+from auth_helper import refresh_site_mode
 from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 
@@ -51,6 +52,7 @@ def sign_in(browser, email, next_path="/setup", heading=None):
     return ctx, pg
 
 psql("update app_settings set value='\"waitlist\"' where key='site_mode'; delete from waitlist; delete from beta_testers;")
+refresh_site_mode(B)
 psql("delete from profiles where id::text not like 'd0000000%'; delete from auth.users where id::text not like 'd0000000%';")
 before = 0  # set after the friend joins
 
@@ -230,7 +232,13 @@ with sync_playwright() as p:
 
     fresh = browser.new_context().new_page()
     fresh.goto(B + "/")
-    expect(fresh.get_by_role("heading", name="Join the waitlist")).to_have_count(0)
+    # One launched page from the first paint: the open hero, and the waitlist only for people outside the metro
+    expect(fresh.get_by_role("heading", level=1)).to_contain_text("Find your people")
+    expect(fresh.get_by_text("Coming soon to", exact=False)).to_have_count(0)
+    expect(fresh.locator("#elsewhere").get_by_role("heading", name="Join the waitlist")).to_be_visible()
+    html = urllib.request.urlopen(B + "/").read().decode()          # the HTML as first sent, before any script runs
+    assert "Find" in html and "your people" in html and "Coming soon" not in html, "home page must not stream the waitlist placeholder first"
+    assert "For Indian families and professionals across" in html
     expect(fresh.get_by_role("button", name="Join free with your email")).to_be_visible()   # passwordless join, right on the page
 
     browser.close()

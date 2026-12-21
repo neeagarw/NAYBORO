@@ -1,6 +1,7 @@
 """Quality gate: accessibility (axe, WCAG 2.2 AA) on every screen, and layout at four screen sizes.
 Run after screens_flow.py (reuses its users and data) via e2e/run.sh."""
 import json, os, re, subprocess
+from auth_helper import refresh_site_mode
 from auth_helper import password_sign_in
 from playwright.sync_api import sync_playwright, expect
 
@@ -84,6 +85,7 @@ with sync_playwright() as p:
 
     # Pre-launch: the "Join the community" page, and Admin → Waitlist
     psql("update app_settings set value='\"waitlist\"' where key='site_mode'")
+    refresh_site_mode(B)
     try:
         for size, w, h in SIZES:
             pg = browser.new_context(viewport={"width": w, "height": h}).new_page()
@@ -99,6 +101,7 @@ with sync_playwright() as p:
         if problems: report["layout"]["admin_waitlist@phone"] = problems
     finally:
         psql("update app_settings set value='\"open\"' where key='site_mode'")
+        refresh_site_mode(B)
     browser.close()
 
 json.dump(report, open(f"{OUT}/report.json", "w"), indent=2)

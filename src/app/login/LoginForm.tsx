@@ -42,6 +42,8 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shownError = error ?? (googleFailed ? "Google sign-in didn't finish. Please try again, or use your email." : null);
+  // An error about the email address shows under the email field, which turns red (Dec 21 review).
+  const emailError = !!shownError && /email/i.test(shownError) && !/password|google/i.test(shownError);
 
   // "Continue with Google": Google confirms the email; /auth/callback turns that into a session.
   // The beta tester list and the 18+ box still apply afterwards.
@@ -239,8 +241,10 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setError(null); }}
                 placeholder="you@example.com"
-                className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface px-4 text-base outline-none focus:border-green"
+                aria-invalid={emailError || undefined} aria-describedby={emailError ? "email-err" : undefined}
+                className={`h-[52px] w-full rounded-2xl border-2 bg-surface px-4 text-base outline-none ${emailError ? "border-warn" : "border-line focus:border-green"}`}
               />
+              {!betaCode && emailError && <span id="email-err" role="alert" className="text-[12px] font-semibold text-warn">{shownError}</span>}
             </div>
             {!betaCode && !useCode && (
               <div className="flex flex-col gap-2">
@@ -261,7 +265,7 @@ export function LoginForm({ joinUrl = "/", betaCode = false, google = false }: {
                 {mode === "signup" && <span id="pw-hint" className="text-[12px] text-muted">At least 8 characters.</span>}
               </div>
             )}
-            {!betaCode && shownError && <span role="alert" className="-mt-3 text-[12px] font-semibold text-warn">{shownError}</span>}
+            {!betaCode && shownError && !emailError && <span role="alert" className="-mt-3 text-[12px] font-semibold text-warn">{shownError}</span>}
             {betaCode && (
               <div className="flex flex-col gap-2">
                 <label htmlFor="betacode" className="text-[12px] font-bold">Beta code</label>

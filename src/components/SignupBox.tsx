@@ -101,8 +101,9 @@ export function SignupBox({ google = false }: { google?: boolean }) {
       <label htmlFor="join-email" className="text-[12px] font-bold">Your email</label>
       <input id="join-email" type="email" inputMode="email" autoComplete="email" value={email}
         onChange={(e) => { setEmail(e.target.value); setError(null); }} placeholder="you@example.com"
-        className="h-[52px] w-full rounded-2xl border-2 border-line bg-surface px-4 text-base outline-none focus:border-green" />
-      {error && <span role="alert" className="-mt-1 text-[12px] font-semibold text-warn">{error}</span>}
+        aria-invalid={error ? true : undefined} aria-describedby={error ? "join-email-err" : undefined}
+        className={`h-[52px] w-full rounded-2xl border-2 bg-surface px-4 text-base outline-none ${error ? "border-warn" : "border-line focus:border-green"}`} />
+      {error && <span id="join-email-err" role="alert" className="-mt-1 text-[12px] font-semibold text-warn">{error}</span>}
       <button type="submit" disabled={busy || !email.trim()}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-[18px] bg-green text-[16px] font-bold text-white disabled:bg-line disabled:text-muted">
         {busy ? "Sending..." : "Join free with your email"}

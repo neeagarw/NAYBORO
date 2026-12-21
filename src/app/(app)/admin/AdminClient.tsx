@@ -243,7 +243,7 @@ function Waitlist({ w, busy, run }: { w: WaitlistInfo; busy: boolean; run: (fn: 
         <p className="m-0 text-sm text-muted">{open ? "The home page shows the normal welcome and anyone can sign up." : "The home page is the \u201cJoin the community\u201d page. Only admins and beta testers can sign in to the app."}</p>
         {confirming ? (
           <div className="flex gap-2">
-            <button disabled={busy} onClick={() => { setConfirming(false); run(() => sb().rpc("admin_set_site_mode", { p_mode: open ? "waitlist" : "open" }), open ? "Back to waitlist mode" : "Nayboro is open"); }} className="h-11 flex-1 rounded-xl bg-ink text-sm font-bold text-white">{open ? "Yes, close sign-ups" : "Yes, open Nayboro"}</button>
+            <button disabled={busy} onClick={() => { setConfirming(false); run(async () => { const r = await sb().rpc("admin_set_site_mode", { p_mode: open ? "waitlist" : "open" }); await fetch("/api/admin/site-mode", { method: "POST" }); return r; }, open ? "Back to waitlist mode" : "Nayboro is open"); }} className="h-11 flex-1 rounded-xl bg-ink text-sm font-bold text-white">{open ? "Yes, close sign-ups" : "Yes, open Nayboro"}</button>
             <button onClick={() => setConfirming(false)} className="h-11 rounded-xl border border-line bg-surface px-4 text-sm font-bold">Cancel</button>
           </div>
         ) : (

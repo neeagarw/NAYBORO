@@ -2,6 +2,7 @@
 not indexed by search engines. Run from the repo root via e2e/run.sh (after the other flows).
 """
 import os, re, subprocess, urllib.request, urllib.error, uuid
+from auth_helper import refresh_site_mode
 from playwright.sync_api import sync_playwright, expect
 
 B = "http://localhost:3123"
@@ -9,6 +10,7 @@ OUT = "e2e/out"
 psql = lambda sql: subprocess.run(["psql", "-d", "e2e", "-qtAc", sql], check=True, capture_output=True, text=True).stdout.strip()
 
 psql("update app_settings set value='\"waitlist\"' where key='site_mode'; delete from beta_testers;")
+refresh_site_mode(B)
 psql("insert into beta_testers values ('neeraj@example.com')")
 
 # Not indexed, and the waitlist API isn't served here.
@@ -78,4 +80,5 @@ try: urllib.request.urlopen(req); raise AssertionError("not locked out")
 except urllib.error.HTTPError as e: assert e.code == 429, e.code
 
 psql("delete from beta_login_attempts; update app_settings set value='\"open\"' where key='site_mode'")
+refresh_site_mode(B)
 print("beta flow: all checks passed")
