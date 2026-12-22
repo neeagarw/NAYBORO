@@ -44,18 +44,20 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
   }
   return (
     <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-3.5" : "gap-2 px-3.5 pb-1 pt-3.5"}`}>
-      <div className="flex items-center gap-2.5">
+      {/* The author's name gets priority width; the topic chip wraps to its own line on narrow
+          screens instead of squeezing the name down to "S…" (Dec 21). */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         {q.is_anonymous
           ? <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-line-soft text-slate"><MaskIcon size={16} /></span>
           : <Avatar id={q.author_id ?? q.id} name={q.author_name} url={q.author_photo ? photos[q.author_photo] ?? null : null} size={32} radius={999} />}
-        <span className="flex min-w-[5.5rem] flex-1 flex-col leading-tight">
+        <span className="flex min-w-[9rem] flex-1 flex-col leading-tight">
           {q.is_mine && q.is_anonymous ? <b className="text-[13px]">You (anonymous)</b> : q.author_id && !q.is_anonymous ? (
-            <span className="flex min-w-0 items-center"><Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} className="truncate text-[13px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>{team.has(q.author_id) && <TeamBadge />}</span>
-          ) : <b className="text-[13px]">{q.author_name}</b>}
+            <span className="flex min-w-0 items-center"><Link href={q.is_mine ? "/you" : `/p/${q.author_id}`} title={q.author_name} className="min-w-0 truncate text-[13px] font-bold underline-offset-2 hover:underline">{q.is_mine ? "You" : q.author_name}</Link>{team.has(q.author_id) && <TeamBadge />}</span>
+          ) : <b className="truncate text-[13px]" title={q.author_name}>{q.author_name}</b>}
           <span className="whitespace-nowrap text-[12px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}</span>
         </span>
-        <span title={q.topic} className={`min-w-0 max-w-[45%] truncate rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}>{q.topic}</span>
-        <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="-mr-2.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
+        <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="order-3 -mr-2.5 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted sm:order-4"><MoreIcon /></button>
+        <span title={q.topic} className={`order-4 ml-[42px] min-w-0 max-w-[calc(100%-42px)] truncate rounded-full px-2.5 py-1 text-[11px] font-bold sm:order-3 sm:ml-0 sm:max-w-[45%] ${tone}`}>{q.topic}</span>
       </div>
       {detail
         ? <h2 className="m-0 text-[18px] font-bold leading-[1.3]">{q.body}</h2>
@@ -178,7 +180,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
             <Link href={href} className="group flex min-w-0 flex-1 items-center gap-2">
               <span aria-hidden="true"><Avatar id={a.author_id} name={a.display_name} url={a.photo_path ? photos[a.photo_path] : null} size={28} radius={999} /></span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="flex items-center"><span className="text-[13px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>{team.has(a.author_id) && <TeamBadge />}</span>
+                <span className="flex min-w-0 items-center"><span title={a.display_name} className="min-w-0 truncate text-[13px] font-bold underline-offset-2 group-hover:underline">{a.is_mine ? "You" : a.display_name}</span>{team.has(a.author_id) && <TeamBadge />}</span>
                 <span className="text-[12px] text-muted"><span className="sr-only">, </span>{ago(a.created_at)}{a.edited_at ? " · edited" : ""}</span>
               </span>
             </Link>
