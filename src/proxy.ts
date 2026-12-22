@@ -3,7 +3,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 import { waitlistStore, isBetaSite } from "@/lib/store";
 
 // Google Sheet setup (pre-launch, no database): only the coming-soon page and what it needs are reachable.
-const SHEET_PUBLIC = [/^\/$/, /^\/privacy$/, /^\/guidelines$/, /^\/terms$/, /^\/help$/, /^\/unsubscribed$/, /^\/r\//, /^\/api\/waitlist(\/|$)/, /^\/api\/geo$/, /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml)$/, /^\/(opengraph|twitter)-image/, /^\/(icon|apple-icon)/];
+const SHEET_PUBLIC = [/^\/$/, /^\/privacy$/, /^\/guidelines$/, /^\/terms$/, /^\/help$/, /^\/dfwguide(\/|$)/, /^\/dfw-guide\.pdf$/, /^\/unsubscribed$/, /^\/r\//, /^\/api\/waitlist(\/|$)/, /^\/api\/geo$/, /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml)$/, /^\/(opengraph|twitter)-image/, /^\/(icon|apple-icon)/];
 
 export async function proxy(request: NextRequest) {
   if (waitlistStore() === "sheet") {
@@ -23,5 +23,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except static files and images.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|html|txt|xml)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|html|txt|xml|pdf)$).*)"],
 };

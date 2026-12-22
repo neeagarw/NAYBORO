@@ -15,5 +15,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/privacy", 0.5),
     entry("/guidelines", 0.5),
     entry("/help", 0.6),
+    entry("/dfwguide", 0.9),
   ];
 }
