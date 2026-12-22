@@ -12,6 +12,7 @@ export function PublicFooter({ year, compact = false }: { year?: number; compact
         <Link href="/privacy" className={link}>Privacy policy</Link>
         <Link href="/guidelines" className={link}>Guidelines</Link>
         <Link href="/help" className={link}>Help</Link>
+        <Link href="/dfwguide" className={link}>New in DFW guide</Link>
         <a href={`mailto:${APP.contactEmail}`} className={link}>Contact: {APP.contactEmail}</a>
         <a href={APP.instagramUrl} target="_blank" rel="noopener noreferrer" className={link}>Instagram</a>
       </nav>

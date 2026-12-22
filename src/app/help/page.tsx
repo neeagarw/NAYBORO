@@ -50,6 +50,12 @@ function PublicHelp() {
             </div>
           ))}
         </main>
+        <div className="mt-8 rounded-[24px] border border-teal-line bg-white p-5">
+          <h2 className="m-0 text-[17px] font-bold">New to Dallas-Fort Worth?</h2>
+          <p className="m-0 mt-1.5 text-[15px] leading-relaxed text-muted">
+            Read our free guide, <Link href="/dfwguide" className="font-bold text-teal underline underline-offset-2">New in DFW: Your First 30 Days</Link> — where to live, schools, groceries, Sunday classes and a 30-day checklist.
+          </p>
+        </div>
         <p className="mt-8 text-[15px] text-muted">
           Already a member? <Link href="/login?next=%2Fhelp" className="inline-flex min-h-12 items-center font-bold text-teal underline underline-offset-2">Log in to message us</Link>
         </p>
