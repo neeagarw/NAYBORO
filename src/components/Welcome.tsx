@@ -53,19 +53,19 @@ export function Welcome({ year }: { year?: number }) {
           <p className="mt-4 text-[13px] text-muted">Free · 18+ · Your exact location is never shared</p>
         </div>
 
-        <footer className="mt-6 text-center text-[12px] leading-6 text-muted">
-          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
-            <Link href="/dfwguide" className="inline-flex min-h-11 items-center font-semibold text-teal underline decoration-1 underline-offset-4">New in DFW guide</Link>
-            <Link href="/help" className="inline-flex min-h-11 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Help</Link>
-            <Link href="/guidelines" className="inline-flex min-h-11 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Guidelines</Link>
-            <Link href="/terms" className="inline-flex min-h-11 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Terms</Link>
+        <footer className="mt-8 border-t border-black/5 pt-5 text-center text-[13px] leading-5 text-muted">
+          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-0">
+            <Link href="/dfwguide" className="inline-flex min-h-9 items-center font-semibold text-teal underline decoration-1 underline-offset-4">New in DFW guide</Link>
+            <Link href="/help" className="inline-flex min-h-9 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Help</Link>
+            <Link href="/guidelines" className="inline-flex min-h-9 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Guidelines</Link>
+            <Link href="/terms" className="inline-flex min-h-9 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Terms</Link>
           </nav>
-          <nav aria-label="More footer links" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
-            <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Privacy</Link>
-            <a href={`mailto:${APP.contactEmail}`} className="inline-flex min-h-11 items-center font-semibold text-teal underline decoration-1 underline-offset-4">{APP.contactEmail}</a>
-            <a href={APP.instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Instagram</a>
+          <nav aria-label="More footer links" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-0">
+            <Link href="/privacy" className="inline-flex min-h-9 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Privacy</Link>
+            <a href={`mailto:${APP.contactEmail}`} className="inline-flex min-h-9 items-center font-semibold text-teal underline decoration-1 underline-offset-4">{APP.contactEmail}</a>
+            <a href={APP.instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center font-semibold text-teal underline decoration-1 underline-offset-4">Instagram</a>
           </nav>
-          <p className="mt-1">© {year ?? new Date().getFullYear()} Nayboro, Dallas, Texas</p>
+          <p className="mt-2 text-[12px]">© {year ?? new Date().getFullYear()} Nayboro, Dallas, Texas</p>
         </footer>
       </main>
       </div>
