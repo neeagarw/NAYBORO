@@ -8,8 +8,7 @@ export const APP = {
   description: "Meet people from your hometown who live near you. Nayboro is open to everyone, wherever you live.",
   emergency: "In immediate danger? Call 911 first.",
   /** Public links on the coming-soon page. Change these to the real ones before launch. */
-  // A real inbox. Switch to hello@nayboro.com once that address receives mail (no inbox there yet).
-  contactEmail: "nayboro.support@gmail.com",
+  contactEmail: "hello@nayboro.com",
   /** Bump when the Terms or Privacy policy change in a way people must agree to again (stored per profile). */
   termsVersion: "2026-12-21",
   /** Shown as "Last updated" on the Terms page. */
