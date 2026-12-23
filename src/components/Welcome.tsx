@@ -12,7 +12,7 @@ export function Welcome({ year }: { year?: number }) {
   return (
     <div className="flex min-h-dvh flex-col bg-white text-ink">
       <section className="relative overflow-hidden bg-[#075B61] text-white">
-        <div className="relative mx-auto w-full max-w-3xl px-5 pt-4 sm:px-8 lg:pt-6">
+        <div className="relative mx-auto w-full max-w-3xl px-5 pt-4 sm:px-8 lg:max-w-5xl lg:pt-6">
           <header className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 font-display text-[19px] font-extrabold tracking-[-0.4px] text-white lg:text-[21px]">
               <LogoMark size={34} left="#F2876B" right="#FFF3E4" />
@@ -34,18 +34,18 @@ export function Welcome({ year }: { year?: number }) {
             </p>
           </div>
 
-          <img src={NEIGHBORS_IMAGE} alt="" aria-hidden="true" className="-mx-5 mt-5 block h-auto w-[calc(100%+2.5rem)] max-w-none sm:-mx-8 sm:w-[calc(100%+4rem)]" />
+          <img src={NEIGHBORS_IMAGE} alt="" aria-hidden="true" className="-mx-5 mt-5 block h-auto w-[calc(100%+2.5rem)] max-w-none object-cover object-[center_28%] sm:-mx-8 sm:w-[calc(100%+4rem)] lg:mx-auto lg:h-[360px] lg:w-full lg:max-w-4xl" />
         </div>
       </section>
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-6 pt-6 sm:px-8 lg:pb-8 lg:pt-8">
-        <div className="grid gap-4">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pb-6 pt-6 sm:px-8 lg:max-w-5xl lg:pb-8 lg:pt-8">
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-8">
           <Feature tileClassName="bg-[#FDE7E0] text-[#B0472B]" title="Find your people" text="See who lives close by and say hello." icon={<PeopleIcon />} />
           <Feature tileClassName="bg-[#FFF0C9] text-[#8A5A00]" title="Local events" text="Festivals and community events near you." icon={<CalendarIcon />} />
           <Feature tileClassName="bg-[#E0EFEC] text-[#175654]" title="Ask anything" text="Doctors, schools, groceries, anything local." icon={<ChatIcon />} />
         </div>
 
-        <div className="mt-6 w-full text-center">
+        <div className="mx-auto mt-6 w-full max-w-xl text-center lg:mt-8">
           <Link href="/login?next=%2Fsetup" className="flex h-14 w-full items-center justify-center rounded-[18px] bg-teal text-[17px] font-bold text-white shadow-[0_10px_24px_rgba(23,86,84,0.22)] transition hover:bg-teal-dark lg:h-16 lg:text-lg">
             Get started
           </Link>
