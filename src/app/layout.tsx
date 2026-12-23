@@ -4,6 +4,8 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "./globals.css";
 import { APP } from "@/config/app";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const site = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -29,7 +31,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="overflow-x-clip overscroll-none antialiased">
-      <body className="overflow-x-clip overscroll-none font-sans">{children}</body>
+      <body className="overflow-x-clip overscroll-none font-sans">{children}<Analytics /><SpeedInsights /></body>
     </html>
   );
 }
