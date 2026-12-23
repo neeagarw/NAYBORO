@@ -171,7 +171,7 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
                     </Link>
                     {isSent
                       ? <span className="mt-auto flex h-11 items-center justify-center rounded-xl bg-line-soft text-[13px] font-bold text-muted">Hi sent</span>
-                      : <button onClick={() => setSayHiTo(p)} className="mt-auto flex h-11 items-center justify-center rounded-xl bg-green-tint text-[13px] font-bold text-green">Say hi</button>}
+                      : <button onClick={() => setSayHiTo(p)} className="mt-auto flex h-11 items-center justify-center rounded-xl bg-green text-[13px] font-bold text-white">Say hi</button>}
                   </div>
                 );
               })}

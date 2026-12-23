@@ -41,7 +41,7 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
     } catch { /* closed */ }
   }
   return (
-    <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface ${detail ? "gap-3 p-3.5" : "gap-2 px-3.5 pb-1 pt-3.5"}`}>
+    <article className={`flex flex-col rounded-[22px] border border-line-soft bg-surface shadow-[0_1px_2px_rgba(23,32,27,0.04)] ${detail ? "gap-3 p-3.5" : "gap-2 px-3.5 pb-1 pt-3.5"}`}>
       {/* The topic tag always stays on the side, on the same row as the name, phones included
           (Dec 22). The name truncates if space is tight; the tag never wraps below. */}
       <div className="flex flex-nowrap items-center gap-x-2">
@@ -55,7 +55,7 @@ export function QuestionCard({ q, answers, photos, tone, act, detail = false }: 
           <span className="whitespace-nowrap text-[12px] text-muted">{ago(q.created_at)}{q.edited_at ? " · edited" : ""}</span>
         </span>
         <span title={q.topic} className={`min-w-0 max-w-[42%] flex-none truncate whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-bold sm:max-w-[45%] sm:px-2.5 sm:text-[11px] ${tone}`}>{q.topic}</span>
-        <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="-mr-2.5 flex h-11 w-9 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
+        <button aria-label="More options for this question" onClick={() => act.openMenu(q)} className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-muted"><MoreIcon /></button>
       </div>
       {detail
         ? <h2 className="m-0 text-[18px] font-bold leading-[1.3]">{q.body}</h2>
@@ -171,7 +171,7 @@ export function AnswerItem({ a, photos, act, card = false }: { a: Answer; photos
     );
   }
   return (
-        <div className="flex flex-col gap-1.5 rounded-[22px] border border-line-soft bg-surface p-3.5">
+        <div className="flex flex-col gap-1.5 rounded-[22px] border border-line-soft bg-surface shadow-[0_1px_2px_rgba(23,32,27,0.04)] p-3.5">
           <span className="flex items-center gap-2">
             {/* One link per person: the photo and name together, named once for screen readers. */}
             <Link href={href} className="group flex min-w-0 flex-1 items-center gap-2">

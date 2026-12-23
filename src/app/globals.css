@@ -192,3 +192,9 @@ body {
     animation-duration: 0s;
   }
 }
+
+/* UI polish: native-feeling press feedback, no grey tap flash. */
+* { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+button:active, a:active { opacity: .82; }
+@media (prefers-reduced-motion: reduce) { button:active, a:active { opacity: 1; } }
