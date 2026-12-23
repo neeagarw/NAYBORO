@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
     "We'll share information only if the law requires it, or if it's needed to protect someone's safety.",
   ]},
   { title: "Cookies", items: [
-    "We use only the cookies needed to keep you signed in. No advertising or tracking cookies, and no analytics that follow you around the web.",
+    "We use only the cookies needed to keep you signed in. No advertising or tracking cookies. We use Vercel Analytics and Speed Insights for aggregate page views and performance numbers; they do not follow you around the web.",
   ]},
   { title: "How long we keep it", items: [
     "Your profile and content stay while your account is open.",
