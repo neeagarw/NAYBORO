@@ -21,8 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
       robots: { index: false, follow: false },
     };
   }
-  const title = "Nayboro — Find your people, wherever you are";
-  const description = "Meet people from your hometown who live near you. Nayboro is open to everyone, wherever you live. Free, 18+, and your exact location is never shared.";
+  const title = "Nayboro — Meet people from your hometown";
+  const description = "Meet people from your hometown. They may already be your neighbors. Find your people, local events, and ask anything local. Free, 18+, and your exact location is never shared.";
   return {
     title: { absolute: title },
     description,
