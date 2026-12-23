@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
 import { APP } from "@/config/app";
-import { NEIGHBORS_IMAGE } from "@/components/neighbors-image";
 
 /**
  * Public landing page, open to everyone: hometown hero, three plain benefits,
@@ -35,7 +34,7 @@ export function Welcome({ year }: { year?: number }) {
             </p>
           </div>
 
-          <img src={NEIGHBORS_IMAGE} alt="" aria-hidden="true" className="-mx-5 mt-5 block h-auto w-[calc(100%+2.5rem)] max-w-none" />
+          <img src="/neighbors.webp" alt="" aria-hidden="true" className="-mx-5 mt-5 block h-auto w-[calc(100%+2.5rem)] max-w-none" />
         </div>
       </section>
 
