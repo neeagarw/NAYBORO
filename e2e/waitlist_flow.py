@@ -69,8 +69,8 @@ with sync_playwright() as p:
     pg.goto(B + "/r/" + friend["refCode"])                       # short invite link
     expect(pg).to_have_url(re.compile(r"/\?ref=" + friend["refCode"] + "$"))
     pg.wait_for_load_state("networkidle")
-    expect(pg.get_by_role("heading", name="Find your people, wherever you are.")).to_be_visible()
-    expect(pg.get_by_text("Meet people from your hometown who live near you.")).to_be_visible()
+    expect(pg.get_by_role("heading", name="Meet people from your hometown.")).to_be_visible()
+    expect(pg.get_by_text("They may already be your neighbors.")).to_be_visible()
     expect(pg.get_by_role("link", name="Get started")).to_be_in_viewport()          # CTA visible on a phone without scrolling
     expect(pg.get_by_label("Email", exact=True)).to_have_count(0)                    # no waitlist form on the landing
     expect(pg.get_by_text(re.compile("Dallas-Fort Worth|Now open in"))).to_have_count(0)   # not Dallas-only messaging (footer's "Dallas, Texas" is the entity line)
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     wide = browser.new_context(viewport={"width": 1920, "height": 1080}).new_page()
     wide.goto(B + "/")
     wide.wait_for_load_state("networkidle")
-    expect(wide.get_by_role("heading", name="Find your people, wherever you are.")).to_be_visible()
+    expect(wide.get_by_role("heading", name="Meet people from your hometown.")).to_be_visible()
     expect(wide.get_by_role("link", name="Get started")).to_be_in_viewport()
     expect(wide.get_by_label("Email", exact=True)).to_have_count(0)
     expect(wide.get_by_text("Free · 18+ · Your exact location is never shared")).to_be_visible()
@@ -206,11 +206,11 @@ with sync_playwright() as p:
     fresh = browser.new_context().new_page()
     fresh.goto(B + "/")
     # One open page from the first paint: minimal landing, no waitlist anywhere on it
-    expect(fresh.get_by_role("heading", level=1)).to_contain_text("Find your people, wherever you are.")
+    expect(fresh.get_by_role("heading", level=1)).to_contain_text("Meet people from your hometown.")
     expect(fresh.get_by_text("Coming soon to", exact=False)).to_have_count(0)
     expect(fresh.get_by_role("heading", name="Join the waitlist")).to_have_count(0)
     html = urllib.request.urlopen(B + "/").read().decode()          # the HTML as first sent, before any script runs
-    assert "Find your people, wherever you are." in html and "Coming soon" not in html, "home page must not stream the waitlist placeholder first"
+    assert "Meet people from your hometown." in html and "Coming soon" not in html, "home page must not stream the waitlist placeholder first"
     assert "Dallas-Fort Worth" not in html, "landing must not be Dallas-only"
     expect(fresh.get_by_role("link", name="Get started")).to_be_visible()
 
