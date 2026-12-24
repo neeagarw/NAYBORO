@@ -4,10 +4,10 @@ import Link from "next/link";
 import { Avatar, ChevronIcon, CalendarIcon } from "@/components/ui";
 
 const Row = ({ href, icon, label, sub, value, warn }: { href: string; icon: React.ReactNode; label: string; sub?: string; value?: number; warn?: boolean }) => (
-  <Link href={href} className={`flex min-h-[56px] items-center gap-3 px-4 py-3 ${warn ? "text-warn" : ""}`}>
-    <span className={warn ? "text-warn" : "text-green"}>{icon}</span>
-    <span className="flex flex-1 flex-col"><span className="text-[16px]">{label}</span>{sub && <span className="text-[12px] text-muted">{sub}</span>}</span>
-    {value !== undefined && <span className="text-[14px] text-muted">{value}</span>}
+  <Link href={href} className={`flex h-[56px] items-center gap-3 px-4 ${warn ? "text-warn" : ""}`}>
+    <span className={`flex w-[22px] flex-none justify-center ${warn ? "text-warn" : "text-green"}`}>{icon}</span>
+    <span className="flex min-w-0 flex-1 flex-col"><span className="truncate whitespace-nowrap text-[16px]">{label}</span>{sub && <span className="truncate whitespace-nowrap text-[12px] text-muted">{sub}</span>}</span>
+    {value !== undefined && <span className="flex-none text-[14px] font-semibold text-muted">{value}</span>}
     {!warn && <span className="text-muted"><ChevronIcon /></span>}
   </Link>
 );
@@ -24,14 +24,16 @@ export function YouClient({ userId, name, line, interests, photo, hasPhoto, hasI
     : !hasIntro ? "Add a line about yourself so people know what to say hi about." : null;
   return (
     <div className="flex flex-col gap-4 px-4 pb-8 pt-2">
-      <section aria-label="Your profile" className="flex items-center gap-3 rounded-[20px] border border-line-soft bg-surface p-3.5">
-        <Avatar id={userId} name={name} url={photo} size={60} radius={999} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <b className="text-[16px]">{name}</b>
+      <section aria-label="Your profile" className="flex flex-col gap-2 rounded-[22px] border border-line-soft bg-surface p-4 shadow-[0_4px_16px_rgba(7,91,97,0.08)]">
+        <span className="flex items-center justify-between">
+          <Avatar id={userId} name={name} url={photo} size={64} radius={999} />
+          <Link href="/you/edit" className="flex h-11 flex-none items-center rounded-full bg-green px-5 text-[14px] font-bold text-white">Edit</Link>
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <b className="text-[19px]">{name}</b>
           {line && <span className="text-[13px] text-muted">{line}</span>}
           {interests.length > 0 && <span className="text-[12px] text-muted">{interests.slice(0, 4).join(" · ")}</span>}
         </span>
-        <Link href="/you/edit" className="flex h-11 flex-none items-center rounded-[14px] border-2 border-line px-4 text-[14px] font-bold">Edit</Link>
       </section>
 
       {next && (

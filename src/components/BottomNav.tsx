@@ -13,7 +13,7 @@ const ITEMS: [Tab, string, string, React.ReactNode][] = [
 export type Me = { id: string; name: string; photo: string | null };
 /** The You tab shows your avatar (the same photo or initials as everywhere else); loading screens show a person icon. */
 const YouMark = ({ me }: { me: Me }) => (
-  <span aria-hidden="true"><Avatar id={me.id} name={me.name} url={me.photo} size={26} radius={999} /></span>
+  <span aria-hidden="true"><Avatar id={me.id} name={me.name} url={me.photo} size={24} radius={999} /></span>
 );
 
 const Icon = ({ children }: { children: React.ReactNode }) => (
@@ -31,7 +31,7 @@ export function BottomNav({ tab, badge, me }: { tab?: Tab; badge: number; me?: M
       {ITEMS.map(([key, href, label, icon]) => {
         const on = key === tab;
         return (
-          <TabLink key={key} href={href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 py-1 text-xs ${on ? "font-bold text-green" : "font-semibold text-muted"}`}>
+          <TabLink key={key} href={href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-1 py-1 text-xs leading-none ${on ? "font-bold text-green" : "font-semibold text-muted"}`}>
             <span className={`flex h-[28px] w-14 items-center justify-center rounded-full ${on ? "bg-green-tint" : ""}`}>{key === "you" && me ? <YouMark me={me} /> : <Icon>{icon}</Icon>}</span>
             {key === "chats" && badge > 0 && <Badge n={badge} className="absolute left-[54%] top-0.5" />}
             {label}

@@ -120,7 +120,7 @@ export function ChatsClient({ me, hellos, chats: initialChats, sent, photos: ini
         <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">
           {sent.map((s) => (
             <Link key={s.id} href={`/p/${s.to_id}`} className="flex items-center gap-3 px-4 py-3">
-              <Avatar id={s.to_id} name={s.display_name} url={s.photo_path ? photos[s.photo_path] : null} size={44} radius={999} />
+              <Avatar id={s.to_id} name={s.display_name} url={s.photo_path ? photos[s.photo_path] : null} size={52} radius={999} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5"><b className="text-[15px]">{s.display_name}</b><span className="truncate text-[13px] text-muted">Hi sent. The chat opens if they accept.</span></span>
             </Link>
           ))}

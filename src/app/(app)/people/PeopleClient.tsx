@@ -159,14 +159,15 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
               {suggestions.map((p) => {
                 const isSent = sent.includes(p.id);
                 return (
-                  <div key={p.id} className="relative flex w-[168px] flex-none snap-start flex-col gap-2.5 rounded-[18px] border border-line-soft bg-surface p-3">
+                  <div key={p.id} className="relative flex min-h-[210px] w-[176px] flex-none snap-start flex-col gap-2.5 rounded-[20px] border border-line-soft bg-surface p-3.5 shadow-[0_4px_14px_rgba(7,91,97,0.08)]">
                     <button onClick={() => hide(p.id)} aria-label={`Not interested in ${p.display_name}`} className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded-xl text-muted"><XIcon size={15} /></button>
                     <Link href={`/p/${p.id}`} className="flex flex-col gap-1.5">
-                      <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={40} radius={999} />
+                      <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={52} radius={999} />
                       <span className="flex flex-col">
                         <b className="truncate text-[14px]">{p.display_name}</b>
                         {fromLine(p) && <span className="truncate text-[12px] text-muted">{fromLine(p)}</span>}
-                        <span className="line-clamp-2 text-[12px] font-semibold leading-4 text-green">{shareLine(p, verbs)}</span>
+                        <span className="line-clamp-2 min-h-8 text-[12px] font-semibold leading-4 text-green">{shareLine(p, verbs)}</span>
+                        {p.interests.length > 0 && <span className="line-clamp-2 min-h-8 text-[12px] leading-4 text-muted">{p.interests.join(" · ")}</span>}
                       </span>
                     </Link>
                     {isSent
@@ -194,14 +195,19 @@ export function PeopleClient({ initial, hellos, counts, area, metro, myInterests
         {list.length > 0 && (
           <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">
             {list.map((p) => (
-              <Link key={p.id} href={`/p/${p.id}`} className="flex items-center gap-3 px-4 py-3">
-                <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={44} radius={999} />
+              <div key={p.id} className="flex items-center gap-3 px-4 py-4">
+              <Link href={`/p/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar id={p.id} name={p.display_name} url={p.photo_path ? photos[p.photo_path] : null} size={52} radius={999} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <b className="text-[15px]">{p.display_name}</b>
                   <span className="text-[13px] text-muted">{[fromLine(p), joinedLine(p.joined_at)].filter(Boolean).join(" · ")}</span>
+                  {p.interests.length > 0 && <span className="truncate text-[13px]">{p.interests.join(" · ")}</span>}
                 </span>
-                <span className="text-muted"><ChevronIcon /></span>
               </Link>
+              {sent.includes(p.id)
+                ? <span className="flex h-11 flex-none items-center rounded-full bg-line-soft px-4 text-[13px] font-bold text-muted">Hi sent</span>
+                : <button onClick={() => setSayHiTo(p)} className="flex h-11 flex-none items-center rounded-full bg-green px-4 text-[13px] font-bold text-white">Say hi</button>}
+              </div>
             ))}
           </div>
         )}
