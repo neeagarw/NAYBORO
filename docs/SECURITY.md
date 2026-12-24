@@ -38,3 +38,5 @@ before public launch.
    - the **Texas Attorney General within 30 days** if 250 or more Texans are affected, using the AG's online form.
    Other states' residents may have their own rules; check with a lawyer.
 4. **Fix and follow up**: patch the cause, add a test that would have caught it, write a short post-mortem.
+
+- **RLS probe Dec 23, 2026:** all public tables have RLS (48 policies). Signed-in attack test read/wrote 0 other-user rows across profiles, messages, conversations, hellos, notifications, waitlist, beta testers, reports, contact messages, blocks; self-admin insert blocked; anon read 0. Repeatable: `supabase/tests/rls_probe.sql` via `supabase/tests/run.sh`. Production still needs the same probe with two real accounts after migrations are confirmed applied.
