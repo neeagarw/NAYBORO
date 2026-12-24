@@ -86,9 +86,16 @@ export function ChatsClient({ me, hellos, chats: initialChats, sent, photos: ini
 
       <h2 className="m-0 text-xs font-bold tracking-[1px] text-muted">MESSAGES</h2>
       {chats.length === 0 && (
-        <div className="rounded-[20px] border border-line-soft bg-surface p-3.5 text-sm leading-normal text-muted">
-          No chats yet. Say hi to someone on <Link href="/people" className="font-bold text-green">People</Link>. A chat opens when they accept.
-        </div>
+        <section aria-label="Start a chat" className="flex flex-col items-center gap-3 rounded-[24px] border border-line-soft bg-surface p-6 text-center">
+          <span aria-hidden="true" className="flex -space-x-3">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-tint text-[20px] font-bold text-green ring-4 ring-surface">P</span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-tint text-[20px] font-bold text-orange-text ring-4 ring-surface">R</span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-tint text-[20px] font-bold text-orange-text ring-4 ring-surface">A</span>
+          </span>
+          <b className="text-[19px] leading-snug">Your first chat starts with a hi</b>
+          <span className="text-[14px] leading-relaxed text-muted">People from your hometown are nearby. Say hi, chat opens when they accept.</span>
+          <Link href="/people" className="mt-1 flex h-12 w-full items-center justify-center rounded-full bg-green text-[15px] font-bold text-white">Find people near you</Link>
+        </section>
       )}
       {chats.length > 0 && (
         <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface [&>*+*]:border-t [&>*+*]:border-line-soft">
