@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.goto(B + "/r/" + friend["refCode"])
     pg.wait_for_load_state("networkidle")
     # The landing is the same minimal open page; the waitlist backend is exercised via the API.
-    expect(pg.get_by_role("heading", name="Find your people, wherever you are.")).to_be_visible()
+    expect(pg.get_by_role("heading", name="Meet people from your hometown.")).to_be_visible()
     expect(pg.get_by_role("link", name="Get started")).to_be_in_viewport()
     expect(pg.get_by_label("Email", exact=True)).to_have_count(0)                  # no waitlist form on the landing
     expect(pg.get_by_role("link", name="Beta tester log in")).to_have_count(0)   # no app to log in to yet

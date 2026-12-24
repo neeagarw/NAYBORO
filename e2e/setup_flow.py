@@ -18,7 +18,7 @@ with sync_playwright() as p:
     # Dec 19: a shared link to an app page lands signed-out people on the home page (the pitch + passwordless join),
     # never on a bare "Welcome back" login
     pg.goto(B+'/explore'); expect(pg).to_have_url(re.compile(r'/\?next=%2Fexplore$'))
-    expect(pg.get_by_role('heading', name=re.compile('Find your people'))).to_be_visible()
+    expect(pg.get_by_role('heading', name=re.compile('Meet people from your hometown'))).to_be_visible()
     expect(pg.get_by_role('link', name='Get started')).to_be_visible(); shot(pg,'00_landing')
     expect(pg.get_by_text('Free · 18+ · Your exact location is never shared')).to_be_visible()
     # A friend's personal invite link (/r/CODE) lands on the same page; the code is credited after setup
