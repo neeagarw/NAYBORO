@@ -1,4 +1,4 @@
-/** Shrink a photo to a square-ish JPEG (max 640px) before upload. */
+/** Shrink a photo before upload. Canvas re-encode strips EXIF/GPS metadata: only pixels are uploaded. */
 export async function shrinkImage(file: File, max: number): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));

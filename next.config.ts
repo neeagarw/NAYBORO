@@ -14,7 +14,12 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
+    // Preview/beta deployments must never be indexed; production stays indexable.
+    const preview = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production";
+    const headers = preview
+      ? [...SECURITY_HEADERS, { key: "X-Robots-Tag", value: "noindex, nofollow" }]
+      : SECURITY_HEADERS;
+    return [{ source: "/(.*)", headers }];
   },
   // Short links people try: hellos live in Chats ("New hi"), events are a tab on Explore.
   async redirects() {
