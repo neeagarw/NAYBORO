@@ -129,7 +129,6 @@ export function ProfileClient({ card: c, photoUrl, myArea, myRegion, verbs, nav 
                 return <span key={i} className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold ${both ? "bg-green-tint text-green" : "bg-ground"}`}>{both && <CheckMark />}{i}{both && <span className="sr-only"> (you both like this)</span>}</span>;
               })}
             </div>
-            {c.shared_interests.length > 0 && <p className="m-0 mt-2.5 text-[12px] text-muted"><span className="font-semibold text-green">Teal with a tick</span> = you&apos;re into it too.</p>}
           </section>
         )}
         {!c.is_team && c.languages.length > 0 && (
